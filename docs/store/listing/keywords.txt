@@ -1,1 +1,1 @@
-darkroom,camera,dng,proraw,filters,color,grading,exposure,develop,retouch,lens,hsl,vignette,grain
+darkroom,editing,dng,proraw,filters,color,grading,exposure,develop,retouch,lens,hsl,vignette,grain

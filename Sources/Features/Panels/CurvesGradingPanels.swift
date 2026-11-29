@@ -13,7 +13,7 @@ struct CurvesPanel: View {
             model.apply("Reset \(channel.title) curve") { $0.curves[channel] = ToneCurves.identity }
             selected = nil
         }) {
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(CurveChannel.allCases) { c in
                     KVChip(title: c.title, selected: channel == c) {
                         channel = c
@@ -25,7 +25,7 @@ struct CurvesPanel: View {
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: 420)
                 .frame(maxWidth: .infinity)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 Menu {
                     Button("Linear") { setCurve([(0, 0), (1, 1)]) }
                     Button("Gentle contrast") { setCurve([(0, 0), (0.25, 0.21), (0.75, 0.79), (1, 1)]) }

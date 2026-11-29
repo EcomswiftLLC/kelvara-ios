@@ -302,6 +302,22 @@ struct LookSettings: Codable, Equatable {
     var lutIntensity: Double = 100
     /// The name of the preset applied last, for display only.
     var presetName: String? = nil
+    /// White balance shift added by the last built-in look, so the next look replaces it instead of adding to it.
+    var presetTemperature: Double = 0
+    var presetTint: Double = 0
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey { case lutID, lutIntensity, presetName, presetTemperature, presetTint }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lutID = try c.decodeIfPresent(String.self, forKey: .lutID)
+        lutIntensity = try c.decodeIfPresent(Double.self, forKey: .lutIntensity) ?? 100
+        presetName = try c.decodeIfPresent(String.self, forKey: .presetName)
+        presetTemperature = try c.decodeIfPresent(Double.self, forKey: .presetTemperature) ?? 0
+        presetTint = try c.decodeIfPresent(Double.self, forKey: .presetTint) ?? 0
+    }
 }
 
 enum AspectKind: String, Codable, CaseIterable, Identifiable {

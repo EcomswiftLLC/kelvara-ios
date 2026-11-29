@@ -8,7 +8,7 @@ How to test:
 5. Export: open Export in the editor, choose the format and size, then Save to Photos, Save to Files or Share.
 
 Ads (Google AdMob):
-- A banner ad appears in the library only. There are no ads in the editor.
+- A banner ad appears in the library only. Editing never shows an ad; a rewarded ad is offered only when you tap Save to Photos, Share or Save to Files in the Export sheet.
 - Before an export the app offers one rewarded ad. A batch export needs one ad. When no ad is available (for example offline, or no fill), the export proceeds without an ad.
 - AdMob test ad unit ids are used only in debug builds and are not in the release build.
 

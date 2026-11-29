@@ -86,6 +86,8 @@ final class EditorModel: ObservableObject {
     private var thumbWork: DispatchWorkItem?
     private var analysisPixels: RGBAPixels?
     private var liveStroke: BrushStroke?
+    private var detectingFaces = false
+    private var preparingPixels = false
     private var memoryObserver: NSObjectProtocol?
     var onChange: ((Project) -> Void)?
 
@@ -125,6 +127,7 @@ final class EditorModel: ObservableObject {
     func start() {
         render(interactive: false)
         renderOriginal()
+        preparePixels()
     }
 
     func render(interactive: Bool) {
@@ -333,20 +336,32 @@ final class EditorModel: ObservableObject {
 
     // MARK: Analysis image
 
-    private func analysisImage(maxSide: CGFloat = 1536) -> CGImage? {
-        // The unedited (but lens-corrected for RAW) photo, as the detectors expect natural colors.
+    /// The unedited (but lens-corrected for RAW) photo, as the detectors expect natural colors. Safe off the main thread.
+    nonisolated static func analysisImage(source: PhotoSource, lens: LensSettings, maxSide: CGFloat = 1536) -> CGImage? {
         var r = EditRecipe()
-        r.lens = recipe.lens
+        r.lens = lens
         guard let input = source.image(maxLongSide: maxSide, recipe: r) else { return nil }
-        return renderer.context.createCGImage(input, from: input.extent.integral, format: .RGBA8,
-                                              colorSpace: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB())
+        return Renderer.shared.context.createCGImage(input, from: input.extent.integral, format: .RGBA8,
+                                                     colorSpace: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB())
+    }
+
+    /// Small pixel copy for the Remove tool's source search, prepared in the background when the editor opens.
+    private func preparePixels() {
+        guard analysisPixels == nil, !preparingPixels else { return }
+        preparingPixels = true
+        let source = self.source, lens = recipe.lens
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let px = EditorModel.analysisImage(source: source, lens: lens, maxSide: 768).flatMap { RGBAPixels($0, maxSide: 768) }
+            DispatchQueue.main.async {
+                self?.analysisPixels = px
+                self?.preparingPixels = false
+            }
+        }
     }
 
     private func pixels() -> RGBAPixels? {
-        if let analysisPixels { return analysisPixels }
-        guard let cg = analysisImage(maxSide: 768), let px = RGBAPixels(cg, maxSide: 768) else { return nil }
-        analysisPixels = px
-        return px
+        if analysisPixels == nil { preparePixels() }
+        return analysisPixels
     }
 
     // MARK: Masks
@@ -380,13 +395,12 @@ final class EditorModel: ObservableObject {
         busyMessage = kind == .sky ? "Finding the sky" : "Finding the subject"
         let pid = project.id
         let store = self.store
-        guard let image = analysisImage() else {
-            busyMessage = nil
-            errorMessage = "The photo couldn't be read for mask detection."
-            return
-        }
+        let source = self.source, lens = recipe.lens
         DispatchQueue.global(qos: .userInitiated).async {
             let result: Result<String, Error> = Result {
+                guard let image = EditorModel.analysisImage(source: source, lens: lens) else {
+                    throw AutoMasks.Failure.unreadable
+                }
                 let mask = kind == .sky ? try AutoMasks.skyMask(for: image) : try AutoMasks.subjectMask(for: image)
                 return try store.saveMask(mask, project: pid)
             }
@@ -489,14 +503,25 @@ final class EditorModel: ObservableObject {
                 source = NormPoint(min(0.98, p.x + r * 2.6), p.y)
             }
         }
+        source = clampedSource(source, radius: retouchMode == .remove ? r * 1.15 : r)
         let spot = RetouchSpot(mode: retouchMode, center: p, source: source,
                                radius: retouchMode == .remove ? r * 1.15 : r, feather: retouchMode == .clone ? 0.35 : 0.55)
         apply(retouchMode.title) { $0.retouch.spots.append(spot) }
     }
 
+    /// Keeps a source patch fully inside the photo, so no empty pixels are copied in.
+    func clampedSource(_ p: NormPoint, radius: Double) -> NormPoint {
+        let a = project.aspect
+        let rx = min(0.45, radius * (a >= 1 ? 1 : 1 / a))
+        let ry = min(0.45, radius * (a >= 1 ? a : 1))
+        return NormPoint(min(max(p.x, rx), 1 - rx), min(max(p.y, ry), 1 - ry))
+    }
+
     func moveSpotSource(_ id: UUID, to p: NormPoint, live: Bool) {
+        let radius = recipe.retouch.spots.first { $0.id == id }?.radius ?? retouchRadius
+        let q = clampedSource(p, radius: radius)
         let change: (inout EditRecipe) -> Void = { r in
-            if let i = r.retouch.spots.firstIndex(where: { $0.id == id }) { r.retouch.spots[i].source = p }
+            if let i = r.retouch.spots.firstIndex(where: { $0.id == id }) { r.retouch.spots[i].source = q }
         }
         if live { setLive(change) } else { apply("Move source", change) }
     }
@@ -507,12 +532,14 @@ final class EditorModel: ObservableObject {
     }
 
     func ensureFaces() {
-        guard project.faces == nil else { return }
-        guard let image = analysisImage(maxSide: 1024) else { return }
+        guard project.faces == nil, !detectingFaces else { return }
+        detectingFaces = true
+        let source = self.source, lens = recipe.lens
         DispatchQueue.global(qos: .userInitiated).async {
-            let faces = AutoMasks.faces(in: image)
+            let faces = EditorModel.analysisImage(source: source, lens: lens, maxSide: 1024).map { AutoMasks.faces(in: $0) } ?? []
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                self.detectingFaces = false
                 self.project.faces = faces
                 self.scheduleSave()
                 if faces.isEmpty {

@@ -95,10 +95,18 @@ enum Exporter {
         try? FileManager.default.removeItem(at: exportFolder)
     }
 
+    /// Largest export in pixels. Bigger photos are exported scaled down to this, so a full-size export of a very large
+    /// file can't run the device out of memory.
+    static let maxPixels: CGFloat = 60_000_000
+
     /// Output pixel size for the settings (after crop and straightening).
     static func outputSize(for project: Project, settings: ExportSettings) -> CGSize {
-        let full = GeometryMath(sourceSize: CGSize(width: project.pixelWidth, height: project.pixelHeight),
+        var full = GeometryMath(sourceSize: CGSize(width: project.pixelWidth, height: project.pixelHeight),
                                 settings: project.recipe.geometry).outputSize
+        if full.width * full.height > maxPixels {
+            let s = (maxPixels / (full.width * full.height)).squareRoot()
+            full = CGSize(width: (full.width * s).rounded(.down), height: (full.height * s).rounded(.down))
+        }
         guard let edge = settings.longEdge else { return full }
         let long = max(full.width, full.height)
         guard CGFloat(edge) < long else { return full }

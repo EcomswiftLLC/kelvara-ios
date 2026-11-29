@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// A photo handed over by the Photos picker, kept in its original format (RAW and ProRAW stay RAW).
 struct PickedPhoto: Transferable {
     let url: URL
+    /// The file name Photos handed over (for example IMG_1234), used as the photo's name.
+    var name: String = "Photo"
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .rawImage) { received in try copy(received.file) }
@@ -16,7 +18,8 @@ struct PickedPhoto: Transferable {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dest = dir.appendingPathComponent(UUID().uuidString + "." + (file.pathExtension.isEmpty ? "jpg" : file.pathExtension))
         try FileManager.default.copyItem(at: file, to: dest)
-        return PickedPhoto(url: dest)
+        let base = file.deletingPathExtension().lastPathComponent
+        return PickedPhoto(url: dest, name: base.isEmpty ? "Photo" : base)
     }
 }
 
@@ -83,12 +86,24 @@ final class LibraryModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var noticeMessage: String?
     @Published private(set) var thumbRevision = 0
+    @Published var editor: EditorModel?
+    @Published var exportBatch: ExportBatch?
+    private let thumbCache = NSCache<NSString, UIImage>()
 
     let store: ProjectStore
 
     init(store: ProjectStore = .shared) {
         self.store = store
         reload()
+    }
+
+    /// Loads the library off the main thread (many projects with long histories decode in the background).
+    func reloadInBackground() {
+        let store = self.store
+        Task {
+            let list = await Task.detached(priority: .userInitiated) { store.loadAll() }.value
+            projects = list
+        }
     }
 
     var visible: [Project] { projects.filter { filter.includes($0) } }
@@ -107,8 +122,13 @@ final class LibraryModel: ObservableObject {
         thumbRevision += 1
     }
 
+    /// Thumbnails are read once per revision and kept in memory.
     func thumbnail(for id: UUID) -> UIImage? {
-        UIImage(contentsOfFile: store.thumbnailURL(id).path)
+        let key = "\(id.uuidString)-\(thumbRevision)" as NSString
+        if let cached = thumbCache.object(forKey: key) { return cached }
+        guard let image = UIImage(contentsOfFile: store.thumbnailURL(id).path) else { return nil }
+        thumbCache.setObject(image, forKey: key)
+        return image
     }
 
     // MARK: Import
@@ -121,10 +141,10 @@ final class LibraryModel: ObservableObject {
             for (i, item) in items.enumerated() {
                 do {
                     if let picked = try await item.loadTransferable(type: PickedPhoto.self) {
-                        let url = picked.url
+                        let url = picked.url, name = picked.name
+                        defer { try? FileManager.default.removeItem(at: url) }
                         let store = self.store
-                        let project = try await Task.detached { try store.importFile(at: url, displayName: "Photo") }.value
-                        try? FileManager.default.removeItem(at: url)
+                        let project = try await Task.detached { try store.importFile(at: url, displayName: name) }.value
                         projects.insert(project, at: 0)
                     } else {
                         failures += 1

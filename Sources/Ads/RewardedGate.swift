@@ -235,6 +235,18 @@ final class RewardedGate: NSObject, FullScreenContentDelegate {
         ReviewPromptTracker.shared.recordAdShown()
         let action = proceed
         proceed = nil
+        if !earned && action != nil {
+            // Some ad networks report the reward just after the ad closes. Give it a moment before deciding.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                self?.finishDismiss(action: action)
+            }
+            return
+        }
+        finishDismiss(action: action)
+    }
+
+    private func finishDismiss(action: (() -> Void)?) {
         if earned {
             policy.didEarnReward()
             earned = false

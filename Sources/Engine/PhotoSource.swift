@@ -21,6 +21,27 @@ final class PhotoSource {
 
     private let lock = NSLock()
     private var proxyCache: [Int: CIImage] = [:]
+    /// Developed RAW previews, keyed by the decoder settings and size. A slider that does not change the decoder
+    /// (curves, masks, colour grading...) reuses the developed bitmap instead of decoding the raw data again.
+    private var rawCache: [RawKey: CIImage] = [:]
+    private var rawOrder: [RawKey] = []
+
+    struct RawKey: Hashable {
+        var long: Int
+        var draft: Bool
+        var exposure: Double
+        var temperature: Double
+        var tint: Double
+        var lens: Bool
+        var noiseLuminance: Double
+        var noiseColor: Double
+    }
+
+    /// Renders developed RAW previews to half-float bitmaps (keeps highlight headroom).
+    private static let developContext = CIContext(options: [
+        .workingColorSpace: CGColorSpace(name: CGColorSpace.extendedLinearSRGB) ?? CGColorSpaceCreateDeviceRGB(),
+        .cacheIntermediates: false,
+    ])
 
     enum LoadError: LocalizedError {
         case unreadable
@@ -62,7 +83,41 @@ final class PhotoSource {
     func image(maxLongSide: CGFloat?, recipe: EditRecipe, draft: Bool = false) -> CIImage? {
         let long = max(size.width, size.height)
         let scale = maxLongSide.map { min(1, $0 / long) } ?? 1
+        if isRAW, let maxLongSide {
+            let key = RawKey(long: Int(maxLongSide), draft: draft, exposure: recipe.light.exposure, temperature: recipe.color.temperature,
+                             tint: recipe.color.tint, lens: recipe.lens.profileCorrection, noiseLuminance: recipe.detail.noiseLuminance,
+                             noiseColor: recipe.detail.noiseColor)
+            lock.lock()
+            if let cached = rawCache[key] {
+                lock.unlock()
+                return cached
+            }
+            lock.unlock()
+            guard let developed = developRAW(scale: scale, recipe: recipe, draft: draft) else { return nil }
+            let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) ?? CGColorSpaceCreateDeviceRGB()
+            guard let cg = Self.developContext.createCGImage(developed, from: developed.extent.integral, format: .RGBAh, colorSpace: space) else {
+                return developed
+            }
+            let image = CIImage(cgImage: cg)
+            lock.lock()
+            rawCache[key] = image
+            rawOrder.append(key)
+            while rawOrder.count > 2 { rawCache[rawOrder.removeFirst()] = nil }
+            lock.unlock()
+            return image
+        }
         if isRAW {
+            return developRAW(scale: scale, recipe: recipe, draft: draft)
+        }
+        if scale >= 1 {
+            return CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
+        }
+        return proxy(maxLongSide: Int(maxLongSide ?? long))
+    }
+
+    /// Runs Core Image's RAW decoder with the recipe's exposure, white balance, lens profile and noise reduction.
+    private func developRAW(scale: CGFloat, recipe: EditRecipe, draft: Bool) -> CIImage? {
+        do {
             guard let raw = CIRAWFilter(imageURL: url) else { return nil }
             raw.scaleFactor = Float(scale)
             raw.isDraftModeEnabled = draft
@@ -80,10 +135,6 @@ final class PhotoSource {
             guard let out = raw.outputImage else { return nil }
             return out.transformed(by: CGAffineTransform(translationX: -out.extent.minX, y: -out.extent.minY))
         }
-        if scale >= 1 {
-            return CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
-        }
-        return proxy(maxLongSide: Int(maxLongSide ?? long))
     }
 
     /// A downsampled, oriented decode (cached). Image I/O decodes straight to the small size, so a 48 MP photo never
@@ -116,6 +167,8 @@ final class PhotoSource {
     func dropCaches() {
         lock.lock()
         proxyCache.removeAll()
+        rawCache.removeAll()
+        rawOrder.removeAll()
         lock.unlock()
     }
 

@@ -221,7 +221,7 @@ struct EffectsPanel: View {
                         }
                     }
                     RecipeSlider(model: model, title: "Opacity", keyPath: \.overlay.opacity, range: 0...100, neutral: 60, format: Formats.plain)
-                    HStack(spacing: KV.Space.s) {
+                    FlowLayout(spacing: KV.Space.s) {
                         Button {
                             model.apply("Shuffle texture") { $0.overlay.seed += 1 }
                         } label: { Label("Shuffle", systemImage: "shuffle") }
@@ -249,7 +249,7 @@ struct CropPanel: View {
                     KVChip(title: aspect.title, selected: model.recipe.geometry.aspect == aspect) { model.setAspect(aspect) }
                 }
             }
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 Button { model.rotateLeft() } label: { Label("Rotate", systemImage: "rotate.left") }
                     .buttonStyle(.kvSecondary)
                     .accessibilityLabel(Text("Rotate 90 degrees left"))

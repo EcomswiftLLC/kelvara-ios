@@ -296,7 +296,7 @@ def build_index():
             <tr><th scope="row"><kbd>&#8984;</kbd> <kbd>Z</kbd></th><td>Undo</td></tr>
             <tr><th scope="row"><kbd>&#8679;</kbd> <kbd>&#8984;</kbd> <kbd>Z</kbd></th><td>Redo</td></tr>
             <tr><th scope="row"><kbd>&#8984;</kbd> <kbd>E</kbd></th><td>Export</td></tr>
-            <tr><th scope="row"><kbd>\\</kbd></th><td>Show before and after</td></tr>
+            <tr><th scope="row"><kbd>&#8984;\\</kbd></th><td>Show before and after</td></tr>
           </tbody>
         </table>
       </div>
@@ -383,7 +383,7 @@ SUPPORT = [
     ("How do I export, and why is there an ad?",
      "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara. Before an export, the app offers one short rewarded ad; a batch export from the library needs one ad. If no ad is available, for example when you are offline, the export goes ahead for free. Editing never needs an ad.</p>"),
     ("Which keyboard shortcuts work on iPad?",
-     "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>\\ (backslash): show before and after</li></ul>"),
+     "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
     ("How do I apply one edit to many photos?",
      "<p>In the editor, copy the edit. In the library, select the photos you want and paste. You can also save the edit as a preset and apply it from Looks.</p>"),
     ("How do I import a LUT?",

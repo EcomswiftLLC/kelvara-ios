@@ -56,7 +56,7 @@ final class LandscapeUITests: XCTestCase {
     }
 
     func testOnboarding() { check("onboarding", expect: ["onboarding.start"]) }
-    func testLibrary() { check("shot-library", settle: 14, expect: ["library.import"]) }
+    func testLibrary() { check("shot-library", settle: 14, expect: ["library.select"]) }
     func testEditorLight() { check("shot-editor-light", settle: 14, expect: ["editor.export", "editor.back", "tool.light"]) }
     func testEditorCurves() { check("shot-editor-curves", settle: 12, expect: ["editor.export", "tool.curves"]) }
     func testEditorMasks() { check("shot-editor-masks", settle: 12, expect: ["editor.export", "tool.masks"]) }
@@ -101,10 +101,11 @@ final class FirstRunUITests: XCTestCase {
 
         let export = app.buttons["editor.export"]
         XCTAssertTrue(export.waitForExistence(timeout: 30), "the editor has no Export button")
-        for tool in ["curves", "masks", "retouch", "looks", "crop", "light"] {
+        // The tools visible without scrolling on every iPhone in portrait.
+        for tool in ["curves", "masks", "color", "light"] {
             let button = app.buttons["tool.\(tool)"]
-            if !button.isHittable { app.swipeLeft() }
-            if button.waitForExistence(timeout: 5), button.isHittable { button.tap() }
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "tool \(tool) missing")
+            button.tap()
             RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         }
         export.tap()

@@ -42,7 +42,7 @@ When you save a photo to your photo library, Kelvara asks for add-only permissio
 
 ## 4. Advertising (Google AdMob)
 
-Kelvara is free and supported by ads shown through Google AdMob, a service of Google LLC. The app shows a banner ad in the photo library and, before you export, offers one rewarded ad. A batch export needs one ad. If no ad is available, the export goes ahead without one. There are no ads in the editor, and no ad covers the photo you are working on.
+Kelvara is free and supported by ads shown through Google AdMob, a service of Google LLC. The app shows a banner ad in the photo library and, before you export, offers one rewarded ad. A batch export needs one ad. If no ad is available, the export goes ahead without one. Editing never shows an ad: the rewarded ad appears only after you choose to export.
 
 To show and measure ads, the Google Mobile Ads SDK in the app may collect and use, according to Google:
 

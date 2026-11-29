@@ -76,7 +76,7 @@ struct LooksPanel: View {
                 if model.recipe.look.lutID != nil {
                     RecipeSlider(model: model, title: "LUT intensity", keyPath: \.look.lutIntensity, range: 0...100, neutral: 100, format: Formats.plain)
                 }
-                HStack(spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
                     Button { importing = true } label: { Label("Import .cube", systemImage: "square.and.arrow.down") }
                         .buttonStyle(.kvSecondary)
                     Button { exportLUT() } label: { Label("Export color as LUT", systemImage: "square.and.arrow.up") }

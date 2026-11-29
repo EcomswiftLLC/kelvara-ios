@@ -36,7 +36,7 @@ EXPORT
 JPEG, HEIC, 16-bit PNG or 16-bit TIFF, with quality control. Full size or 4096, 2048 or 1080 px on the long edge, in sRGB or Display P3. Keep the camera EXIF data, with an option to remove the location. Save to Photos, save to Files or share, one photo or a batch.
 
 MADE FOR IPAD TOO
-A sidebar library and an inspector beside your photo. With a keyboard: Command-Z to undo, Shift-Command-Z to redo, Command-E to export, and backslash for before and after.
+A sidebar library and an inspector beside your photo. With a keyboard: Command-Z to undo, Shift-Command-Z to redo, Command-E to export, and Command-backslash for before and after.
 
 PRIVATE BY DESIGN
 No account and no sign-in. Photos you import are copied into the app's own storage on your device, and deleting them in Kelvara never touches your Photos library. Saving to Photos uses add-only access.

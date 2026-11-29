@@ -38,6 +38,11 @@ struct ExportSheet: View {
                         if settings.format.supportsSixteenBit {
                             Toggle("16 bits per channel", isOn: $settings.sixteenBit)
                                 .tint(KV.Palette.tungsten).frame(minHeight: 44)
+                            if settings.sixteenBit {
+                                Text("Photos larger than 50 MP are saved with 8 bits per channel to stay within the device's memory.")
+                                    .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                     group("Size") {
@@ -48,7 +53,7 @@ struct ExportSheet: View {
                         }
                     }
                     group("Color space") {
-                        HStack(spacing: KV.Space.s) {
+                        FlowLayout(spacing: KV.Space.s) {
                             ForEach(ExportColorSpace.allCases) { c in
                                 KVChip(title: c.title, selected: settings.colorSpace == c) { settings.colorSpace = c }
                             }

@@ -252,15 +252,17 @@ struct KVSlider: View {
                     .foregroundStyle(value == neutral ? KV.Palette.ash : KV.Palette.tungsten)
             }
             GeometryReader { geo in
-                let width = max(geo.size.width, 1)
+                // The track is inset by the knob radius so the knob never leaves the panel at either end.
+                let inset: CGFloat = 12
+                let width = max(geo.size.width - inset * 2, 1)
                 let span = range.upperBound - range.lowerBound
-                let x = CGFloat((value - range.lowerBound) / span) * width
-                let x0 = CGFloat((neutral - range.lowerBound) / span) * width
+                let x = inset + CGFloat((value - range.lowerBound) / span) * width
+                let x0 = inset + CGFloat((neutral - range.lowerBound) / span) * width
                 ZStack(alignment: .leading) {
                     if let gradient {
-                        Capsule().fill(gradient).frame(height: 4).opacity(0.85)
+                        Capsule().fill(gradient).frame(width: width, height: 4).opacity(0.85).offset(x: inset)
                     } else {
-                        Capsule().fill(KV.Palette.raisedStrong).frame(height: 4)
+                        Capsule().fill(KV.Palette.raisedStrong).frame(width: width, height: 4).offset(x: inset)
                         Capsule().fill(KV.Palette.tungsten)
                             .frame(width: abs(x - x0), height: 4)
                             .offset(x: min(x, x0))
@@ -302,7 +304,11 @@ struct KVSlider: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(format(value)))
-        .accessibilityHint(Text("Double-tap the slider to reset."))
+        .accessibilityAction(named: Text("Reset")) {
+            onEditingChanged(true)
+            value = neutral
+            onEditingChanged(false)
+        }
         .accessibilityAdjustableAction { direction in
             let unit = max(step, (range.upperBound - range.lowerBound) / 50)
             onEditingChanged(true)

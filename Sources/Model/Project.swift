@@ -34,7 +34,7 @@ struct Project: Codable, Equatable, Identifiable {
     /// Detected faces (normalised), computed once on first use of skin smoothing.
     var faces: [NormRect]?
 
-    static let historyLimit = 80
+    static let historyLimit = 60
 
     var aspect: Double { pixelHeight > 0 ? Double(pixelWidth) / Double(pixelHeight) : 1 }
     var megapixels: Double { Double(pixelWidth * pixelHeight) / 1_000_000 }

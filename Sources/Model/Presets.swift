@@ -21,10 +21,20 @@ struct Preset: Codable, Equatable, Identifiable {
             out.light.highlights = base.light.highlights
             out.light.shadows = base.light.shadows
         }
+        let lut = base.look
+        out.look = lut
         if groups.contains(.color) && isBuiltIn {
-            // Built-in looks shift the photo's own white balance instead of replacing it.
-            out.color.temperature = base.color.temperature + recipe.color.temperature
-            out.color.tint = base.color.tint + recipe.color.tint
+            // Built-in looks shift the photo's own white balance instead of replacing it. The previous look's shift is
+            // taken out first, so switching looks never stacks their shifts.
+            let ownTemperature = base.color.temperature - base.look.presetTemperature
+            let ownTint = base.color.tint - base.look.presetTint
+            out.color.temperature = min(100, max(-100, ownTemperature + recipe.color.temperature))
+            out.color.tint = min(100, max(-100, ownTint + recipe.color.tint))
+            out.look.presetTemperature = out.color.temperature - ownTemperature
+            out.look.presetTint = out.color.tint - ownTint
+        } else {
+            out.look.presetTemperature = 0
+            out.look.presetTint = 0
         }
         out.look.presetName = name
         return out

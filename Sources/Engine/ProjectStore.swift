@@ -22,6 +22,8 @@ final class ProjectStore {
         return d
     }()
     private let lock = NSLock()
+    /// Newest `modified` date written per project, so a slower, older save can never overwrite a newer one.
+    private var lastSaved: [UUID: Date] = [:]
 
     init(root: URL? = nil) {
         if let root {
@@ -69,6 +71,7 @@ final class ProjectStore {
     func save(_ project: Project) throws {
         lock.lock()
         defer { lock.unlock() }
+        if let last = lastSaved[project.id], project.modified < last { return }
         let data = try encoder.encode(project)
         let url = jsonURL(project.id)
         try fm.createDirectory(at: folder(project.id), withIntermediateDirectories: true)
@@ -78,6 +81,7 @@ final class ProjectStore {
             try? fm.copyItem(at: url, to: bak)
         }
         try data.write(to: url, options: [.atomic])
+        lastSaved[project.id] = project.modified
     }
 
     // MARK: Import

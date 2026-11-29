@@ -437,10 +437,10 @@ struct HistogramView: View {
                 p.closeSubpath()
                 ctx.fill(p, with: .color(color))
             }
-            ctx.blendMode = .plusLighter
-            area(histogram.normalized(histogram.red), Color(hex: 0xE5484D).opacity(0.55))
-            area(histogram.normalized(histogram.green), Color(hex: 0x46A758).opacity(0.55))
-            area(histogram.normalized(histogram.blue), Color(hex: 0x3E7BFA).opacity(0.6))
+            area(histogram.normalized(histogram.luminance), Color.white.opacity(0.16))
+            area(histogram.normalized(histogram.red), Color(hex: 0xE5484D).opacity(0.38))
+            area(histogram.normalized(histogram.green), Color(hex: 0x46A758).opacity(0.38))
+            area(histogram.normalized(histogram.blue), Color(hex: 0x3E7BFA).opacity(0.42))
         }
         .accessibilityElement()
         .accessibilityLabel(Text("Histogram"))

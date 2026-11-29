@@ -7,9 +7,11 @@ import UniformTypeIdentifiers
 /// sky finder. Nothing leaves the device.
 enum AutoMasks {
     enum Failure: LocalizedError {
-        case noSubject, noSky, unavailable
+        case noSubject, noSky, unavailable, unreadable
         var errorDescription: String? {
             switch self {
+            case .unreadable: return "The photo couldn't be read for mask detection."
+
             case .noSubject: return "No clear subject was found in this photo. Try a brush or a radial gradient instead."
             case .noSky: return "No open sky was found along the top of this photo. Paint the area with the brush instead."
             case .unavailable: return "Subject detection isn't available on this device. Use the brush or a gradient instead."

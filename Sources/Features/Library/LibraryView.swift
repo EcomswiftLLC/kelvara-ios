@@ -71,6 +71,14 @@ struct LibraryView: View {
             }
         }
         .tint(KV.Palette.tungsten)
+        // Presented here, above both layouts, so rotating or resizing the window never closes the editor or an export.
+        .fullScreenCover(item: $library.editor) { model in
+            EditorView(model: model) { library.editor = nil }
+                .preferredColorScheme(.dark)
+        }
+        .sheet(item: $library.exportBatch) { batch in
+            ExportSheet(projects: batch.projects)
+        }
     }
 }
 
@@ -81,8 +89,6 @@ struct LibraryGrid: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showPicker = false
     @State private var showFiles = false
-    @State private var editor: EditorModel?
-    @State private var exportProjects: ExportBatch?
     @State private var confirmDelete: Set<UUID>?
     @StateObject private var bannerSlot = BannerAdSlot()
 
@@ -97,9 +103,10 @@ struct LibraryGrid: View {
                     grid
                     if library.visible.isEmpty {
                         Text("No photos match this filter.").font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
+                    } else {
+                        // Banner only at the end of real content (never on the editor, empty states or export).
+                        KVInlineBanner(slot: bannerSlot)
                     }
-                    // Banner only at the end of real content (never on the editor, empty states or export).
-                    KVInlineBanner(slot: bannerSlot)
                 }
             }
             .padding(.horizontal, KV.Space.m)
@@ -117,13 +124,6 @@ struct LibraryGrid: View {
         }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.image, .rawImage], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.importFiles(urls) }
-        }
-        .fullScreenCover(item: $editor) { model in
-            EditorView(model: model) { editor = nil }
-                .preferredColorScheme(.dark)
-        }
-        .sheet(item: $exportProjects) { batch in
-            ExportSheet(projects: batch.projects)
         }
         .alert("Delete photos?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
             Button("Cancel", role: .cancel) {}
@@ -271,7 +271,7 @@ struct LibraryGrid: View {
         .accessibilityIdentifier("library.cell")
         .contextMenu {
             Button { open(project) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
-            Button { exportProjects = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
+            Button { library.exportBatch = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
             Button { library.copyEdits(from: project) } label: { Label("Copy edits", systemImage: "doc.on.doc") }
             Button { library.pasteEdits(to: [project.id]) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
                 .disabled(EditClipboard.shared.recipe == nil)
@@ -299,7 +299,7 @@ struct LibraryGrid: View {
         do {
             let model = try EditorModel(project: project)
             model.onChange = { [weak library] p in library?.updated(p) }
-            editor = model
+            library.editor = model
         } catch {
             library.errorMessage = "This photo can't be opened. Its original file may be damaged."
         }
@@ -334,7 +334,7 @@ struct LibraryGrid: View {
                 .buttonStyle(.kvSecondary)
                 .disabled(ids.isEmpty || EditClipboard.shared.recipe == nil)
             Button {
-                exportProjects = ExportBatch(projects: library.projects.filter { ids.contains($0.id) })
+                library.exportBatch = ExportBatch(projects: library.projects.filter { ids.contains($0.id) })
             } label: { Label("Export", systemImage: "square.and.arrow.up") }
                 .buttonStyle(.kvPrimary)
                 .disabled(ids.isEmpty)

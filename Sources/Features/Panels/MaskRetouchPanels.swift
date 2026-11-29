@@ -62,7 +62,7 @@ struct MasksPanel: View {
                 .tint(KV.Palette.tungsten).frame(minHeight: 44)
             if mask.kind == .brush || mask.kind.isAutomatic {
                 Text(mask.kind == .brush ? "Brush" : "Refine with the brush").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-                HStack(spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
                     KVChip(title: "Paint", systemImage: "paintbrush.pointed", selected: !model.brushErase) { model.brushErase = false }
                     KVChip(title: "Erase", systemImage: "eraser", selected: model.brushErase) { model.brushErase = true }
                 }
@@ -71,6 +71,8 @@ struct MasksPanel: View {
                 KVSlider(title: "Brush feather", value: $model.brushFeather, range: 0...1, neutral: 0.5, step: 0.01, format: Formats.percent)
             }
             if mask.kind == .radial {
+                MaskSlider(model: model, title: "Width", keyPath: \.radiusX, range: 0.02...1, neutral: 0.22, step: 0.005, format: Formats.percent)
+                MaskSlider(model: model, title: "Height", keyPath: \.radiusY, range: 0.02...1, neutral: 0.22, step: 0.005, format: Formats.percent)
                 MaskSlider(model: model, title: "Feather", keyPath: \.feather, range: 0...1, neutral: 0.5, step: 0.01, format: Formats.percent)
             }
             MaskSlider(model: model, title: "Amount", keyPath: \.opacity, range: 0...1, neutral: 1, step: 0.01, format: Formats.percent)
@@ -85,7 +87,7 @@ struct MasksPanel: View {
                 MaskSlider(model: model, title: "Clarity", keyPath: \.adjust.clarity)
                 MaskSlider(model: model, title: "Sharpness", keyPath: \.adjust.sharpness)
             }
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 Button {
                     newName = mask.name
                     renaming = true
@@ -119,7 +121,7 @@ struct RetouchPanel: View {
             PanelSection(title: "Retouch", reset: {
                 model.apply("Remove all spots") { $0.retouch.spots = [] }
             }) {
-                HStack(spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
                     ForEach(RetouchMode.allCases) { mode in
                         KVChip(title: mode.title, systemImage: mode.symbol, selected: model.retouchMode == mode) { model.retouchMode = mode }
                     }

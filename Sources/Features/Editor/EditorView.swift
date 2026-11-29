@@ -10,6 +10,8 @@ struct EditorView: View {
     @State private var showCopy = false
     @State private var showExport = false
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         GeometryReader { geo in
@@ -43,6 +45,10 @@ struct EditorView: View {
             if new == .crop { model.compare = .off }
         }
         .onChange(of: model.showClipping) { _, _ in model.render(interactive: false) }
+        // Leaving the app writes the edits at once, so nothing is lost if iOS closes it in the background.
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.flush() }
+        }
         .sheet(isPresented: $showHistory) { HistorySheet(model: model) }
         .sheet(isPresented: $showCopy) { CopyEditsSheet(model: model) }
         .sheet(isPresented: $showExport) {
@@ -133,10 +139,12 @@ struct EditorView: View {
                         HistogramView(histogram: model.histogram)
                             .frame(width: 132, height: 54)
                         Text(model.project.isRAW ? "RAW, \(megapixels)" : megapixels)
-                            .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+                            .font(KV.Font.caption).foregroundStyle(KV.Palette.paper)
                     }
                     .padding(8)
-                    .background(KV.Palette.graphite.opacity(0.72), in: RoundedRectangle(cornerRadius: KV.Radius.chip))
+                    .frame(width: 148, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: KV.Radius.chip).fill(Color.black.opacity(0.62)))
+                    .overlay(RoundedRectangle(cornerRadius: KV.Radius.chip).strokeBorder(KV.Palette.line))
                 }
             }
             .padding(KV.Space.s)
@@ -216,10 +224,15 @@ struct EditorView: View {
 
     private func inspector(width: CGFloat) -> some View {
         VStack(spacing: 0) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 4), spacing: 2) {
-                ForEach(EditorTool.allCases) { toolButton($0) }
+            if vSize == .compact {
+                // iPhone landscape: a single scrolling row leaves the panel most of the height.
+                toolStrip
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 4), spacing: 2) {
+                    ForEach(EditorTool.allCases) { toolButton($0) }
+                }
+                .padding(KV.Space.s)
             }
-            .padding(KV.Space.s)
             Rectangle().fill(KV.Palette.line).frame(height: 1)
             panelScroll
         }
@@ -261,9 +274,9 @@ struct EditorView: View {
             Button("Redo") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
             Button("Copy edits") { model.copyEdits(groups: EditClipboard.shared.groups) }.keyboardShortcut("c", modifiers: [.command, .shift])
             Button("Paste edits") { model.pasteEdits() }.keyboardShortcut("v", modifiers: [.command, .shift])
-            Button("Before and after") { model.compare = model.compare == .split ? .off : .split }.keyboardShortcut("\\", modifiers: [])
+            Button("Before and after") { model.compare = model.compare == .split ? .off : .split }.keyboardShortcut("\\", modifiers: .command)
             Button("Export") { showExport = true }.keyboardShortcut("e", modifiers: .command)
-            Button("Clipping") { model.showClipping.toggle() }.keyboardShortcut("j", modifiers: [])
+            Button("Clipping") { model.showClipping.toggle() }.keyboardShortcut("j", modifiers: .command)
         }
         .opacity(0)
         .frame(width: 0, height: 0)

@@ -270,6 +270,19 @@ final class RecipeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(BuiltInPresets.all.count, 20)
     }
 
+    func testSwitchingLooksDoesNotStackWhiteBalance() throws {
+        var base = EditRecipe()
+        base.color.temperature = 5
+        let honey = try XCTUnwrap(BuiltInPresets.all.first { $0.id == "kv.honey" })
+        let ember = try XCTUnwrap(BuiltInPresets.all.first { $0.id == "kv.ember" })
+        let once = ember.apply(to: base)
+        let twice = ember.apply(to: honey.apply(to: base))
+        XCTAssertEqual(twice.color.temperature, once.color.temperature, accuracy: 1e-9)
+        XCTAssertEqual(twice.color.temperature, 5 + ember.recipe.color.temperature, accuracy: 1e-9)
+        let again = ember.apply(to: twice)
+        XCTAssertEqual(again.color.temperature, once.color.temperature, accuracy: 1e-9)
+    }
+
     func testHistoryUndoRedoAndBranching() {
         var p = Project(originalFileName: "original.jpg", displayName: "x", pixelWidth: 10, pixelHeight: 10, isRAW: false, cameraSummary: nil)
         var r = EditRecipe()

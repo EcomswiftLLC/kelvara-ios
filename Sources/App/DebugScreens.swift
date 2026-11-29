@@ -39,10 +39,10 @@ enum DemoLibrary {
         let store = ProjectStore.shared
         var byName: [String: Project] = [:]
         for p in store.loadAll() { byName[p.displayName] = p }
-        for sample in SamplePhotos.all where byName[sample.title] == nil {
+        // Store captures use only the samples without people (Pexels gives no model releases).
+        for sample in SamplePhotos.all.reversed() where byName[sample.title] == nil && !sample.file.hasPrefix("portrait") {
             guard let url = SamplePhotos.url(sample), var p = try? store.importFile(at: url, displayName: sample.title) else { continue }
             p.commit(recipe(for: sample.file), label: "Demo edit")
-            p.modified = Date().addingTimeInterval(-Double(SamplePhotos.all.firstIndex { $0.file == sample.file } ?? 0) * 60)
             try? store.save(p)
             Renderer.shared.writeThumbnail(for: p, store: store)
             byName[sample.title] = p

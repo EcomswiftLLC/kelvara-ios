@@ -207,6 +207,7 @@ struct EditorView: View {
                 .padding(.horizontal, KV.Space.s)
             }
             .onChange(of: model.tool) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
+            .onAppear { proxy.scrollTo(model.tool, anchor: .center) }
         }
         .padding(.vertical, 4)
     }

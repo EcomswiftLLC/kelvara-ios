@@ -1,0 +1,175 @@
+#if DEBUG
+import SwiftUI
+import UIKit
+
+/// Debug builds can open a screen directly so CI can capture every screen without tapping through:
+/// `xcrun simctl launch <device> com.ecomswift.kelvara -kvNoAds YES -kvScreen shot-editor-curves`.
+/// Every capture shows the real app working on the bundled sample photos. None of this exists in Release builds.
+enum DebugScreens {
+    static var requested: String? {
+        guard let value = UserDefaults.standard.string(forKey: "kvScreen"), !value.isEmpty else { return nil }
+        return value
+    }
+
+    /// `-kvResetData YES`: start from an empty library and the welcome screen (UI tests).
+    static func resetIfRequested() {
+        guard UserDefaults.standard.bool(forKey: "kvResetData") else { return }
+        try? FileManager.default.removeItem(at: ProjectStore.shared.root)
+        try? FileManager.default.createDirectory(at: ProjectStore.shared.root, withIntermediateDirectories: true)
+        UserDefaults.standard.set(false, forKey: "kv.hasOnboarded")
+    }
+
+    @MainActor @ViewBuilder
+    static func view(for screen: String) -> some View {
+        switch screen {
+        case "onboarding":
+            OnboardingView().environmentObject(AppState())
+        case "settings":
+            NavigationStack { SettingsView() }
+        default:
+            DemoScreen(name: screen.hasPrefix("shot-") ? String(screen.dropFirst(5)) : screen)
+        }
+    }
+}
+
+/// Sample projects with edits made in this app's own editor model, for captures.
+enum DemoLibrary {
+    /// Imports the samples once and applies the demo edits. Returns the projects by sample file name.
+    static func ensure() -> [String: Project] {
+        let store = ProjectStore.shared
+        var byName: [String: Project] = [:]
+        for p in store.loadAll() { byName[p.displayName] = p }
+        for sample in SamplePhotos.all where byName[sample.title] == nil {
+            guard let url = SamplePhotos.url(sample), var p = try? store.importFile(at: url, displayName: sample.title) else { continue }
+            p.commit(recipe(for: sample.file), label: "Demo edit")
+            p.modified = Date().addingTimeInterval(-Double(SamplePhotos.all.firstIndex { $0.file == sample.file } ?? 0) * 60)
+            try? store.save(p)
+            Renderer.shared.writeThumbnail(for: p, store: store)
+            byName[sample.title] = p
+        }
+        var out: [String: Project] = [:]
+        for s in SamplePhotos.all { out[s.file] = byName[s.title] }
+        return out
+    }
+
+    static func recipe(for file: String) -> EditRecipe {
+        var r = EditRecipe()
+        switch file {
+        case "lake-autumn":
+            r.light.exposure = 0.15; r.light.contrast = 14; r.light.highlights = -38; r.light.shadows = 28
+            r.light.clarity = 12; r.color.vibrance = 18; r.color.temperature = 6
+            r.curves.rgb = [CurvePoint(0, 0.02), CurvePoint(0.25, 0.21), CurvePoint(0.75, 0.8), CurvePoint(1, 1)]
+            r.grading.shadows = GradeWheel(hue: 205, saturation: 14, luminance: 0)
+            r.grading.highlights = GradeWheel(hue: 40, saturation: 16, luminance: 0)
+            var sky = MaskLayer(name: "Sky gradient", kind: .linear)
+            sky.start = NormPoint(0.5, 0.0); sky.end = NormPoint(0.5, 0.42)
+            sky.adjust.exposure = -0.35; sky.adjust.saturation = 12; sky.adjust.temperature = -10
+            r.masks = [sky]
+            r.effects.vignetteAmount = -14
+        case "kingfisher":
+            r.light.contrast = 12; r.light.texture = 18; r.color.vibrance = 14
+            r.hsl[.blue] = HSLBand(hue: -8, saturation: 22, luminance: -6)
+            r.hsl[.aqua] = HSLBand(hue: 4, saturation: 18, luminance: 0)
+            r.hsl[.orange] = HSLBand(hue: -4, saturation: 16, luminance: 6)
+            r.hsl[.green] = HSLBand(hue: 10, saturation: -30, luminance: -12)
+            r.detail.sharpenAmount = 40
+            var spot = MaskLayer(name: "Bird", kind: .radial)
+            spot.center = NormPoint(0.5, 0.5); spot.radiusX = 0.2; spot.radiusY = 0.2
+            spot.adjust.exposure = 0.25; spot.adjust.clarity = 15
+            r.masks = [spot]
+        case "historic-building":
+            r = BuiltInPresets.all.first { $0.id == "kv.harbor" }?.apply(to: r) ?? r
+            r.light.shadows = 20; r.light.highlights = -20
+            r.lens.distortion = 8
+        case "street-sign":
+            r = BuiltInPresets.all.first { $0.id == "kv.sodium" }?.apply(to: r) ?? r
+            r.effects.grainAmount = 14
+        case "tabby-cat":
+            r.light.exposure = 0.2; r.light.contrast = 10; r.light.shadows = 22; r.color.temperature = 8
+            r.light.texture = 14; r.detail.sharpenAmount = 30; r.detail.noiseLuminance = 12
+            r.grading.midtones = GradeWheel(hue: 35, saturation: 8, luminance: 0)
+        case "portrait-woman":
+            r = BuiltInPresets.all.first { $0.id == "kv.honey" }?.apply(to: r) ?? r
+        case "portrait-man":
+            r = BuiltInPresets.all.first { $0.id == "kv.noir" }?.apply(to: r) ?? r
+        default:
+            break
+        }
+        return r
+    }
+}
+
+/// A screen built from real sample projects: `library`, `editor-<tool>`, `compare`, `retouch`, `export`, `batch`.
+struct DemoScreen: View {
+    let name: String
+    @State private var projects: [String: Project]?
+    @State private var model: EditorModel?
+
+    var body: some View {
+        ZStack {
+            if name == "library" || name == "home" {
+                if projects != nil { LibraryView() } else { ProgressView() }
+            } else if name == "export" || name == "batch", let projects {
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    ExportSheet(projects: name == "batch" ? Array(projects.values) : [projects["lake-autumn"]].compactMap { $0 })
+                }
+            } else if let model {
+                EditorView(model: model) {}
+            } else {
+                ProgressView()
+            }
+        }
+        .preferredColorScheme(.dark)
+        .task {
+            let p = DemoLibrary.ensure()
+            projects = p
+            if let setup = editorSetup(p) {
+                model = setup
+            }
+        }
+    }
+
+    @MainActor
+    private func editorSetup(_ p: [String: Project]) -> EditorModel? {
+        let tool: EditorTool
+        var file = "lake-autumn"
+        switch name {
+        case "editor-light": tool = .light
+        case "editor-color": tool = .color; file = "tabby-cat"
+        case "editor-curves": tool = .curves
+        case "editor-mixer": tool = .mixer; file = "kingfisher"
+        case "editor-grading": tool = .grading
+        case "editor-masks": tool = .masks
+        case "editor-looks": tool = .looks; file = "historic-building"
+        case "editor-retouch", "retouch": tool = .retouch; file = "tabby-cat"
+        case "editor-detail": tool = .detail; file = "kingfisher"
+        case "editor-lens": tool = .lens; file = "historic-building"
+        case "editor-effects": tool = .effects; file = "street-sign"
+        case "editor-crop": tool = .crop; file = "kingfisher"
+        case "compare": tool = .light; file = "tabby-cat"
+        default: return nil
+        }
+        guard let project = p[file], let model = try? EditorModel(project: project) else { return nil }
+        model.tool = tool
+        if name == "compare" {
+            model.compare = .split
+            model.splitPosition = 0.5
+        }
+        if tool == .masks { model.selectedMaskID = project.recipe.masks.first?.id }
+        if tool == .retouch {
+            model.retouchMode = .heal
+            if model.recipe.retouch.spots.isEmpty {
+                model.retouchRadius = 0.03
+                model.addSpot(at: NormPoint(0.3, 0.75))
+                model.addSpot(at: NormPoint(0.72, 0.2))
+            }
+        }
+        if tool == .crop {
+            let frame = model.geometry.frameSize
+            let crop = GeometryMath.centeredCrop(aspect: 0.8, frame: frame)
+            model.apply("Aspect") { $0.geometry.aspect = .fourFive; $0.geometry.crop = crop }
+        }
+        return model
+    }
+}
+#endif

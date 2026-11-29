@@ -1,0 +1,358 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Buttons
+
+enum KVButtonKind { case primary, secondary, quiet }
+
+struct KVButtonStyle: ButtonStyle {
+    var kind: KVButtonKind = .primary
+    var fullWidth: Bool = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(KV.Font.headline)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, KV.Space.l)
+            .padding(.vertical, 12)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 50)
+            .background(background(pressed: configuration.isPressed))
+            .overlay(
+                RoundedRectangle(cornerRadius: KV.Radius.control, style: .continuous)
+                    .strokeBorder(kind == .secondary ? KV.Palette.lineStrong : Color.clear, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: KV.Radius.control, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: KV.Radius.control, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: return KV.Palette.onTungsten
+        case .secondary: return KV.Palette.paper
+        case .quiet: return KV.Palette.tungsten
+        }
+    }
+
+    @ViewBuilder
+    private func background(pressed: Bool) -> some View {
+        switch kind {
+        case .primary:
+            pressed ? KV.Palette.tungstenDeep : KV.Palette.tungsten
+        case .secondary:
+            pressed ? KV.Palette.raisedStrong : KV.Palette.raised
+        case .quiet:
+            Color.clear
+        }
+    }
+}
+
+extension ButtonStyle where Self == KVButtonStyle {
+    static var kvPrimary: KVButtonStyle { KVButtonStyle(kind: .primary) }
+    static var kvPrimaryWide: KVButtonStyle { KVButtonStyle(kind: .primary, fullWidth: true) }
+    static var kvSecondary: KVButtonStyle { KVButtonStyle(kind: .secondary) }
+    static var kvSecondaryWide: KVButtonStyle { KVButtonStyle(kind: .secondary, fullWidth: true) }
+    static var kvQuiet: KVButtonStyle { KVButtonStyle(kind: .quiet) }
+}
+
+/// Round icon button with a 44 pt target.
+struct KVIconButton: View {
+    let symbol: String
+    let label: String
+    var disabled: Bool = false
+    var active: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(active ? KV.Palette.onTungsten : KV.Palette.paper)
+                .frame(width: 44, height: 44)
+                .background(active ? KV.Palette.tungsten : KV.Palette.raised.opacity(0.9), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
+        .accessibilityLabel(Text(label))
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
+
+/// Small pill for options (format, size, blend mode, mask kind).
+struct KVChip: View {
+    let title: String
+    var systemImage: String? = nil
+    var selected: Bool
+    var enabled: Bool = true
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage).font(.system(size: 13, weight: .semibold)).accessibilityHidden(true)
+                }
+                Text(title).font(KV.Font.label).lineLimit(1).fixedSize()
+            }
+            .foregroundStyle(selected ? KV.Palette.onTungsten : KV.Palette.paper)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(selected ? KV.Palette.tungsten : KV.Palette.raised, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Lays children out left to right and wraps instead of truncating.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    private func rows(maxWidth: CGFloat, subviews: Subviews) -> [[(index: Int, size: CGSize)]] {
+        var rows: [[(index: Int, size: CGSize)]] = [[]]
+        var x: CGFloat = 0
+        for (index, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth + 0.5 {
+                rows.append([])
+                x = 0
+            }
+            rows[rows.count - 1].append((index, size))
+            x += size.width + spacing
+        }
+        return rows
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let lines = rows(maxWidth: maxWidth, subviews: subviews)
+        var height: CGFloat = 0
+        var widest: CGFloat = 0
+        for (i, line) in lines.enumerated() {
+            let lineWidth = line.reduce(0) { $0 + $1.size.width } + spacing * CGFloat(max(0, line.count - 1))
+            widest = max(widest, lineWidth)
+            height += (line.map { $0.size.height }.max() ?? 0) + (i > 0 ? spacing : 0)
+        }
+        return CGSize(width: proposal.width ?? widest, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let lines = rows(maxWidth: proposal.width ?? bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for line in lines {
+            var x = bounds.minX
+            let lineHeight = line.map { $0.size.height }.max() ?? 0
+            for item in line {
+                subviews[item.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
+            }
+            y += lineHeight + spacing
+        }
+    }
+}
+
+struct KVSectionTitle: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(KV.Font.label)
+            .foregroundStyle(KV.Palette.ash)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct KVHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    var size: CGFloat = 32
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).kvDisplay(size)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle).font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct KVRow: View {
+    let title: String
+    let symbol: String
+    var value: String? = nil
+    var showsChevron: Bool = true
+    var external: Bool = false
+
+    var body: some View {
+        HStack(spacing: KV.Space.m) {
+            Image(systemName: symbol)
+                .font(.system(size: 17))
+                .foregroundStyle(KV.Palette.tungsten)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            Text(title).font(KV.Font.body).foregroundStyle(KV.Palette.paper)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value).font(KV.Font.callout).foregroundStyle(KV.Palette.ash).multilineTextAlignment(.trailing)
+            }
+            if showsChevron {
+                Image(systemName: external ? "arrow.up.right" : "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(KV.Palette.ash)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Adjustment slider
+
+/// The editing slider: a fine track that fills from its neutral point, the value on the right, double-tap to reset.
+/// VoiceOver adjusts it in steps; the label and value are read together.
+struct KVSlider: View {
+    let title: String
+    @Binding var value: Double
+    var range: ClosedRange<Double> = -100...100
+    var neutral: Double = 0
+    var step: Double = 1
+    var format: (Double) -> String = { v in
+        let r = Int(v.rounded())
+        return r > 0 ? "+\(r)" : "\(r)"
+    }
+    var gradient: LinearGradient? = nil
+    var onEditingChanged: (Bool) -> Void = { _ in }
+
+    @State private var dragging = false
+    @State private var startValue: Double = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(title).font(KV.Font.label).foregroundStyle(value == neutral ? KV.Palette.ash : KV.Palette.paper)
+                Spacer()
+                Text(format(value)).font(KV.Font.readout)
+                    .foregroundStyle(value == neutral ? KV.Palette.ash : KV.Palette.tungsten)
+            }
+            GeometryReader { geo in
+                let width = max(geo.size.width, 1)
+                let span = range.upperBound - range.lowerBound
+                let x = CGFloat((value - range.lowerBound) / span) * width
+                let x0 = CGFloat((neutral - range.lowerBound) / span) * width
+                ZStack(alignment: .leading) {
+                    if let gradient {
+                        Capsule().fill(gradient).frame(height: 4).opacity(0.85)
+                    } else {
+                        Capsule().fill(KV.Palette.raisedStrong).frame(height: 4)
+                        Capsule().fill(KV.Palette.tungsten)
+                            .frame(width: abs(x - x0), height: 4)
+                            .offset(x: min(x, x0))
+                    }
+                    Rectangle().fill(KV.Palette.smoke).frame(width: 1, height: 10).offset(x: x0 - 0.5)
+                    Circle()
+                        .fill(KV.Palette.paper)
+                        .frame(width: dragging ? 24 : 20, height: dragging ? 24 : 20)
+                        .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+                        .offset(x: x - (dragging ? 12 : 10))
+                }
+                .frame(height: 44)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { g in
+                            if !dragging {
+                                dragging = true
+                                startValue = value
+                                onEditingChanged(true)
+                            }
+                            // Relative drag: the value follows the finger without jumping to where it landed.
+                            let delta = Double(g.translation.width / width) * span
+                            value = snap(startValue + delta)
+                        }
+                        .onEnded { _ in
+                            dragging = false
+                            onEditingChanged(false)
+                        }
+                )
+                .simultaneousGesture(TapGesture(count: 2).onEnded {
+                    onEditingChanged(true)
+                    value = neutral
+                    onEditingChanged(false)
+                })
+            }
+            .frame(height: 44)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(format(value)))
+        .accessibilityHint(Text("Double-tap the slider to reset."))
+        .accessibilityAdjustableAction { direction in
+            let unit = max(step, (range.upperBound - range.lowerBound) / 50)
+            onEditingChanged(true)
+            switch direction {
+            case .increment: value = snap(value + unit)
+            case .decrement: value = snap(value - unit)
+            @unknown default: break
+            }
+            onEditingChanged(false)
+        }
+    }
+
+    private func snap(_ v: Double) -> Double {
+        let clamped = min(max(v, range.lowerBound), range.upperBound)
+        let stepped = (clamped / step).rounded() * step
+        // A small magnetic zone around the neutral point makes it easy to return to "no change".
+        let span = range.upperBound - range.lowerBound
+        if abs(stepped - neutral) < span * 0.012 { return neutral }
+        return min(max(stepped, range.lowerBound), range.upperBound)
+    }
+}
+
+// MARK: - Brand mark
+
+/// The Kelvara mark: an aperture ring whose stroke runs through the Kelvin gradient, warm to daylight.
+struct KelvaraMark: View {
+    var lineWidth: CGFloat = 3
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            ZStack {
+                Circle()
+                    .strokeBorder(
+                        AngularGradient(colors: [Color(hex: 0xF0A45A), Color(hex: 0xEDE6D6), Color(hex: 0x8FB8E8), Color(hex: 0xF0A45A)],
+                                        center: .center),
+                        lineWidth: lineWidth)
+                Circle()
+                    .fill(KV.Palette.paper)
+                    .frame(width: side * 0.22, height: side * 0.22)
+            }
+            .frame(width: side, height: side)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+enum KVHaptics {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+}

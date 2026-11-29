@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Kelvara"><title>Kelvara</title>
+<defs>
+<linearGradient id="fvK" x1="16" y1="84" x2="84" y2="16" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#F0A45A"/><stop offset=".5" stop-color="#EDE6D6"/><stop offset="1" stop-color="#8FB8E8"/>
+</linearGradient>
+<radialGradient id="fvS" cx="50" cy="50" r="33.5" gradientUnits="userSpaceOnUse">
+<stop offset="0.612" stop-color="#000" stop-opacity=".28"/><stop offset="0.748" stop-color="#000" stop-opacity="0"/>
+<stop offset=".9" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".10"/>
+</radialGradient>
+</defs>
+<rect width="100" height="100" rx="22.4" fill="#111111"/>
+<circle cx="50" cy="50" r="27.00" fill="none" stroke="url(#fvK)" stroke-width="13.00"/>
+<circle cx="50" cy="50" r="27.00" fill="none" stroke="url(#fvS)" stroke-width="13.00"/>
+<path d="M69.26 42.97 L69.74 40.00 L69.77 36.84 L69.31 33.53 L68.32 30.17 L66.80 26.82 L64.72 23.57 L62.11 20.51 L58.96 17.72 M69.27 56.99 L71.55 55.03 L73.60 52.62 L75.37 49.79 L76.78 46.58 L77.77 43.04 L78.26 39.22 L78.23 35.19 L77.61 31.03 M60.27 67.74 L63.27 67.70 L66.40 67.18 L69.57 66.15 L72.71 64.60 L75.74 62.52 L78.58 59.91 L81.14 56.80 L83.34 53.22 M46.46 70.19 L48.79 72.09 L51.52 73.70 L54.61 74.95 L58.02 75.78 L61.68 76.14 L65.52 75.96 L69.48 75.23 L73.47 73.90 M34.31 63.19 L34.87 66.14 L35.93 69.13 L37.49 72.08 L39.57 74.90 L42.14 77.53 L45.20 79.87 L48.71 81.85 L52.62 83.40 M29.50 50.02 L28.03 52.64 L26.92 55.61 L26.23 58.87 L26.00 62.37 L26.29 66.04 L27.13 69.80 L28.54 73.57 L30.54 77.27 M34.28 36.84 L31.47 37.90 L28.72 39.46 L26.09 41.52 L23.66 44.05 L21.53 47.04 L19.75 50.46 L18.41 54.26 L17.56 58.38 M46.42 29.81 L43.58 28.83 L40.47 28.25 L37.13 28.13 L33.65 28.51 L30.09 29.43 L26.53 30.91 L23.06 32.96 L19.77 35.57 M60.23 32.24 L58.70 29.66 L56.68 27.21 L54.20 24.98 L51.29 23.03 L47.97 21.45 L44.29 20.29 L40.32 19.63 L36.12 19.51" fill="none" stroke="#111111" stroke-opacity=".7" stroke-width=".55" stroke-linecap="round"/>
+<circle cx="50" cy="50" r="3.60" fill="#ECEBE8"/>
+</svg>

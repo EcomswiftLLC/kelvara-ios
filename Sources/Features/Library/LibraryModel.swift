@@ -1,0 +1,231 @@
+import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
+
+/// A photo handed over by the Photos picker, kept in its original format (RAW and ProRAW stay RAW).
+struct PickedPhoto: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .rawImage) { received in try copy(received.file) }
+        FileRepresentation(importedContentType: .image) { received in try copy(received.file) }
+    }
+
+    static func copy(_ file: URL) throws -> PickedPhoto {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Picked", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dest = dir.appendingPathComponent(UUID().uuidString + "." + (file.pathExtension.isEmpty ? "jpg" : file.pathExtension))
+        try FileManager.default.copyItem(at: file, to: dest)
+        return PickedPhoto(url: dest)
+    }
+}
+
+/// Bundled sample photos (Pexels License, credits in Settings).
+enum SamplePhotos {
+    struct Sample {
+        let file: String
+        let title: String
+        let credit: String
+    }
+
+    static let all: [Sample] = [
+        Sample(file: "lake-autumn", title: "Autumn lake", credit: "Gio Spigo, Pexels"),
+        Sample(file: "kingfisher", title: "Kingfisher", credit: "Siegfried Poepperl, Pexels"),
+        Sample(file: "historic-building", title: "Historic building", credit: "Dmitry Alexandrovich, Pexels"),
+        Sample(file: "portrait-woman", title: "Portrait outdoors", credit: "Pedro H. Novais, Pexels"),
+        Sample(file: "street-sign", title: "Street corner", credit: "Diogo Miranda, Pexels"),
+        Sample(file: "tabby-cat", title: "Tabby cat", credit: "Samuel Sweet, Pexels"),
+        Sample(file: "portrait-man", title: "Smiling man", credit: "Noorain Saleem, Pexels"),
+    ]
+
+    static func url(_ sample: Sample) -> URL? {
+        Bundle.main.url(forResource: sample.file, withExtension: "jpg")
+            ?? Bundle.main.url(forResource: sample.file, withExtension: "jpg", subdirectory: "Samples")
+    }
+}
+
+enum LibraryFilter: String, CaseIterable, Identifiable {
+    case all, edited, unedited, raw
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .all: return "All photos"
+        case .edited: return "Edited"
+        case .unedited: return "Not edited"
+        case .raw: return "RAW"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .all: return "photo.on.rectangle"
+        case .edited: return "slider.horizontal.below.rectangle"
+        case .unedited: return "photo"
+        case .raw: return "camera.aperture"
+        }
+    }
+    func includes(_ p: Project) -> Bool {
+        switch self {
+        case .all: return true
+        case .edited: return !p.recipe.isUnedited
+        case .unedited: return p.recipe.isUnedited
+        case .raw: return p.isRAW
+        }
+    }
+}
+
+@MainActor
+final class LibraryModel: ObservableObject {
+    @Published private(set) var projects: [Project] = []
+    @Published var filter: LibraryFilter = .all
+    @Published var selecting = false
+    @Published var selection: Set<UUID> = []
+    @Published var importProgress: (done: Int, total: Int)?
+    @Published var errorMessage: String?
+    @Published var noticeMessage: String?
+    @Published private(set) var thumbRevision = 0
+
+    let store: ProjectStore
+
+    init(store: ProjectStore = .shared) {
+        self.store = store
+        reload()
+    }
+
+    var visible: [Project] { projects.filter { filter.includes($0) } }
+
+    func reload() {
+        projects = store.loadAll()
+    }
+
+    func updated(_ project: Project) {
+        if let i = projects.firstIndex(where: { $0.id == project.id }) {
+            projects[i] = project
+        } else {
+            projects.insert(project, at: 0)
+        }
+        projects.sort { $0.modified > $1.modified }
+        thumbRevision += 1
+    }
+
+    func thumbnail(for id: UUID) -> UIImage? {
+        UIImage(contentsOfFile: store.thumbnailURL(id).path)
+    }
+
+    // MARK: Import
+
+    func importPicked(_ items: [PhotosPickerItem]) {
+        guard !items.isEmpty else { return }
+        importProgress = (0, items.count)
+        Task {
+            var failures = 0
+            for (i, item) in items.enumerated() {
+                do {
+                    if let picked = try await item.loadTransferable(type: PickedPhoto.self) {
+                        let url = picked.url
+                        let store = self.store
+                        let project = try await Task.detached { try store.importFile(at: url, displayName: "Photo") }.value
+                        try? FileManager.default.removeItem(at: url)
+                        projects.insert(project, at: 0)
+                    } else {
+                        failures += 1
+                    }
+                } catch {
+                    failures += 1
+                }
+                importProgress = (i + 1, items.count)
+            }
+            importProgress = nil
+            if failures > 0 {
+                errorMessage = failures == 1 ? "1 photo couldn't be imported. It may still be downloading from iCloud; try again in a moment."
+                    : "\(failures) photos couldn't be imported. They may still be downloading from iCloud; try again in a moment."
+            }
+        }
+    }
+
+    func importFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        importProgress = (0, urls.count)
+        Task {
+            var lastError: String?
+            for (i, url) in urls.enumerated() {
+                let scoped = url.startAccessingSecurityScopedResource()
+                do {
+                    let store = self.store
+                    let project = try await Task.detached { try store.importFile(at: url) }.value
+                    projects.insert(project, at: 0)
+                } catch {
+                    lastError = "\(url.lastPathComponent): \(error.localizedDescription)"
+                }
+                if scoped { url.stopAccessingSecurityScopedResource() }
+                importProgress = (i + 1, urls.count)
+            }
+            importProgress = nil
+            if let lastError { errorMessage = lastError }
+        }
+    }
+
+    func addSamples() {
+        let samples = SamplePhotos.all
+        importProgress = (0, samples.count)
+        Task {
+            for (i, sample) in samples.enumerated() {
+                guard let url = SamplePhotos.url(sample) else { continue }
+                let store = self.store
+                if let project = try? await Task.detached(operation: { try store.importFile(at: url, displayName: sample.title) }).value {
+                    projects.insert(project, at: 0)
+                }
+                importProgress = (i + 1, samples.count)
+            }
+            importProgress = nil
+        }
+    }
+
+    // MARK: Actions
+
+    func delete(_ ids: Set<UUID>) {
+        for id in ids { store.delete(id) }
+        projects.removeAll { ids.contains($0.id) }
+        selection.subtract(ids)
+    }
+
+    func duplicate(_ project: Project) {
+        do {
+            let copy = try store.duplicate(project)
+            projects.insert(copy, at: 0)
+        } catch {
+            errorMessage = "The photo couldn't be duplicated. Check that the device has free space."
+        }
+    }
+
+    func copyEdits(from project: Project) {
+        EditClipboard.shared.recipe = project.recipe
+        noticeMessage = "Edits copied"
+    }
+
+    /// Pastes the copied edits onto every selected photo (sync). Computed masks are not pasted from the library;
+    /// open a photo and paste there to have them made again for that photo.
+    func pasteEdits(to ids: Set<UUID>) {
+        guard let copied = EditClipboard.shared.recipe else { return }
+        let groups = EditClipboard.shared.groups.subtracting([.masks])
+        var count = 0
+        for id in ids {
+            guard var p = projects.first(where: { $0.id == id }) else { continue }
+            var r = p.recipe
+            r.paste(copied, groups: groups)
+            p.commit(r, label: "Pasted edits")
+            do {
+                try store.save(p)
+                updated(p)
+                count += 1
+                let snapshot = p, store = self.store
+                Task.detached(priority: .utility) {
+                    Renderer.shared.writeThumbnail(for: snapshot, store: store)
+                    await MainActor.run { self.thumbRevision += 1 }
+                }
+            } catch {
+                errorMessage = "Edits couldn't be saved to \(p.displayName)."
+            }
+        }
+        noticeMessage = count == 1 ? "Edits pasted to 1 photo" : "Edits pasted to \(count) photos"
+    }
+}

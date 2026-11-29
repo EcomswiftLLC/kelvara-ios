@@ -1,0 +1,202 @@
+import CoreImage
+import ImageIO
+import Photos
+import UniformTypeIdentifiers
+
+enum ExportFormat: String, Codable, CaseIterable, Identifiable {
+    case jpeg, heic, png, tiff
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .jpeg: return "JPEG"
+        case .heic: return "HEIC"
+        case .png: return "PNG"
+        case .tiff: return "TIFF"
+        }
+    }
+    var fileExtension: String {
+        switch self {
+        case .jpeg: return "jpg"
+        case .heic: return "heic"
+        case .png: return "png"
+        case .tiff: return "tif"
+        }
+    }
+    var isLossy: Bool { self == .jpeg || self == .heic }
+    var supportsSixteenBit: Bool { self == .png || self == .tiff }
+}
+
+enum ExportColorSpace: String, Codable, CaseIterable, Identifiable {
+    case sRGB, displayP3
+    var id: String { rawValue }
+    var title: String { self == .sRGB ? "sRGB" : "Display P3" }
+    var cgSpace: CGColorSpace {
+        CGColorSpace(name: self == .sRGB ? CGColorSpace.sRGB : CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
+    }
+}
+
+struct ExportSettings: Codable, Equatable {
+    var format: ExportFormat = .jpeg
+    /// 0.5...1 for JPEG and HEIC.
+    var quality: Double = 0.92
+    /// Long edge in pixels; nil keeps the full size.
+    var longEdge: Int? = nil
+    var keepMetadata = true
+    var removeLocation = true
+    var colorSpace: ExportColorSpace = .displayP3
+    var sixteenBit = false
+
+    static let sizeOptions: [Int?] = [nil, 4096, 2048, 1080]
+
+    static func sizeTitle(_ edge: Int?) -> String {
+        guard let edge else { return "Full size" }
+        return "\(edge) px"
+    }
+
+    private static let key = "kv.exportSettings"
+
+    static func load() -> ExportSettings {
+        guard let data = UserDefaults.standard.data(forKey: key), let s = try? JSONDecoder().decode(ExportSettings.self, from: data) else {
+            return ExportSettings()
+        }
+        return s
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(self) { UserDefaults.standard.set(data, forKey: Self.key) }
+    }
+}
+
+/// Renders projects at export size and writes them with the chosen format and metadata.
+enum Exporter {
+    enum ExportError: LocalizedError {
+        case unreadable
+        case encodeFailed(ExportFormat)
+        case photosDenied
+        case photosFailed
+        case cancelled
+
+        var errorDescription: String? {
+            switch self {
+            case .unreadable: return "The original photo couldn't be read. It may have been removed."
+            case .encodeFailed(let f): return "This device couldn't write a \(f.title) file. Choose another format and try again."
+            case .photosDenied: return "Kelvara isn't allowed to add photos. Allow it in Settings > Privacy > Photos, or use Share."
+            case .photosFailed: return "The photo couldn't be added to your library. Try Share or Save to Files instead."
+            case .cancelled: return "Export cancelled."
+            }
+        }
+    }
+
+    static var exportFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("Exports", isDirectory: true)
+    }
+
+    static func clearExports() {
+        try? FileManager.default.removeItem(at: exportFolder)
+    }
+
+    /// Output pixel size for the settings (after crop and straightening).
+    static func outputSize(for project: Project, settings: ExportSettings) -> CGSize {
+        let full = GeometryMath(sourceSize: CGSize(width: project.pixelWidth, height: project.pixelHeight),
+                                settings: project.recipe.geometry).outputSize
+        guard let edge = settings.longEdge else { return full }
+        let long = max(full.width, full.height)
+        guard CGFloat(edge) < long else { return full }
+        let s = CGFloat(edge) / long
+        return CGSize(width: (full.width * s).rounded(), height: (full.height * s).rounded())
+    }
+
+    /// Metadata to write: the original's camera data without orientation, size or (optionally) location.
+    static func metadata(from properties: [String: Any], settings: ExportSettings) -> [String: Any] {
+        guard settings.keepMetadata else {
+            return [kCGImagePropertyTIFFDictionary as String: [kCGImagePropertyTIFFSoftware as String: "Kelvara"]]
+        }
+        var p = properties
+        for key in [kCGImagePropertyOrientation, kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight,
+                    kCGImagePropertyDepth, kCGImagePropertyColorModel, kCGImagePropertyProfileName,
+                    kCGImagePropertyDNGDictionary, kCGImagePropertyMakerAppleDictionary] {
+            p[key as String] = nil
+        }
+        if settings.removeLocation { p[kCGImagePropertyGPSDictionary as String] = nil }
+        var tiff = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] ?? [:]
+        tiff[kCGImagePropertyTIFFOrientation as String] = nil
+        tiff[kCGImagePropertyTIFFSoftware as String] = "Kelvara"
+        p[kCGImagePropertyTIFFDictionary as String] = tiff
+        if var exif = p[kCGImagePropertyExifDictionary as String] as? [String: Any] {
+            exif[kCGImagePropertyExifPixelXDimension as String] = nil
+            exif[kCGImagePropertyExifPixelYDimension as String] = nil
+            p[kCGImagePropertyExifDictionary as String] = exif
+        }
+        return p
+    }
+
+    static func fileName(for project: Project, settings: ExportSettings) -> String {
+        let base = project.displayName.replacingOccurrences(of: "/", with: "-").trimmingCharacters(in: .whitespaces)
+        return (base.isEmpty ? "Kelvara" : String(base.prefix(60))) + "." + settings.format.fileExtension
+    }
+
+    /// Writes one project to a new file in the export folder and returns its URL.
+    static func export(_ project: Project, settings: ExportSettings, store: ProjectStore = .shared,
+                       renderer: Renderer = .shared) throws -> URL {
+        let source: PhotoSource
+        do { source = try PhotoSource(url: store.originalURL(project)) } catch { throw ExportError.unreadable }
+        let target = outputSize(for: project, settings: settings)
+        let full = GeometryMath(sourceSize: source.size, settings: project.recipe.geometry).outputSize
+        let scale = min(1, max(target.width, target.height) / max(full.width, full.height, 1))
+        let decodeLong: CGFloat? = scale >= 0.999 ? nil : max(source.size.width, source.size.height) * scale
+        guard let input = source.image(maxLongSide: decodeLong, recipe: project.recipe) else { throw ExportError.unreadable }
+        var out = RenderPipeline.shared.render(source: input, recipe: project.recipe, isRAW: source.isRAW,
+                                               resources: renderer.resources(for: project, store: store))
+        out = out.cropped(to: out.extent.integral)
+        out = out.settingProperties(metadata(from: source.properties, settings: settings))
+
+        try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let folder = exportFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(fileName(for: project, settings: settings))
+        try write(out, to: url, settings: settings, context: renderer.context)
+        return url
+    }
+
+    static func write(_ image: CIImage, to url: URL, settings: ExportSettings, context: CIContext) throws {
+        let space = settings.colorSpace.cgSpace
+        let qualityKey = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        let options: [CIImageRepresentationOption: Any] = [qualityKey: min(max(settings.quality, 0.3), 1)]
+        // 16-bit output doubles the memory; it is offered only up to 50 MP.
+        let deep = settings.sixteenBit && settings.format.supportsSixteenBit
+            && image.extent.width * image.extent.height <= 50_000_000
+        do {
+            switch settings.format {
+            case .jpeg:
+                try context.writeJPEGRepresentation(of: image, to: url, colorSpace: space, options: options)
+            case .heic:
+                try context.writeHEIFRepresentation(of: image, to: url, format: .RGBA8, colorSpace: space, options: options)
+            case .png:
+                try context.writePNGRepresentation(of: image, to: url, format: deep ? .RGBA16 : .RGBA8, colorSpace: space, options: [:])
+            case .tiff:
+                try context.writeTIFFRepresentation(of: image, to: url, format: deep ? .RGBA16 : .RGBA8, colorSpace: space, options: [:])
+            }
+        } catch {
+            throw ExportError.encodeFailed(settings.format)
+        }
+        guard (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map({ $0 > 0 }) == true else {
+            throw ExportError.encodeFailed(settings.format)
+        }
+    }
+
+    /// Adds files to the photo library (add-only access: Kelvara never reads the library this way).
+    static func saveToPhotos(_ urls: [URL]) async throws {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else { throw ExportError.photosDenied }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                for url in urls {
+                    let request = PHAssetCreationRequest.forAsset()
+                    request.addResource(with: .photo, fileURL: url, options: nil)
+                }
+            }
+        } catch {
+            throw ExportError.photosFailed
+        }
+    }
+}

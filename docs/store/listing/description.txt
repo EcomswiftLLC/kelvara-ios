@@ -1,0 +1,51 @@
+Kelvara is a RAW photo editor for iPhone and iPad. Develop RAW, Apple ProRAW and DNG files, shape light and color, grade, mask and retouch. Everything is edited on your device, your photos are never uploaded, and your original file is never changed.
+
+RAW DEVELOPMENT
+Kelvara uses Apple's Core Image RAW decoder. Set exposure and white balance from the camera's as-shot values, apply the lens profile when iOS supports your lens, and choose the decoder's noise reduction. HEIC, JPEG, PNG and TIFF photos work with every other tool.
+
+LIGHT AND COLOUR
+- Exposure, contrast, highlights, shadows, whites, blacks, texture, clarity and dehaze, with Auto tone
+- Temperature, tint, vibrance and saturation
+- Tone curves for RGB and for the red, green and blue channels, with curve shapes
+- Color mixer: hue, saturation and luminance for 8 colors
+- Color grading wheels for shadows, midtones and highlights, with blending and balance
+
+MASKS
+Brush, linear gradient and radial gradient masks, Subject and Background masks from on-device subject detection with Apple's Vision framework, and a Sky mask. Each mask has its own exposure, contrast, highlights, shadows, temperature, tint, saturation, clarity and sharpness, with invert, amount and brush refine.
+
+RETOUCH, DETAIL AND LENS
+- Heal, Clone and Remove, which copy the best matching patch from nearby in your photo
+- Skin smoothing inside detected faces
+- Sharpening amount and radius, luminance and color noise reduction
+- Lens corrections for distortion, chromatic aberration and vignetting
+
+EFFECTS AND LOOKS
+- Vignette, grain and texture overlays (warm leak, cool leak, dust, paper, glow) with blend modes
+- 24 original looks in six families: Clean, Warm, Cool, Moody, Film-inspired and Black and white
+- Save your own presets
+- Import .cube 3D LUTs, and export your color adjustments as a .cube LUT
+- Copy and paste edits, or paste onto many photos at once from the library
+
+NON-DESTRUCTIVE
+- Full undo and redo history and named versions
+- Histogram with clipping warnings
+- Split before and after view, or touch and hold to see the original
+- Crop with aspect ratios, rotate, flip and straighten
+
+EXPORT
+JPEG, HEIC, 16-bit PNG or 16-bit TIFF, with quality control. Full size or 4096, 2048 or 1080 px on the long edge, in sRGB or Display P3. Keep the camera EXIF data, with an option to remove the location. Save to Photos, save to Files or share, one photo or a batch.
+
+MADE FOR IPAD TOO
+A sidebar library and an inspector beside your photo. With a keyboard: Command-Z to undo, Shift-Command-Z to redo, Command-E to export, and backslash for before and after.
+
+PRIVATE BY DESIGN
+No account and no sign-in. Photos you import are copied into the app's own storage on your device, and deleting them in Kelvara never touches your Photos library. Saving to Photos uses add-only access.
+
+FREE, WITH ADS
+Kelvara is free, with no in-app purchases and no subscription. Ads pay for it: a banner in the library, and one short rewarded ad before each export. A batch export needs one ad, and if no ad is available the export goes ahead for free. Editing never needs an ad.
+
+Includes seven sample photos from Pexels so you can try every tool right away.
+
+Kelvara is made by Ecom Swift LLC.
+Privacy policy: https://ecomswiftllc.github.io/kelvara/privacy/
+Terms of use: https://ecomswiftllc.github.io/kelvara/terms/

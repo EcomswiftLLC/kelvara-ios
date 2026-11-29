@@ -1,0 +1,19 @@
+No login or account is needed. The app has no in-app purchases and no subscription.
+
+How to test:
+1. Launch the app. Where required, Google's consent form (UMP) appears, then the iOS tracking prompt (App Tracking Transparency). Any answer works; the app is fully usable either way.
+2. On the empty library, tap "Try with sample photos". Seven sample photos (Pexels License, credits in Settings) are added.
+3. Open a photo to edit it: Light, Color, Curves, Mixer, Grading, Masks (including Subject and Background, which use Apple's Vision framework on the device), Retouch, Detail, Lens, Effects, Looks and Crop. The original is never changed; undo, redo and versions are in the editor.
+4. RAW: import any DNG or Apple ProRAW file with the import button (Photos or Files). The RAW development settings (exposure, white balance from as-shot, lens profile when supported, decoder noise reduction) appear for RAW files.
+5. Export: open Export in the editor, choose the format and size, then Save to Photos, Save to Files or Share.
+
+Ads (Google AdMob):
+- A banner ad appears in the library only. There are no ads in the editor.
+- Before an export the app offers one rewarded ad. A batch export needs one ad. When no ad is available (for example offline, or no fill), the export proceeds without an ad.
+- AdMob test ad unit ids are used only in debug builds and are not in the release build.
+
+All photo processing happens on the device. Photos are never uploaded. The only network traffic comes from the Google Mobile Ads SDK and Google's consent SDK.
+
+Privacy policy: https://ecomswiftllc.github.io/kelvara/privacy/
+Support: https://ecomswiftllc.github.io/kelvara/support/
+Contact: support@ecomswiftllc.com

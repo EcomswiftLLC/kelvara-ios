@@ -1,0 +1,359 @@
+import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
+
+/// Home: the library of photos being developed. iPad and wide windows get a sidebar; iPhone a single column.
+struct LibraryView: View {
+    @StateObject private var library = LibraryModel()
+    @Environment(\.horizontalSizeClass) private var hSize
+    @State private var sidebarPage: SidebarPage? = .photos(.all)
+    @State private var showSettings = false
+
+    enum SidebarPage: Hashable {
+        case photos(LibraryFilter)
+        case looks
+        case settings
+    }
+
+    var body: some View {
+        Group {
+            if hSize == .regular {
+                NavigationSplitView {
+                    List(selection: $sidebarPage) {
+                        Section("Library") {
+                            ForEach(LibraryFilter.allCases) { f in
+                                Label(f.title, systemImage: f.symbol).tag(SidebarPage.photos(f))
+                                    .frame(minHeight: 36)
+                            }
+                        }
+                        Section("Kelvara") {
+                            Label("Presets and LUTs", systemImage: "camera.filters").tag(SidebarPage.looks)
+                            Label("Settings", systemImage: "gearshape").tag(SidebarPage.settings)
+                        }
+                    }
+                    .navigationTitle("Kelvara")
+                    .scrollContentBackground(.hidden)
+                    .background(KV.Palette.slate)
+                    .navigationSplitViewColumnWidth(min: 220, ideal: KV.Layout.sidebar, max: 320)
+                } detail: {
+                    NavigationStack {
+                        switch sidebarPage ?? .photos(.all) {
+                        case .photos(let f):
+                            LibraryGrid(library: library, wideLayout: true)
+                                .onAppear { library.filter = f }
+                                .onChange(of: sidebarPage) { _, page in
+                                    if case .photos(let nf) = page { library.filter = nf }
+                                }
+                        case .looks:
+                            LooksManagerView()
+                        case .settings:
+                            SettingsView()
+                        }
+                    }
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                NavigationStack {
+                    LibraryGrid(library: library, wideLayout: false)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button { showSettings = true } label: {
+                                    Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44)
+                                }
+                                .accessibilityLabel(Text("Settings"))
+                                .accessibilityIdentifier("library.settings")
+                            }
+                        }
+                }
+                .sheet(isPresented: $showSettings) {
+                    NavigationStack { SettingsView() }.preferredColorScheme(.dark)
+                }
+            }
+        }
+        .tint(KV.Palette.tungsten)
+    }
+}
+
+struct LibraryGrid: View {
+    @ObservedObject var library: LibraryModel
+    let wideLayout: Bool
+
+    @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var showPicker = false
+    @State private var showFiles = false
+    @State private var editor: EditorModel?
+    @State private var exportProjects: ExportBatch?
+    @State private var confirmDelete: Set<UUID>?
+    @StateObject private var bannerSlot = BannerAdSlot()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: KV.Space.l) {
+                header
+                if library.projects.isEmpty && library.importProgress == nil {
+                    emptyState
+                } else {
+                    if !wideLayout { filterChips }
+                    grid
+                    if library.visible.isEmpty {
+                        Text("No photos match this filter.").font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
+                    }
+                    // Banner only at the end of real content (never on the editor, empty states or export).
+                    KVInlineBanner(slot: bannerSlot)
+                }
+            }
+            .padding(.horizontal, KV.Space.m)
+            .padding(.bottom, KV.Space.xxl)
+        }
+        .kvScreen()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .safeAreaInset(edge: .bottom) { if library.selecting { selectionBar } }
+        .photosPicker(isPresented: $showPicker, selection: $pickerItems, maxSelectionCount: 50, matching: .images,
+                      preferredItemEncoding: .current)
+        .onChange(of: pickerItems) { _, items in
+            library.importPicked(items)
+            pickerItems = []
+        }
+        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.image, .rawImage], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { library.importFiles(urls) }
+        }
+        .fullScreenCover(item: $editor) { model in
+            EditorView(model: model) { editor = nil }
+                .preferredColorScheme(.dark)
+        }
+        .sheet(item: $exportProjects) { batch in
+            ExportSheet(projects: batch.projects)
+        }
+        .alert("Delete photos?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                if let ids = confirmDelete { library.delete(ids) }
+                library.selecting = false
+            }
+        } message: {
+            let n = confirmDelete?.count ?? 0
+            Text(n == 1 ? "This removes the photo and its edits from Kelvara. Photos in your library are not affected."
+                 : "This removes \(n) photos and their edits from Kelvara. Photos in your library are not affected.")
+        }
+        .alert("Import", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(library.errorMessage ?? "") }
+        .overlay(alignment: .top) {
+            if let notice = library.noticeMessage {
+                Text(notice).font(KV.Font.label).foregroundStyle(KV.Palette.onTungsten)
+                    .padding(.horizontal, KV.Space.m).padding(.vertical, 10)
+                    .background(KV.Palette.tungsten, in: Capsule())
+                    .padding(.top, 8)
+                    .task(id: notice) {
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                        library.noticeMessage = nil
+                    }
+            }
+        }
+    }
+
+    // MARK: Parts
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: KV.Space.m) {
+            KelvaraMark(lineWidth: 3).frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Kelvara").kvDisplay(30).accessibilityAddTraits(.isHeader)
+                Text(subtitle).font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
+            }
+            Spacer()
+        }
+        .padding(.top, KV.Space.s)
+    }
+
+    private var subtitle: String {
+        if let p = library.importProgress { return "Importing \(p.done) of \(p.total)" }
+        let n = library.projects.count
+        return n == 0 ? "RAW photo editor" : (n == 1 ? "1 photo" : "\(n) photos")
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: KV.Space.l) {
+            Text("Develop your photos with full control.")
+                .kvDisplay(34)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: KV.Space.m) {
+                feature("camera.aperture", "RAW and ProRAW", "Developed from the raw data, with white balance and exposure in the RAW decoder.")
+                feature("circle.lefthalf.filled", "Masks and local edits", "Brush, gradients and on-device subject and sky masks.")
+                feature("point.topleft.down.to.point.bottomright.curvepath", "Curves, mixer and grading", "Per-channel curves, HSL and three-way color grading.")
+                feature("clock.arrow.circlepath", "Non-destructive", "Your original is never changed. Undo anything, save versions.")
+            }
+            VStack(spacing: KV.Space.s) {
+                Button { showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
+                    .buttonStyle(.kvPrimaryWide)
+                    .accessibilityIdentifier("library.choose")
+                Button { showFiles = true } label: { Label("Import from Files", systemImage: "folder") }
+                    .buttonStyle(.kvSecondaryWide)
+                Button { library.addSamples() } label: { Text("Try with sample photos") }
+                    .buttonStyle(.kvQuiet)
+                    .accessibilityIdentifier("library.samples")
+            }
+            .frame(maxWidth: 480)
+        }
+        .padding(.top, KV.Space.l)
+        .readableWidth()
+    }
+
+    private func feature(_ symbol: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: KV.Space.m) {
+            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(KV.Palette.tungsten).frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(KV.Font.headline).foregroundStyle(KV.Palette.paper)
+                Text(text).font(KV.Font.callout).foregroundStyle(KV.Palette.ash).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: KV.Space.s) {
+                ForEach(LibraryFilter.allCases) { f in
+                    KVChip(title: f.title, selected: library.filter == f) { library.filter = f }
+                }
+            }
+        }
+    }
+
+    private var grid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: wideLayout ? 200 : 150), spacing: KV.Space.s)], spacing: KV.Space.s) {
+            ForEach(library.visible) { project in
+                cell(project)
+            }
+        }
+    }
+
+    private func cell(_ project: Project) -> some View {
+        let selected = library.selection.contains(project.id)
+        return Button {
+            if library.selecting {
+                if selected { library.selection.remove(project.id) } else { library.selection.insert(project.id) }
+            } else {
+                open(project)
+            }
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                Rectangle().fill(KV.Palette.raised)
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        if let img = library.thumbnail(for: project.id) {
+                            Image(uiImage: img).resizable().scaledToFill()
+                        }
+                    }
+                    .clipped()
+                    .id("\(project.id)-\(library.thumbRevision)")
+                HStack(spacing: 4) {
+                    if project.isRAW { badge("RAW") }
+                    if !project.recipe.isUnedited { badge("Edited") }
+                }
+                .padding(6)
+                if library.selecting {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(selected ? KV.Palette.tungsten : KV.Palette.paper)
+                        .shadow(radius: 2)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: KV.Radius.chip))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(accessibilityName(project)))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("library.cell")
+        .contextMenu {
+            Button { open(project) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
+            Button { exportProjects = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
+            Button { library.copyEdits(from: project) } label: { Label("Copy edits", systemImage: "doc.on.doc") }
+            Button { library.pasteEdits(to: [project.id]) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
+                .disabled(EditClipboard.shared.recipe == nil)
+            Button { library.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            Divider()
+            Button(role: .destructive) { confirmDelete = [project.id] } label: { Label("Delete", systemImage: "trash") }
+        }
+    }
+
+    private func accessibilityName(_ p: Project) -> String {
+        var parts = [p.displayName]
+        if p.isRAW { parts.append("RAW") }
+        parts.append(p.recipe.isUnedited ? "not edited" : "edited")
+        return parts.joined(separator: ", ")
+    }
+
+    private func badge(_ text: String) -> some View {
+        Text(text).font(.system(.caption2).weight(.semibold))
+            .foregroundStyle(KV.Palette.paper)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(Color.black.opacity(0.6), in: Capsule())
+    }
+
+    private func open(_ project: Project) {
+        do {
+            let model = try EditorModel(project: project)
+            model.onChange = { [weak library] p in library?.updated(p) }
+            editor = model
+        } catch {
+            library.errorMessage = "This photo can't be opened. Its original file may be damaged."
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if !library.projects.isEmpty {
+                Button(library.selecting ? "Done" : "Select") {
+                    library.selecting.toggle()
+                    if !library.selecting { library.selection = [] }
+                }
+                .accessibilityIdentifier("library.select")
+            }
+            Menu {
+                Button { showPicker = true } label: { Label("From Photos", systemImage: "photo.on.rectangle") }
+                Button { showFiles = true } label: { Label("From Files", systemImage: "folder") }
+                Button { library.addSamples() } label: { Label("Sample photos", systemImage: "sparkles.rectangle.stack") }
+            } label: {
+                Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel(Text("Import photos"))
+            .accessibilityIdentifier("library.import")
+        }
+    }
+
+    private var selectionBar: some View {
+        let ids = library.selection
+        return HStack(spacing: KV.Space.s) {
+            Button { library.pasteEdits(to: ids) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
+                .buttonStyle(.kvSecondary)
+                .disabled(ids.isEmpty || EditClipboard.shared.recipe == nil)
+            Button {
+                exportProjects = ExportBatch(projects: library.projects.filter { ids.contains($0.id) })
+            } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                .buttonStyle(.kvPrimary)
+                .disabled(ids.isEmpty)
+            Button(role: .destructive) { confirmDelete = ids } label: { Image(systemName: "trash").frame(minWidth: 28) }
+                .buttonStyle(.kvSecondary)
+                .disabled(ids.isEmpty)
+                .accessibilityLabel(Text("Delete selected"))
+        }
+        .padding(KV.Space.m)
+        .frame(maxWidth: .infinity)
+        .background(KV.Palette.slate)
+    }
+}
+
+struct ExportBatch: Identifiable {
+    let id = UUID()
+    let projects: [Project]
+}
+
+extension EditorModel: Identifiable {
+    nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
+}

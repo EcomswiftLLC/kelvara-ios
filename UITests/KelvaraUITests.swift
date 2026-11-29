@@ -56,7 +56,18 @@ final class LandscapeUITests: XCTestCase {
     }
 
     func testOnboarding() { check("onboarding", expect: ["onboarding.start"]) }
-    func testLibrary() { check("shot-library", settle: 14, expect: ["library.cell"]) }
+    /// In landscape the library opens a photo: some visible cell is tappable and the editor appears.
+    func testLibrary() {
+        let app = check("shot-library", settle: 14)
+        let cells = app.buttons.matching(identifier: "library.cell").allElementsBoundByIndex
+        XCTAssertFalse(cells.isEmpty, "no library cells in landscape")
+        guard let cell = cells.first(where: { $0.exists && $0.isHittable }) else {
+            XCTFail("no library cell is tappable in landscape")
+            return
+        }
+        cell.tap()
+        XCTAssertTrue(app.buttons["editor.export"].waitForExistence(timeout: 20), "the editor did not open from the library in landscape")
+    }
     func testEditorLight() { check("shot-editor-light", settle: 14, expect: ["editor.export", "editor.back", "tool.light"]) }
     func testEditorCurves() { check("shot-editor-curves", settle: 12, expect: ["editor.export", "tool.curves"]) }
     func testEditorMasks() { check("shot-editor-masks", settle: 12, expect: ["editor.export", "tool.masks"]) }

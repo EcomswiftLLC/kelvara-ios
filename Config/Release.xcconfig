@@ -1,5 +1,5 @@
-// Production AdMob ids for "Photo Enhancer HD: Clarivo" (iOS), created 2026-11-25 in the Ecom Swift AdMob account.
+// Production AdMob ids for "RAW Photo Editor: Kelvara" (iOS), created 2026-11-29 in the Ecom Swift LLC AdMob account.
 // Debug.xcconfig keeps Google's public test ids.
-ADMOB_APP_ID = ca-app-pub-8621573128492952~9170509399
-ADMOB_BANNER_UNIT_ID = ca-app-pub-8621573128492952/4919312734
-ADMOB_REWARDED_UNIT_ID = ca-app-pub-8621573128492952/6826969978
+ADMOB_APP_ID = ca-app-pub-8621573128492952~4559274563
+ADMOB_BANNER_UNIT_ID = ca-app-pub-8621573128492952/9523439596
+ADMOB_REWARDED_UNIT_ID = ca-app-pub-8621573128492952/4023700908

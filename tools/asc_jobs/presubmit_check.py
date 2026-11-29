@@ -1,7 +1,7 @@
 """Read-only pre-submit check: version state, attached build, screenshots, existing review submissions."""
 from asc import api, pages
 
-APP_ID = "6839164457"
+APP_ID = "6840665113"
 versions = list(pages(f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"))
 for v in versions:
     print("version", v["id"], v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), v["attributes"].get("releaseType"))

@@ -1,4 +1,4 @@
-"""Sets manual release and submits version 1.0 for App Review. Owner approved 2026-11-25 ("submit now").
+"""Sets manual release and submits version 1.0 for App Review. Owner approved 2026-11-29 ("Submit autonomously").
 
 Guards: build must be VALID and attached, both screenshot sets COMPLETE, no review submission already open.
 """
@@ -6,7 +6,7 @@ import sys
 
 from asc import api, pages
 
-APP_ID = "6839164457"
+APP_ID = "6840665113"
 versions = list(pages(f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"))
 v = versions[0]
 vid = v["id"]

@@ -115,11 +115,12 @@ struct LooksPanel: View {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: KV.Radius.chip).fill(KV.Palette.raised)
                                     if let img = thumbs.images[preset.id] {
-                                        Image(uiImage: img).resizable().scaledToFill()
+                                        Image(uiImage: img).resizable().scaledToFill().allowsHitTesting(false)
                                     }
                                 }
                                 .frame(width: 84, height: 84)
                                 .clipShape(RoundedRectangle(cornerRadius: KV.Radius.chip))
+                                .contentShape(RoundedRectangle(cornerRadius: KV.Radius.chip))
                                 .overlay(RoundedRectangle(cornerRadius: KV.Radius.chip)
                                     .strokeBorder(model.recipe.look.presetName == preset.name ? KV.Palette.tungsten : Color.clear, lineWidth: 2))
                                 Text(preset.name).font(KV.Font.caption).foregroundStyle(KV.Palette.paper)

@@ -252,10 +252,12 @@ struct LibraryGrid: View {
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
                         if let img = library.thumbnail(for: project.id) {
-                            Image(uiImage: img).resizable().scaledToFill()
+                            // The filled image is larger than the square; it must not take touches meant for its neighbours.
+                            Image(uiImage: img).resizable().scaledToFill().allowsHitTesting(false)
                         }
                     }
                     .clipped()
+                    .contentShape(Rectangle())
                     .id("\(project.id)-\(library.thumbRevision)")
                 HStack(spacing: 4) {
                     if project.isRAW { badge("RAW") }
@@ -272,6 +274,7 @@ struct LibraryGrid: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: KV.Radius.chip))
+            .contentShape(RoundedRectangle(cornerRadius: KV.Radius.chip))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(accessibilityName(project)))

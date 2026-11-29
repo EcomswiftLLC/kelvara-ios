@@ -66,7 +66,15 @@ struct LibraryView: View {
                         }
                 }
                 .sheet(isPresented: $showSettings) {
-                    NavigationStack { SettingsView() }.preferredColorScheme(.dark)
+                    NavigationStack {
+                        SettingsView()
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { showSettings = false }
+                                }
+                            }
+                    }
+                    .preferredColorScheme(.dark)
                 }
             }
         }
@@ -125,9 +133,9 @@ struct LibraryGrid: View {
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.image, .rawImage], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.importFiles(urls) }
         }
-        .alert("Delete photos?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+        .alert((confirmDelete?.count ?? 0) == 1 ? "Delete this photo?" : "Delete \((confirmDelete?.count ?? 0)) photos?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
             Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
+            Button((confirmDelete?.count ?? 0) == 1 ? "Delete photo" : "Delete photos", role: .destructive) {
                 if let ids = confirmDelete { library.delete(ids) }
                 library.selecting = false
             }
@@ -136,7 +144,7 @@ struct LibraryGrid: View {
             Text(n == 1 ? "This removes the photo and its edits from Kelvara. Photos in your library are not affected."
                  : "This removes \(n) photos and their edits from Kelvara. Photos in your library are not affected.")
         }
-        .alert("Import", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
+        .alert("Import problem", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(library.errorMessage ?? "") }
         .overlay(alignment: .top) {

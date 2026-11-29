@@ -267,7 +267,7 @@ final class RewardedGate: NSObject, FullScreenContentDelegate {
         guard let presenter = AdsPresenter.topViewController() else { return }
         let alert = UIAlertController(
             title: "Watch the whole ad to export",
-            message: "The ad was closed before it finished, so nothing was exported. Tap Export again to try again.",
+            message: "The ad was closed before it finished, so nothing was exported. Choose an export option again to try once more.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default))

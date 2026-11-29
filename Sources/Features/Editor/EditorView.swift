@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The editor. iPhone portrait: photo on top, tools and panel below. Landscape and iPad: photo on the left,
 /// an inspector on the right with the tool grid and the panel. Every layout has the same controls.
@@ -54,7 +55,7 @@ struct EditorView: View {
         .sheet(isPresented: $showExport) {
             ExportSheet(projects: [model.project])
         }
-        .alert("Something went wrong", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Couldn't finish that", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
@@ -86,6 +87,13 @@ struct EditorView: View {
             }
         }
         .background(shortcuts)
+        // VoiceOver hears confirmations and progress that only appear briefly on screen.
+        .onChange(of: model.noticeMessage) { _, text in
+            if let text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
+        .onChange(of: model.busyMessage) { _, text in
+            if let text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
     }
 
     // MARK: Bars
@@ -210,7 +218,7 @@ struct EditorView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: tool.symbol).font(.system(size: 18, weight: selected ? .semibold : .regular))
-                Text(tool.title).font(.system(.caption2).weight(.medium)).lineLimit(1)
+                Text(tool.title).font(.system(.caption).weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(selected ? KV.Palette.tungsten : KV.Palette.ash)
             .frame(minWidth: 62, minHeight: 52)

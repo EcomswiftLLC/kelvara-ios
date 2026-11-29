@@ -3,7 +3,7 @@ Kelvara is a RAW photo editor for iPhone and iPad. Develop RAW, Apple ProRAW and
 RAW DEVELOPMENT
 Kelvara uses Apple's Core Image RAW decoder. Set exposure and white balance from the camera's as-shot values, apply the lens profile when iOS supports your lens, and choose the decoder's noise reduction. HEIC, JPEG, PNG and TIFF photos work with every other tool.
 
-LIGHT AND COLOUR
+LIGHT AND COLOR
 - Exposure, contrast, highlights, shadows, whites, blacks, texture, clarity and dehaze, with Auto tone
 - Temperature, tint, vibrance and saturation
 - Tone curves for RGB and for the red, green and blue channels, with curve shapes

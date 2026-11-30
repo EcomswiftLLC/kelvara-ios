@@ -1019,8 +1019,7 @@ final class QARegressionTests: QABase {
             lines.append(String(format: "both, %@: R %.3f G %.3f B %.3f", name, c.0, c.1, c.2))
         }
         QAReport.add("GREEN CHECK " + lines.joined(separator: " | "))
-        print(lines.joined(separator: "
-"))
+        print(lines.joined(separator: "\n"))
         let shot = try XCTUnwrap(renderer.render(project: p, source: try PhotoSource(url: store.originalURL(p)), recipe: both, maxLongSide: 800,
                                                  colorSpace: CGColorSpace(name: CGColorSpace.sRGB), store: store))
         try AutoMasks.writePNG(shot, to: QAReport.url.deletingLastPathComponent().appendingPathComponent("kelvara-qa-green-both.png"))

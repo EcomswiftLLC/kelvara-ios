@@ -257,6 +257,7 @@ struct EditorView: View {
                 .padding(.bottom, KV.Space.xl)
         }
         .scrollDismissesKeyboard(.interactively)
+        .kvSliderScrollHost()
         .accessibilityIdentifier("editor.panel")
     }
 

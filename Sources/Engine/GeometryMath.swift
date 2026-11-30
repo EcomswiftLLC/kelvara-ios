@@ -54,10 +54,25 @@ struct GeometryMath {
     }
 
     /// The crop in frame pixels (top-left).
+    /// Snapped to whole pixels; with a fixed ratio the height follows the width exactly (a 1:1 crop is square, not
+    /// 1590 x 1589).
     var cropRect: CGRect {
         let f = frameSize
         let c = settings.crop
-        return CGRect(x: c.x * f.width, y: c.y * f.height, width: c.width * f.width, height: c.height * f.height)
+        var w = max(1, (c.width * f.width).rounded()), h = max(1, (c.height * f.height).rounded())
+        if let ratio = settings.aspect.ratio.map({ CGFloat($0) }), ratio > 0 {
+            h = max(1, (w / ratio).rounded())
+            let maxH = max(1, f.height.rounded(.down))
+            if h > maxH {
+                h = maxH
+                w = max(1, (h * ratio).rounded())
+            }
+        }
+        w = min(w, max(1, f.width.rounded(.down)))
+        h = min(h, max(1, f.height.rounded(.down)))
+        let x = min(max(0, (c.x * f.width).rounded()), max(0, f.width - w))
+        let y = min(max(0, (c.y * f.height).rounded()), max(0, f.height - h))
+        return CGRect(x: x, y: y, width: w, height: h)
     }
 
     /// Final output size in pixels.

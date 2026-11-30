@@ -123,16 +123,17 @@ jobs:
       - name: UI tests
         if: steps.gate.outputs.run == 'yes'
         run: |
+          set +e
           DEST=$(cat build/dest.txt)
           FAILED=""
           for CLASS in ${{ inputs.ui_classes }}; do
             echo "::group::$CLASS"
-            set -o pipefail
             xcodebuild test-without-building -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" \
               -derivedDataPath build/dd -only-testing:KelvaraUITests/$CLASS -parallel-testing-enabled NO \
               -resultBundlePath build/$CLASS.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
               | tee build/$CLASS.log | grep -E "error:|Test Case|Executed|XCTAssert|TEST " | tail -n 150
             STATUS=${PIPESTATUS[0]}
+            # Screen recordings are large; the step screenshots are what is reviewed.
             echo "::endgroup::"
             if [ "$STATUS" != "0" ]; then FAILED="$FAILED $CLASS"; echo "::error::$CLASS failed on ${{ matrix.device }}"; fi
             xcrun simctl privacy "$DEST" grant photos-add com.ecomswift.kelvara 2>/dev/null || true
@@ -146,24 +147,9 @@ jobs:
             N=$(basename "$R" .xcresult)
             mkdir -p "out/$N"
             xcrun xcresulttool export attachments --path "$R" --output-path "out/$N" >/dev/null 2>&1 || true
-            # Name files after their attachment names (orientation-NN-step).
-            if [ -f "out/$N/manifest.json" ]; then
-              python3 - "out/$N" <<'PY'
-          import json, os, sys, re
-          d = sys.argv[1]
-          for test in json.load(open(os.path.join(d, "manifest.json"))):
-              for a in test.get("attachments", []):
-                  src = os.path.join(d, a["exportedFileName"])
-                  name = a.get("suggestedHumanReadableName") or a["exportedFileName"]
-                  name = re.sub(r"_\d+_[0-9A-F-]{36}", "", name)
-                  t = test.get("testIdentifier", "").split("/")[-1].replace("()", "")
-                  dst = os.path.join(d, f"{t}--{name}")
-                  if os.path.exists(src) and not os.path.exists(dst):
-                      os.rename(src, dst)
-          PY
-            fi
             grep -hE "error:|XCTAssert|failed" build/$N.log | sort -u | head -60 > "out/$N/failures.txt" || true
           done
+          find out -name "*.mp4" -delete
           ls -R out | head -400
       - name: Crash reports
         if: always() && steps.gate.outputs.run == 'yes'

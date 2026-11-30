@@ -945,6 +945,28 @@ final class QARegressionTests: QABase {
         return RGBAPixels(cg, maxSide: 256)
     }
 
+    /// Regression: a 1:1 crop of the 2400 x 1589 kingfisher exported 1590 x 1589. Fixed ratios now come out exact.
+    func testRegressionFixedRatioCropsAreExact() {
+        for (w, h) in [(2400, 1589), (4032, 3024), (1898, 2400), (8064, 6048), (5712, 4284)] {
+            let size = CGSize(width: w, height: h)
+            for aspect in AspectKind.allCases {
+                guard let ratio = aspect.ratio else { continue }
+                for turns in 0..<2 {
+                    var g = GeometrySettings()
+                    g.quarterTurns = turns
+                    g.aspect = aspect
+                    let frame = GeometryMath(sourceSize: size, settings: g).frameSize
+                    g.crop = GeometryMath.centeredCrop(aspect: ratio, frame: frame)
+                    let out = GeometryMath(sourceSize: size, settings: g).outputSize
+                    XCTAssertEqual(out.width / out.height, CGFloat(ratio), accuracy: 1 / out.height, "\(w)x\(h) \(aspect) turns \(turns): \(out)")
+                    if aspect == .square { XCTAssertEqual(out.width, out.height, "\(w)x\(h) square: \(out)") }
+                    XCTAssertLessThanOrEqual(out.width, frame.width)
+                    XCTAssertLessThanOrEqual(out.height, frame.height)
+                }
+            }
+        }
+    }
+
     /// Regression: a text file named .dng was imported as a RAW photo (and then showed nothing).
     func testRegressionAFakeRAWFileIsRefused() throws {
         let url = root.appendingPathComponent("fake.dng")

@@ -23,6 +23,10 @@ enum DebugScreens {
         try? fm.removeItem(at: kelvara.appendingPathComponent("LUTs", isDirectory: true))
         try? fm.createDirectory(at: ProjectStore.shared.root, withIntermediateDirectories: true)
         UserDefaults.standard.removeObject(forKey: "kv.exportSettings")
+        for key in [ReviewPromptTracker.Key.exports, ReviewPromptTracker.Key.sessions, ReviewPromptTracker.Key.install,
+                    ReviewPromptTracker.Key.lastPrompt, ReviewPromptTracker.Key.lastVersion, ReviewPromptTracker.Key.lastAd] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         UserDefaults.standard.set(false, forKey: "kv.hasOnboarded")
         guard UserDefaults.standard.bool(forKey: "kvSeedSamples") else { return }
         UserDefaults.standard.set(true, forKey: "kv.hasOnboarded")

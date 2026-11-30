@@ -92,6 +92,7 @@ struct ExportSheet: View {
                 .padding(KV.Space.l)
                 .readableWidth(640)
             }
+            .kvSliderScrollHost()
             .safeAreaInset(edge: .bottom) { actions }
             .background(KV.Palette.slate.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)

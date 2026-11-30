@@ -68,6 +68,15 @@ class KVUITestCase: XCTestCase {
     /// Taps through permission alerts: never track, allow adding to Photos.
     @discardableResult
     func handleSystemAlerts() -> Bool {
+        // Apple's rating prompt (shown after a few exports) sits over the app.
+        for root in [app, springboard].compactMap({ $0 }) {
+            let notNow = root.buttons["Not Now"]
+            if notNow.exists && notNow.isHittable {
+                notNow.tap()
+                pause(0.8)
+                return true
+            }
+        }
         let alert = springboard.alerts.firstMatch
         guard alert.exists else { return false }
         for label in ["Ask App Not to Track", "Allow", "Allow Full Access", "OK"] where alert.buttons[label].exists {
@@ -223,8 +232,19 @@ class KVUITestCase: XCTestCase {
     }
 
     /// Taps a point on the photo (normalised in the canvas).
+    var canvas: XCUIElement { app.descendants(matching: .any).matching(identifier: "Photo").firstMatch }
+
+    /// The first on-screen element of a query (menus and keyboard shortcuts add hidden twins with the same label).
+    func visible(_ query: XCUIElementQuery, _ label: String) -> XCUIElement {
+        let matches = query.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
+        for i in 0..<min(matches.count, 8) {
+            let e = matches.element(boundBy: i)
+            if e.exists && e.isHittable { return e }
+        }
+        return matches.firstMatch
+    }
+
     func tapPhoto(_ x: CGFloat, _ y: CGFloat) {
-        let canvas = app.descendants(matching: .any)["Photo"]
         canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
         pause(1)
     }
@@ -332,8 +352,9 @@ class FeatureFlows: KVUITestCase {
         if gear.exists && gear.isHittable {
             gear.tap()
         } else {
-            if !app.buttons["Settings"].isHittable, app.buttons["Show Sidebar"].exists { app.buttons["Show Sidebar"].tap(); pause(1) }
-            app.buttons["Settings"].firstMatch.tap()
+            if app.buttons["Show Sidebar"].exists && !app.staticTexts["Settings"].exists { app.buttons["Show Sidebar"].tap(); pause(1) }
+            let row = visible(app.buttons, "Settings")
+            if row.exists { row.tap() } else { app.staticTexts["Settings"].firstMatch.tap() }
         }
         XCTAssertTrue(wait(app.descendants(matching: .any)["settings.list"], 10), "Settings did not open")
         pause(1.5)
@@ -420,10 +441,10 @@ class FeatureFlows: KVUITestCase {
         shot("looks")
 
         // Undo, redo, history and versions.
-        let undo = app.buttons["Undo"]
+        let undo = visible(app.buttons, "Undo")
         XCTAssertTrue(undo.isEnabled, "nothing to undo after edits")
         undo.tap(); pause(1)
-        app.buttons["Redo"].tap(); pause(1)
+        visible(app.buttons, "Redo").tap(); pause(1)
         app.buttons["editor.history"].tap()
         XCTAssertTrue(wait(app.navigationBars["History"], 10), "history sheet did not open")
         shot("history")
@@ -474,7 +495,6 @@ class FeatureFlows: KVUITestCase {
             drag("Exposure", by: 0.15)
             shot("mask-\(kind.replacingOccurrences(of: " ", with: "-"))")
             if kind == "brush" {
-                let canvas = app.descendants(matching: .any)["Photo"]
                 let a = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
                 let b = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.72))
                 a.press(forDuration: 0.1, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.1)
@@ -585,7 +605,8 @@ class FeatureFlows: KVUITestCase {
         tool("color")
         drag("Saturation", by: -0.4)
         app.buttons["editor.more"].tap()
-        app.buttons["Copy edits"].tap()
+        pause(0.8)
+        visible(app.buttons, "Copy edits").tap()
         XCTAssertTrue(wait(app.navigationBars["Copy edits"], 5))
         shot("copy-edits")
         let copy = app.navigationBars.buttons["Copy"]
@@ -601,7 +622,7 @@ class FeatureFlows: KVUITestCase {
             c.tap()
         }
         shot("batch-selected")
-        app.buttons["Paste edits"].tap()
+        visible(app.buttons, "Paste edits").tap()
         pause(0.5)
         XCTAssertTrue(app.staticTexts["Edits pasted to 3 photos"].exists, "batch paste notice missing")
         pause(3)

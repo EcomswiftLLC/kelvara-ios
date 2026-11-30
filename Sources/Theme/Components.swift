@@ -227,6 +227,34 @@ struct KVRow: View {
 
 /// The editing slider: a fine track that fills from its neutral point, the value on the right, double-tap to reset.
 /// VoiceOver adjusts it in steps; the label and value are read together.
+/// Lets a scroll view full of sliders stop scrolling while one is dragged sideways (and scroll normally when a finger
+/// moves up or down across them).
+private struct KVScrollLockKey: EnvironmentKey {
+    static let defaultValue: Binding<Bool>? = nil
+}
+
+extension EnvironmentValues {
+    var kvScrollLock: Binding<Bool>? {
+        get { self[KVScrollLockKey.self] }
+        set { self[KVScrollLockKey.self] = newValue }
+    }
+}
+
+private struct KVSliderScrollHost: ViewModifier {
+    @State private var locked = false
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDisabled(locked)
+            .environment(\.kvScrollLock, $locked)
+    }
+}
+
+extension View {
+    /// Put on a ScrollView that holds `KVSlider`s.
+    func kvSliderScrollHost() -> some View { modifier(KVSliderScrollHost()) }
+}
+
 struct KVSlider: View {
     let title: String
     @Binding var value: Double
@@ -242,6 +270,9 @@ struct KVSlider: View {
 
     @State private var dragging = false
     @State private var startValue: Double = 0
+    /// Decided by the first movement of each drag: sideways moves the slider, up or down scrolls the panel.
+    @State private var dragAxis: Axis?
+    @Environment(\.kvScrollLock) private var scrollLock
     /// Resets by itself when iOS cancels the drag (a call, an alert, Control Center), which never calls `onEnded`.
     @GestureState private var touching = false
 
@@ -278,10 +309,16 @@ struct KVSlider: View {
                 }
                 .frame(height: 44)
                 .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 4)
                         .updating($touching) { _, state, _ in state = true }
                         .onChanged { g in
+                            if dragAxis == nil {
+                                let sideways = abs(g.translation.width) >= abs(g.translation.height)
+                                dragAxis = sideways ? .horizontal : .vertical
+                                if sideways { scrollLock?.wrappedValue = true }
+                            }
+                            guard dragAxis == .horizontal else { return }
                             if !dragging {
                                 dragging = true
                                 startValue = value
@@ -291,10 +328,7 @@ struct KVSlider: View {
                             let delta = Double(g.translation.width / width) * span
                             value = snap(startValue + delta)
                         }
-                        .onEnded { _ in
-                            dragging = false
-                            onEditingChanged(false)
-                        }
+                        .onEnded { _ in endDrag() }
                 )
                 .simultaneousGesture(TapGesture(count: 2).onEnded {
                     onEditingChanged(true)
@@ -306,10 +340,7 @@ struct KVSlider: View {
         }
         .onChange(of: touching) { _, now in
             // A cancelled drag still ends the edit, so it is recorded in the history and saved.
-            if !now && dragging {
-                dragging = false
-                onEditingChanged(false)
-            }
+            if !now { endDrag() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
@@ -327,6 +358,15 @@ struct KVSlider: View {
             case .decrement: value = snap(value - unit)
             @unknown default: break
             }
+            onEditingChanged(false)
+        }
+    }
+
+    private func endDrag() {
+        dragAxis = nil
+        scrollLock?.wrappedValue = false
+        if dragging {
+            dragging = false
             onEditingChanged(false)
         }
     }

@@ -176,13 +176,25 @@ enum Exporter {
         return url
     }
 
+    /// Above this many pixels the export renders in bands of rows from the start.
+    static let bandedAbovePixels: CGFloat = 24_000_000
+
     static func write(_ image: CIImage, to url: URL, settings: ExportSettings, context: CIContext) throws {
+        let ext = image.extent
+        if ext.width * ext.height <= bandedAbovePixels {
+            do {
+                try writeWhole(image, to: url, settings: settings, context: context)
+                return
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        // A large photo with many edits can need more GPU memory in one pass than the device has (seen with a fully
+        // edited 48 MP RAW): bands of rows each need only their own share.
         do {
-            try writeWhole(image, to: url, settings: settings, context: context)
+            try writeBanded(image, to: url, settings: settings, context: context)
         } catch {
-            // Core Image renders the whole picture in one pass and can run out of GPU memory on a large photo with many
-            // edits (seen with a fully edited 48 MP RAW). The fallback renders bands of rows on the CPU: slower, but it
-            // needs no GPU memory at all, so it still works right after the GPU has run out.
+            // Last resort, Core Image's CPU renderer: slow, but it needs no GPU memory at all.
             try? FileManager.default.removeItem(at: url)
             try writeBanded(image, to: url, settings: settings, context: cpuContext)
         }
@@ -236,7 +248,8 @@ enum Exporter {
         let space = settings.colorSpace.cgSpace
         guard let data = NSMutableData(length: rowBytes * height) else { throw ExportError.encodeFailed(settings.format) }
         let base = data.mutableBytes
-        let band = 256
+        // About 4 MP per band: few passes, and each pass stays small.
+        let band = max(128, min(1024, 4_000_000 / max(width, 1)))
         var top = 0
         while top < height {
             let rows = min(band, height - top)

@@ -1210,3 +1210,23 @@ enum QAEnvironment {
         return ctx.makeImage()
     }
 }
+
+/// Regression: on iPhone SE the tool panel is about 206 pt tall while the tone curve was a 343 pt square that takes
+/// every drag, so the curves panel could not be scrolled. Drag areas now always leave room to scroll.
+final class QALayoutTests: XCTestCase {
+    func testDragAreasLeaveRoomToScrollTheToolPanel() {
+        for viewport: CGFloat in [206, 260, 314, 330, 420, 535, 900] {
+            let curve = KVDragArea.side(largest: 420, smallest: 150, viewport: viewport)
+            let wheel = KVDragArea.side(largest: 200, smallest: 150, viewport: viewport)
+            XCTAssertLessThanOrEqual(curve, 420)
+            XCTAssertLessThanOrEqual(wheel, 200)
+            XCTAssertGreaterThanOrEqual(viewport - curve, 48, "curve leaves too little to scroll in \(viewport) pt")
+            XCTAssertGreaterThanOrEqual(viewport - wheel, 48, "wheel leaves too little to scroll in \(viewport) pt")
+            XCTAssertGreaterThanOrEqual(curve, 150)
+        }
+        XCTAssertEqual(KVDragArea.side(largest: 420, smallest: 150, viewport: .infinity), 420)
+        // iPhone SE portrait (panel about 206 pt tall, 343 pt of content width): the curve is far narrower than the
+        // panel, so the space beside it scrolls.
+        XCTAssertLessThanOrEqual(KVDragArea.side(largest: 420, smallest: 150, viewport: 206), 160)
+    }
+}

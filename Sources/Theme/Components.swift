@@ -243,9 +243,9 @@ extension EnvironmentValues {
 }
 
 enum KVDragArea {
-    /// Side of a square drag area (curve, wheel) in a panel `viewport` points tall: at most `largest`, and always
-    /// leaving about `free` points of the visible panel to scroll from.
-    static func side(largest: CGFloat, smallest: CGFloat, viewport: CGFloat, free: CGFloat = 96) -> CGFloat {
+    /// Side of a square drag area (curve, wheel) in a panel `viewport` points tall: at most `largest`, and never
+    /// taller than the visible panel minus `free` points, so it is narrower than the panel and its sides scroll.
+    static func side(largest: CGFloat, smallest: CGFloat, viewport: CGFloat, free: CGFloat = 48) -> CGFloat {
         guard viewport.isFinite else { return largest }
         return min(largest, max(smallest, viewport - free))
     }

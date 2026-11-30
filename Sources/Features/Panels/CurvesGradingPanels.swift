@@ -194,7 +194,7 @@ struct GradingPanel: View {
     }
 
     /// Dragging on the wheel grades, so it never fills the whole visible panel (the rest scrolls).
-    private var wheelSide: CGFloat { KVDragArea.side(largest: 200, smallest: 150, viewport: viewport, free: 60) }
+    private var wheelSide: CGFloat { KVDragArea.side(largest: 200, smallest: 150, viewport: viewport) }
 
     private func path(_ field: WritableKeyPath<GradeWheel, Double>) -> WritableKeyPath<EditRecipe, Double> {
         switch range {

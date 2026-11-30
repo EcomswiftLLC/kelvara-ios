@@ -340,24 +340,45 @@ struct LibraryGrid: View {
     }
 
     private var selectionBar: some View {
-        let ids = library.selection
-        return HStack(spacing: KV.Space.s) {
-            Button { library.pasteEdits(to: ids) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
-                .buttonStyle(.kvSecondary)
-                .disabled(ids.isEmpty || EditClipboard.shared.recipe == nil)
-            Button {
-                library.exportBatch = ExportBatch(projects: library.projects.filter { ids.contains($0.id) })
-            } label: { Label("Export", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.kvPrimary)
-                .disabled(ids.isEmpty)
-            Button(role: .destructive) { library.confirmDelete = ids } label: { Image(systemName: "trash").frame(minWidth: 28) }
-                .buttonStyle(.kvSecondary)
-                .disabled(ids.isEmpty)
-                .accessibilityLabel(Text("Delete selected"))
+        // Icons and words where they fit; words only on the narrowest phones, so no label ever wraps ("Ex-port").
+        ViewThatFits(in: .horizontal) {
+            selectionButtons(icons: true)
+            selectionButtons(icons: false)
         }
         .padding(KV.Space.m)
         .frame(maxWidth: .infinity)
         .background(KV.Palette.slate)
+    }
+
+    private func selectionButtons(icons: Bool) -> some View {
+        let ids = library.selection
+        return HStack(spacing: KV.Space.s) {
+            Button { library.pasteEdits(to: ids) } label: {
+                selectionLabel("Paste edits", systemImage: "doc.on.clipboard", icon: icons)
+            }
+            .buttonStyle(KVButtonStyle(kind: .secondary, horizontalPadding: icons ? KV.Space.l : KV.Space.m))
+            .disabled(ids.isEmpty || EditClipboard.shared.recipe == nil)
+            Button {
+                library.exportBatch = ExportBatch(projects: library.projects.filter { ids.contains($0.id) })
+            } label: {
+                selectionLabel("Export", systemImage: "square.and.arrow.up", icon: icons)
+            }
+            .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: icons ? KV.Space.l : KV.Space.m))
+            .disabled(ids.isEmpty)
+            Button(role: .destructive) { library.confirmDelete = ids } label: { Image(systemName: "trash").frame(minWidth: 28) }
+                .buttonStyle(KVButtonStyle(kind: .secondary, horizontalPadding: icons ? KV.Space.l : KV.Space.m))
+                .disabled(ids.isEmpty)
+                .accessibilityLabel(Text("Delete selected"))
+        }
+    }
+
+    @ViewBuilder
+    private func selectionLabel(_ title: String, systemImage: String, icon: Bool) -> some View {
+        Group {
+            if icon { Label(title, systemImage: systemImage) } else { Text(title) }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 }
 

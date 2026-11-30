@@ -156,7 +156,7 @@ class KVUITestCase: XCTestCase {
     func dragScreen(from a: CGPoint, to b: CGPoint) {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: a.x, dy: a.y))
-            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: b.x, dy: b.y)), withVelocity: .default, thenHoldForDuration: 0.25)
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: b.x, dy: b.y)), withVelocity: .slow, thenHoldForDuration: 0.3)
         pause(0.4)
     }
 
@@ -197,14 +197,21 @@ class KVUITestCase: XCTestCase {
             XCTFail("\(element) does not exist", file: file, line: line)
             return false
         }
-        for _ in 0..<16 {
+        // A drag moves the content further than the finger (the scroll view keeps some momentum), so the helper
+        // measures how far each drag really moved it and scales the next one.
+        var gain: CGFloat = 1
+        for _ in 0..<20 {
             let f = element.frame, p = visible ?? scroll.frame
             if f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1 { return true }
-            // Move the content by the distance to the middle, at most 40 % of the view per drag.
-            let shift = max(-p.height * 0.4, min(p.height * 0.4, f.midY - p.midY))
-            // Well inside the scroll view: a drag that starts at the screen edge belongs to the system.
+            let needed = f.midY - p.midY
+            var dist = needed / gain
+            dist = max(-p.height * 0.4, min(p.height * 0.4, dist))
+            if abs(dist) < 24 { dist = dist < 0 ? -24 : 24 }
             let x = scroll.frame.minX + scroll.frame.width * 0.3
-            dragScreen(from: CGPoint(x: x, y: p.midY + shift / 2), to: CGPoint(x: x, y: p.midY - shift / 2))
+            let before = f.midY
+            dragScreen(from: CGPoint(x: x, y: p.midY + dist / 2), to: CGPoint(x: x, y: p.midY - dist / 2))
+            let moved = before - element.frame.midY
+            if abs(moved) > 4 && (moved > 0) == (dist > 0) { gain = max(0.5, min(8, moved / dist)) }
         }
         let f = element.frame, p = visible ?? scroll.frame
         let ok = f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1
@@ -671,9 +678,14 @@ class FeatureFlows: KVUITestCase {
         guard openPhoto("Tabby cat") else { return }
         tool("color")
         drag("Saturation", by: -0.4)
-        app.buttons["editor.more"].tap()
-        pause(0.8)
-        visible(app.buttons, "Copy edits").tap()
+        // The menu sometimes needs a second tap after a slider drag; its items only exist while it is open.
+        var copyItem = visible(app.buttons, "Copy edits")
+        for _ in 0..<3 where !copyItem.isHittable {
+            app.buttons["editor.more"].tap()
+            pause(1)
+            copyItem = visible(app.buttons, "Copy edits")
+        }
+        copyItem.tap()
         XCTAssertTrue(wait(app.navigationBars["Copy edits"], 5))
         shot("copy-edits")
         let copy = app.navigationBars.buttons["Copy"]
@@ -685,8 +697,9 @@ class FeatureFlows: KVUITestCase {
         pause(0.5)
         for name in ["Kingfisher", "Street corner", "Autumn lake"] {
             let c = cell(name)
-            if !c.isHittable { app.swipeUp(velocity: .slow) }
-            c.tap()
+            for _ in 0..<4 where !c.isHittable { app.swipeUp(velocity: .slow); pause(0.5) }
+            for _ in 0..<3 where !c.isSelected { c.tap(); pause(0.6) }
+            XCTAssertTrue(c.isSelected, "\(name) is not selected")
         }
         shot("batch-selected")
         visible(app.buttons, "Paste edits").tap()

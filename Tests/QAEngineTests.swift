@@ -201,6 +201,7 @@ final class QAImportTests: QABase {
 final class QAHeavyTests: QABase {
     /// A 48 MP ProRAW-style DNG, edited with every kind of edit, then exported at full size as JPEG and as 16-bit TIFF.
     func testFullyEdited48MPRAWExportsAtFullSize() throws {
+        executionTimeAllowance = 1500 // two full-size exports of a 48 MP RAW on a CI simulator
         let p0 = try store.importFile(at: try QAFixtures.dng(width: 8064, height: 6048, layout: .linearRGB), displayName: "ProRAW 48")
         var p = p0
         var r = EditRecipe()

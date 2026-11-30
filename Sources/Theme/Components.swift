@@ -283,11 +283,7 @@ struct KVSlider: View {
 
     @State private var dragging = false
     @State private var startValue: Double = 0
-    /// Decided by the first movement of each drag: sideways moves the slider, up or down scrolls the panel.
-    @State private var dragAxis: Axis?
     @Environment(\.kvScrollLock) private var scrollLock
-    /// Resets by itself when iOS cancels the drag (a call, an alert, Control Center), which never calls `onEnded`.
-    @GestureState private var touching = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -321,40 +317,32 @@ struct KVSlider: View {
                         .offset(x: x - (dragging ? 12 : 10))
                 }
                 .frame(height: 44)
-                .contentShape(Rectangle())
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 4)
-                        .updating($touching) { _, state, _ in state = true }
-                        .onChanged { g in
-                            if dragAxis == nil {
-                                let sideways = abs(g.translation.width) >= abs(g.translation.height)
-                                dragAxis = sideways ? .horizontal : .vertical
-                                if sideways { scrollLock?.wrappedValue = true }
-                            }
-                            guard dragAxis == .horizontal else { return }
-                            if !dragging {
+                .overlay {
+                    // A UIKit pan that only starts for a mostly sideways movement: a vertical swipe that lands on the
+                    // slider goes to the panel's scroll view instead (a SwiftUI drag here kept the panel from scrolling).
+                    if !KVDebugSwitches.plainSliders {
+                        KVHorizontalPan(
+                            onBegan: {
+                                scrollLock?.wrappedValue = true
                                 dragging = true
                                 startValue = value
                                 onEditingChanged(true)
+                            },
+                            onChanged: { dx in
+                                // Relative drag: the value follows the finger without jumping to where it landed.
+                                value = snap(startValue + Double(dx / width) * span)
+                            },
+                            onEnded: { endDrag() },
+                            onDoubleTap: {
+                                onEditingChanged(true)
+                                value = neutral
+                                onEditingChanged(false)
                             }
-                            // Relative drag: the value follows the finger without jumping to where it landed.
-                            let delta = Double(g.translation.width / width) * span
-                            value = snap(startValue + delta)
-                        }
-                        .onEnded { _ in endDrag() },
-                    including: KVDebugSwitches.plainSliders ? .none : .all
-                )
-                .simultaneousGesture(TapGesture(count: 2).onEnded {
-                    onEditingChanged(true)
-                    value = neutral
-                    onEditingChanged(false)
-                })
+                        )
+                    }
+                }
             }
             .frame(height: 44)
-        }
-        .onChange(of: touching) { _, now in
-            // A cancelled drag still ends the edit, so it is recorded in the history and saved.
-            if !now { endDrag() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
@@ -377,7 +365,6 @@ struct KVSlider: View {
     }
 
     private func endDrag() {
-        dragAxis = nil
         scrollLock?.wrappedValue = false
         if dragging {
             dragging = false
@@ -425,4 +412,67 @@ enum KVHaptics {
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+}
+
+/// The slider's touch handling in UIKit. The pan begins only when the finger moves more sideways than up or down,
+/// so vertical swipes are left to the enclosing scroll view (the way nested scroll views share directions).
+/// Cancelled pans (a call, Control Center) also end the edit, so it is always recorded and saved.
+struct KVHorizontalPan: UIViewRepresentable {
+    var onBegan: () -> Void
+    var onChanged: (CGFloat) -> Void
+    var onEnded: () -> Void
+    var onDoubleTap: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
+        pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
+        view.addGestureRecognizer(pan)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap))
+        tap.numberOfTapsRequired = 2
+        view.addGestureRecognizer(tap)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: KVHorizontalPan
+        private var active = false
+
+        init(_ parent: KVHorizontalPan) { self.parent = parent }
+
+        @objc func pan(_ g: UIPanGestureRecognizer) {
+            switch g.state {
+            case .began:
+                active = true
+                parent.onBegan()
+                parent.onChanged(g.translation(in: g.view).x)
+            case .changed:
+                parent.onChanged(g.translation(in: g.view).x)
+            case .ended, .cancelled, .failed:
+                if active { parent.onEnded() }
+                active = false
+            default:
+                break
+            }
+        }
+
+        @objc func doubleTap() { parent.onDoubleTap() }
+
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer else { return true }
+            let v = pan.velocity(in: pan.view)
+            let t = pan.translation(in: pan.view)
+            // Velocity decides; the translation covers very slow drags where the velocity is close to zero.
+            if abs(v.x) + abs(v.y) > 1 { return abs(v.x) > abs(v.y) }
+            return abs(t.x) >= abs(t.y)
+        }
+    }
 }

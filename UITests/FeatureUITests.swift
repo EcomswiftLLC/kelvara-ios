@@ -156,7 +156,7 @@ class KVUITestCase: XCTestCase {
     func dragScreen(from a: CGPoint, to b: CGPoint) {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: a.x, dy: a.y))
-            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: b.x, dy: b.y)), withVelocity: .slow, thenHoldForDuration: 0.15)
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: b.x, dy: b.y)), withVelocity: .default, thenHoldForDuration: 0.25)
         pause(0.4)
     }
 
@@ -202,7 +202,8 @@ class KVUITestCase: XCTestCase {
             if f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1 { return true }
             // Move the content by the distance to the middle, at most 40 % of the view per drag.
             let shift = max(-p.height * 0.4, min(p.height * 0.4, f.midY - p.midY))
-            let x = scroll.frame.minX + 8
+            // Well inside the scroll view: a drag that starts at the screen edge belongs to the system.
+            let x = scroll.frame.minX + scroll.frame.width * 0.3
             dragScreen(from: CGPoint(x: x, y: p.midY + shift / 2), to: CGPoint(x: x, y: p.midY - shift / 2))
         }
         let f = element.frame, p = visible ?? scroll.frame
@@ -709,6 +710,7 @@ class FeatureFlows: KVUITestCase {
         let values = ["Exposure", "Contrast", "Highlights", "Shadows", "Whites"].map { slider($0).value as? String }
         let dehaze = slider("Dehaze")
         let dehazeY = dehaze.frame.minY
+        let overflows = dehaze.frame.maxY > panel.frame.maxY + 2
         // Start on a slider track that is fully on screen (on a small phone Contrast can sit below the edge, and a swipe
         // from there is the system's gesture, not the app's).
         let p = panel.frame
@@ -720,7 +722,11 @@ class FeatureFlows: KVUITestCase {
         pause(1.5)
         let after = ["Exposure", "Contrast", "Highlights", "Shadows", "Whites"].map { slider($0).value as? String }
         XCTAssertEqual(values, after, "a vertical swipe over the sliders changed slider values")
-        XCTAssertLessThan(dehaze.frame.minY, dehazeY - 20, "a vertical swipe over the sliders does not scroll the panel")
+        if overflows {
+            XCTAssertLessThan(dehaze.frame.minY, dehazeY - 20, "a vertical swipe over the sliders does not scroll the panel")
+        } else {
+            add(XCTAttachment(string: "The Light panel fits on this screen: nothing to scroll"))
+        }
         shot("panel-scrolled")
     }
 }

@@ -330,7 +330,7 @@ enum DNGWriter {
 }
 
 /// Samples this process's physical memory footprint (what iOS uses to decide when to end an app) in the background.
-final class MemorySampler {
+final class MemorySampler: @unchecked Sendable {
     static func footprint() -> UInt64 {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
@@ -346,16 +346,17 @@ final class MemorySampler {
     private var peak: UInt64
     private var running = true
     let base: UInt64
-    private let thread: Thread
+    private var thread: Thread?
 
     init() {
         let start = MemorySampler.footprint()
         base = start
         peak = start
-        var weakSelf: MemorySampler?
-        thread = Thread { while let s = weakSelf, s.isRunning { s.sample(); usleep(15_000) } }
-        weakSelf = self
-        thread.start()
+        let t = Thread { [self] in
+            while self.isRunning { self.sample(); usleep(15_000) }
+        }
+        thread = t
+        t.start()
     }
 
     private var isRunning: Bool {

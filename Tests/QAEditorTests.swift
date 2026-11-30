@@ -335,8 +335,8 @@ final class QAEditorTests: XCTestCase {
         model.becameActive()
         try await waitOnMain(30, "thumbnail after returning") { written > 0 }
         XCTAssertNotEqual(modified(thumb), before)
-        XCTAssertFalse(FileManager.default.contentsOfDirectory(atPath: store.folder(p.id).path).contains { $0.hasSuffix(".tmp") },
-                       "a temporary thumbnail file was left behind")
+        let files = try FileManager.default.contentsOfDirectory(atPath: store.folder(p.id).path)
+        XCTAssertFalse(files.contains { $0.hasSuffix(".tmp") }, "a temporary thumbnail file was left behind")
     }
 
     /// Regression: deleting a LUT deleted its file, silently removing the look from every other photo that used it.

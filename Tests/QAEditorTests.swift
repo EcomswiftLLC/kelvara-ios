@@ -169,21 +169,32 @@ final class QAEditorTests: XCTestCase {
         portrait.endStroke()
         XCTAssertEqual(portrait.selectedMask?.strokes.count, 1)
         XCTAssertGreaterThan(portrait.selectedMask?.strokes.first?.points.count ?? 0, 10)
+        var autoKinds: [MaskKind] = []
         for kind in [MaskKind.subject, .background] {
             let before = portrait.recipe.masks.count
             portrait.addMask(kind)
             try await waitOnMain(120, "\(kind) mask") { portrait.busyMessage == nil && (portrait.recipe.masks.count > before || portrait.errorMessage != nil) }
+            if let message = portrait.errorMessage, !QAEnvironment.visionSegmentationWorks {
+                // The simulator's Vision finds no subject; the editor must then say so and add nothing.
+                QAReport.add("DEVICE-ONLY \(kind) mask through the editor (simulator: \(message))")
+                XCTAssertTrue(message.contains("subject"), message)
+                XCTAssertEqual(portrait.recipe.masks.count, before, "\(kind): a mask was added although no subject was found")
+                portrait.errorMessage = nil
+                continue
+            }
             XCTAssertNil(portrait.errorMessage, "\(kind) mask: \(portrait.errorMessage ?? "")")
             let layer = try XCTUnwrap(portrait.recipe.masks.last)
             XCTAssertEqual(layer.kind, kind)
             let file = try XCTUnwrap(layer.autoMaskFile)
             XCTAssertTrue(FileManager.default.fileExists(atPath: store.maskURL(portrait.project.id, file: file).path))
+            autoKinds.append(kind)
         }
-        XCTAssertEqual(portrait.recipe.masks.map(\.kind), [.linear, .radial, .brush, .subject, .background])
+        XCTAssertEqual(portrait.recipe.masks.map(\.kind), [.linear, .radial, .brush] + autoKinds)
+        let count = portrait.recipe.masks.count
         portrait.duplicateSelectedMask()
-        XCTAssertEqual(portrait.recipe.masks.count, 6)
+        XCTAssertEqual(portrait.recipe.masks.count, count + 1)
         portrait.deleteSelectedMask()
-        XCTAssertEqual(portrait.recipe.masks.count, 5)
+        XCTAssertEqual(portrait.recipe.masks.count, count)
         // Closing keeps every mask file in use.
         portrait.flush()
         for layer in portrait.recipe.masks {

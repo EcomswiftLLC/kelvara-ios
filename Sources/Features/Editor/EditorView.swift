@@ -17,15 +17,17 @@ struct EditorView: View {
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height * 1.05 || (hSize == .regular && geo.size.width >= 700)
+            let inspectorWidth = min(KV.Layout.inspector + (geo.size.width > 1100 ? 40 : 0), geo.size.width * 0.42)
             Group {
                 if wide {
                     HStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            topBar(compact: false)
+                            // iPad mini in portrait leaves the photo column about 430 pt wide: the tighter bar fits it.
+                            topBar(compact: geo.size.width - inspectorWidth < 520)
                             canvasArea
                         }
                         Rectangle().fill(KV.Palette.line).frame(width: 1)
-                        inspector(width: min(KV.Layout.inspector + (geo.size.width > 1100 ? 40 : 0), geo.size.width * 0.42))
+                        inspector(width: inspectorWidth)
                     }
                 } else {
                     VStack(spacing: 0) {
@@ -129,7 +131,7 @@ struct EditorView: View {
             Button {
                 showExport = true
             } label: {
-                Text("Export").font(KV.Font.headline).padding(.horizontal, compact ? 14 : 20)
+                Text("Export").font(KV.Font.headline).lineLimit(1).fixedSize().padding(.horizontal, compact ? 14 : 20)
             }
             .buttonStyle(KVButtonStyle(kind: .primary))
             .accessibilityIdentifier("editor.export")

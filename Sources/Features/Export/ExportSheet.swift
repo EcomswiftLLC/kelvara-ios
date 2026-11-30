@@ -93,6 +93,7 @@ struct ExportSheet: View {
                 .readableWidth(640)
             }
             .kvSliderScrollHost()
+            .accessibilityIdentifier("export.scroll")
             .safeAreaInset(edge: .bottom) { actions }
             .background(KV.Palette.slate.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -167,6 +168,9 @@ struct ExportSheet: View {
     private func start(_ destination: Destination) {
         errorText = nil
         doneText = nil
+        #if DEBUG
+        probe = ""
+        #endif
         RewardedGate.shared.requestExport {
             run(destination)
         }

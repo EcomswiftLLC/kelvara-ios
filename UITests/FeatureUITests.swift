@@ -152,23 +152,36 @@ class KVUITestCase: XCTestCase {
 
     // MARK: Editor
 
+    /// Drags inside `area` (window points) from one point to another, slowly, with no fling.
+    func dragScreen(from a: CGPoint, to b: CGPoint) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: a.x, dy: a.y))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: b.x, dy: b.y)), withVelocity: .slow, thenHoldForDuration: 0.15)
+        pause(0.4)
+    }
+
     func tool(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons["tool.\(name)"]
         guard wait(button, 10) else {
             XCTFail("tool \(name) missing", file: file, line: line)
             return
         }
+        // iPhone portrait and landscape show the tools in a scrolling strip; iPad shows them all.
         let strip = app.scrollViews["editor.tools"]
-        var tries = 0
-        while !button.isHittable && strip.exists && tries < 6 {
-            strip.swipeLeft(velocity: .slow)
-            tries += 1
+        if strip.exists {
+            for _ in 0..<10 {
+                let f = button.frame, s = strip.frame
+                if f.minX >= s.minX - 1 && f.maxX <= s.maxX + 1 && f.minY >= s.minY - 1 && f.maxY <= s.maxY + 1 { break }
+                let horizontal = s.width > s.height
+                if horizontal {
+                    let shift = max(-s.width * 0.4, min(s.width * 0.4, f.midX - s.midX))
+                    dragScreen(from: CGPoint(x: s.midX + shift / 2, y: s.midY), to: CGPoint(x: s.midX - shift / 2, y: s.midY))
+                } else {
+                    let shift = max(-s.height * 0.4, min(s.height * 0.4, f.midY - s.midY))
+                    dragScreen(from: CGPoint(x: s.midX, y: s.midY + shift / 2), to: CGPoint(x: s.midX, y: s.midY - shift / 2))
+                }
+            }
         }
-        while !button.isHittable && strip.exists && tries < 12 {
-            strip.swipeRight(velocity: .slow)
-            tries += 1
-        }
-        XCTAssertTrue(button.isHittable, "tool \(name) can't be tapped", file: file, line: line)
         button.tap()
         pause(1.2)
         XCTAssertTrue(button.isSelected, "tool \(name) is not shown as selected", file: file, line: line)
@@ -176,25 +189,31 @@ class KVUITestCase: XCTestCase {
 
     var panel: XCUIElement { app.scrollViews["editor.panel"] }
 
-    /// Scrolls the tool panel (dragging along its left margin, off the sliders) until the element is fully visible.
+    /// Scrolls `scroll` (dragging along its left margin, off the sliders) until the element sits inside `visible`.
     @discardableResult
-    func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    func scrollIntoView(_ element: XCUIElement, in scroll: XCUIElement, visible: CGRect? = nil, file: StaticString = #filePath,
+                        line: UInt = #line) -> Bool {
         guard wait(element, 8) else {
             XCTFail("\(element) does not exist", file: file, line: line)
             return false
         }
-        for i in 0..<14 {
-            let f = element.frame, p = panel.frame
-            if element.isHittable && f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1 { return true }
-            let up = i < 9 ? f.midY > p.midY : false
-            let x = p.minX + 6
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: up ? p.minY + p.height * 0.8 : p.minY + p.height * 0.2))
-            let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: up ? p.minY + p.height * 0.35 : p.minY + p.height * 0.65))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        for _ in 0..<16 {
+            let f = element.frame, p = visible ?? scroll.frame
+            if f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1 { return true }
+            // Move the content by the distance to the middle, at most 40 % of the view per drag.
+            let shift = max(-p.height * 0.4, min(p.height * 0.4, f.midY - p.midY))
+            let x = scroll.frame.minX + 8
+            dragScreen(from: CGPoint(x: x, y: p.midY + shift / 2), to: CGPoint(x: x, y: p.midY - shift / 2))
         }
-        let ok = element.isHittable
-        XCTAssertTrue(ok, "\(element.label) can't be reached in the panel", file: file, line: line)
+        let f = element.frame, p = visible ?? scroll.frame
+        let ok = f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1
+        XCTAssertTrue(ok, "\(element.label) can't be scrolled into view (\(f) in \(p))", file: file, line: line)
         return ok
+    }
+
+    @discardableResult
+    func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        scrollIntoView(element, in: panel, file: file, line: line)
     }
 
     func slider(_ title: String) -> XCUIElement {
@@ -261,6 +280,28 @@ class KVUITestCase: XCTestCase {
     }
 
     /// Fails with the alert text if an error alert is up, then closes it.
+    /// The simulator's Vision has no working subject or person segmentation (no Neural Engine).
+    var simulatorHasNoSegmentation: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// When the app says it found no subject: records it (device-only check), dismisses it, and returns true.
+    func noSubjectAlertShown(_ context: String) -> Bool {
+        let alert = app.alerts.firstMatch
+        guard alert.waitForExistence(timeout: 1) else { return false }
+        let text = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " / ")
+        guard text.contains("No clear subject") else { return false }
+        shot("no-subject-\(context.replacingOccurrences(of: " ", with: "-"))")
+        add(XCTAttachment(string: "DEVICE-ONLY \(context): simulator Vision found no subject (\(text))"))
+        if alert.buttons["OK"].exists { alert.buttons["OK"].tap() }
+        pause(0.5)
+        return true
+    }
+
     func failOnErrorAlert(_ context: String, file: StaticString = #filePath, line: UInt = #line) {
         let alert = app.alerts.firstMatch
         if alert.exists {
@@ -282,21 +323,35 @@ class KVUITestCase: XCTestCase {
             XCTFail("export sheet did not open", file: file, line: line)
             return nil
         }
-        app.buttons["export.format.\(format)"].tap()
+        let scroll = app.scrollViews["export.scroll"]
+        func show(_ e: XCUIElement) {
+            // The buttons at the bottom of the sheet cover the end of the options.
+            var area = scroll.frame
+            area.size.height = max(80, photos.frame.minY - 12 - area.minY)
+            if scroll.exists { scrollIntoView(e, in: scroll, visible: area, file: file, line: line) }
+        }
+        let formatChip = app.buttons["export.format.\(format)"]
+        show(formatChip)
+        formatChip.tap()
         pause(0.4)
+        XCTAssertTrue(formatChip.isSelected, "format \(format) is not selected", file: file, line: line)
         if let sixteenBit {
             let toggle = app.switches["16 bits per channel"]
-            if wait(toggle, 5), (toggle.value as? String == "1") != sixteenBit {
-                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-                pause(0.4)
+            if wait(toggle, 5) {
+                show(toggle)
+                if (toggle.value as? String == "1") != sixteenBit {
+                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                    pause(0.4)
+                }
             }
             XCTAssertEqual(toggle.value as? String, sixteenBit ? "1" : "0", "16-bit switch", file: file, line: line)
         }
         if let size {
             let chip = app.buttons[size]
-            if chip.exists && !chip.isHittable { app.swipeUp(velocity: .slow) }
+            show(chip)
             chip.tap()
             pause(0.4)
+            XCTAssertTrue(chip.isSelected, "size \(size) is not selected", file: file, line: line)
         }
         shot("export-options-\(format)\(sixteenBit == true ? "-16bit" : "")")
         photos.tap()
@@ -312,9 +367,15 @@ class KVUITestCase: XCTestCase {
             shot("export-stuck-\(format)")
             return nil
         }
+        // Saving to Photos may ask for permission first; the confirmation follows.
+        let saved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved'")).firstMatch
+        let savedBy = Date().addingTimeInterval(20)
+        while Date() < savedBy && !saved.exists {
+            handleSystemAlerts()
+            pause(0.5)
+        }
         pause(1)
         handleSystemAlerts()
-        pause(1.5)
         let text = probe.label
         add(XCTAttachment(string: "probe \(format): \(text)"))
         XCTAssertTrue(text.hasPrefix("n=\(expectCount) "), "export wrote \(text)", file: file, line: line)
@@ -485,13 +546,18 @@ class FeatureFlows: KVUITestCase {
         guard openPhoto("Smiling man") else { return }
         tool("masks")
         shot("masks-empty")
+        var added: [String] = []
         for kind in ["subject", "background", "linear gradient", "radial gradient", "brush"] {
             let add = panel.buttons["Add \(kind) mask"]
             guard wait(add, 10) else { XCTFail("no Add \(kind) mask"); continue }
             reveal(add)
             add.tap()
             waitForBusy()
+            if kind == "subject" || kind == "background", simulatorHasNoSegmentation, noSubjectAlertShown("\(kind) mask") {
+                continue
+            }
             failOnErrorAlert("\(kind) mask")
+            added.append(kind.prefix(1).uppercased() + kind.dropFirst())
             drag("Exposure", by: 0.15)
             shot("mask-\(kind.replacingOccurrences(of: " ", with: "-"))")
             if kind == "brush" {
@@ -502,8 +568,8 @@ class FeatureFlows: KVUITestCase {
                 shot("mask-brush-painted")
             }
         }
-        // Five mask chips now.
-        for name in ["Subject", "Background", "Linear gradient", "Radial gradient", "Brush"] {
+        // One chip per mask added.
+        for name in added {
             XCTAssertTrue(panel.buttons[name].exists, "mask \(name) not listed")
         }
         let invert = app.switches["Invert"]

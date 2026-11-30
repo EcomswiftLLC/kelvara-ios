@@ -233,9 +233,17 @@ enum Exporter {
             let rows = min(band, height - top)
             // Core Image's origin is the bottom left; the bitmap's first row is the top of the picture.
             let bounds = CGRect(x: ext.minX, y: ext.maxY - CGFloat(top + rows), width: ext.width, height: CGFloat(rows))
+            // Core Image does not report a failed render (it only logs it), so a few pixels of each band are first set
+            // to a value a premultiplied render can never produce (white with zero alpha). Any of them still there
+            // afterwards means the band was not drawn, and the export fails instead of saving a blank picture.
+            let probes = bandProbes(width: width, rows: rows)
+            for (x, y) in probes { markSentinel(base + (top + y) * rowBytes + x * bytesPerPixel, deep: deep) }
             autoreleasepool {
                 context.render(image, toBitmap: base + top * rowBytes, rowBytes: rowBytes, bounds: bounds,
                                format: deep ? .RGBA16 : .RGBA8, colorSpace: space)
+            }
+            for (x, y) in probes where isSentinel(base + (top + y) * rowBytes + x * bytesPerPixel, deep: deep) {
+                throw ExportError.encodeFailed(settings.format)
             }
             top += rows
         }
@@ -261,6 +269,25 @@ enum Exporter {
               (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map({ $0 > 0 }) == true else {
             throw ExportError.encodeFailed(settings.format)
         }
+    }
+
+    static func bandProbes(width: Int, rows: Int) -> [(Int, Int)] {
+        let xs = Set((0..<9).map { min(width - 1, $0 * (width - 1) / 8) })
+        let ys = Set([0, rows / 2, rows - 1])
+        return xs.flatMap { x in ys.map { (x, $0) } }
+    }
+
+    static func markSentinel(_ p: UnsafeMutableRawPointer, deep: Bool) {
+        let n = deep ? 8 : 4
+        let alpha = deep ? 6 : 3
+        for i in 0..<n { p.storeBytes(of: i >= alpha ? 0 : 0xFF, toByteOffset: i, as: UInt8.self) }
+    }
+
+    static func isSentinel(_ p: UnsafeMutableRawPointer, deep: Bool) -> Bool {
+        let n = deep ? 8 : 4
+        let alpha = deep ? 6 : 3
+        for i in 0..<n where p.load(fromByteOffset: i, as: UInt8.self) != (i >= alpha ? 0 : 0xFF) { return false }
+        return true
     }
 
     /// Adds files to the photo library (add-only access: Kelvara never reads the library this way).

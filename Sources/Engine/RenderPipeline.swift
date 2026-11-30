@@ -513,8 +513,38 @@ final class RenderPipeline {
         let zoom: CGFloat = k > 0 ? 1 / (1 + k) : 1
         let c = CIVector(x: ext.midX, y: ext.midY)
         let src = img.clampedToExtent()
-        return kernel.apply(extent: ext, roiCallback: { _, _ in ext.insetBy(dx: -ext.width, dy: -ext.height) },
-                            image: src, arguments: [c, k, norm, zoom])?.cropped(to: ext) ?? img
+        let centre = CGPoint(x: ext.midX, y: ext.midY)
+        return kernel.apply(extent: ext, roiCallback: { _, rect in
+            RenderPipeline.lensROI(for: rect, centre: centre, k: k, norm: norm, zoom: zoom)
+        }, image: src, arguments: [c, k, norm, zoom])?.cropped(to: ext) ?? img
+    }
+
+    /// The source area a tile of the lens warp reads: the tile's outline mapped through the same formula as the kernel,
+    /// plus a margin. Asking for the whole picture here (as before) made Core Image unable to tile the warp, so a
+    /// full-size export of a large photo ran out of memory and came out blank.
+    static func lensROI(for rect: CGRect, centre: CGPoint, k: CGFloat, norm: CGFloat, zoom: CGFloat) -> CGRect {
+        guard !rect.isInfinite, !rect.isNull, rect.width > 0, rect.height > 0, norm > 0 else { return rect }
+        func map(_ p: CGPoint) -> CGPoint {
+            let dx = (p.x - centre.x) / norm, dy = (p.y - centre.y) / norm
+            let s = (1 + k * (dx * dx + dy * dy)) * zoom * norm
+            return CGPoint(x: centre.x + dx * s, y: centre.y + dy * s)
+        }
+        let steps = 16
+        var minX = CGFloat.infinity, minY = CGFloat.infinity, maxX = -CGFloat.infinity, maxY = -CGFloat.infinity
+        func add(_ p: CGPoint) {
+            let q = map(p)
+            minX = min(minX, q.x); maxX = max(maxX, q.x); minY = min(minY, q.y); maxY = max(maxY, q.y)
+        }
+        for i in 0...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            add(CGPoint(x: rect.minX + t * rect.width, y: rect.minY))
+            add(CGPoint(x: rect.minX + t * rect.width, y: rect.maxY))
+            add(CGPoint(x: rect.minX, y: rect.minY + t * rect.height))
+            add(CGPoint(x: rect.maxX, y: rect.minY + t * rect.height))
+        }
+        if rect.contains(centre) { add(centre) }
+        let pad = 4 + 0.02 * max(rect.width, rect.height)
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -pad, dy: -pad).integral
     }
 
     func alignChannels(_ img: CIImage, amount: Double, ext: CGRect) -> CIImage {

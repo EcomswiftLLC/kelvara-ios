@@ -248,9 +248,9 @@ enum Exporter {
         let space = settings.colorSpace.cgSpace
         guard let data = NSMutableData(length: rowBytes * height) else { throw ExportError.encodeFailed(settings.format) }
         let base = data.mutableBytes
-        // About 12 MP per band: each pass re-reads a margin around its rows for the large blurs (clarity, dehaze), so
-        // few big bands are much faster than many small ones, and a quarter of a 48 MP photo fits comfortably.
-        let band = max(256, min(2048, 12_000_000 / max(width, 1)))
+        // About 4 MP per band: few passes, and each pass stays small. (12 MP bands with heavy edits exhausted the
+        // simulator's GPU on a 48 MP photo, so the smaller band is kept for headroom on older devices too.)
+        let band = max(128, min(1024, 4_000_000 / max(width, 1)))
         var top = 0
         while top < height {
             let rows = min(band, height - top)

@@ -207,9 +207,31 @@ class KVUITestCase: XCTestCase {
             var dist = needed / gain
             dist = max(-p.height * 0.4, min(p.height * 0.4, dist))
             if abs(dist) < 24 { dist = dist < 0 ? -24 : 24 }
-            let x = scroll.frame.minX + scroll.frame.width * 0.3
+            // Start the drag off the tone curve and the colour wheel (dragging on them edits them, as it should): first
+            // along a line 30% in from the left, else nearer either side.
+            let blockers = editorDragAreas(in: scroll)
+            func free(_ x: CGFloat, _ y: CGFloat) -> Bool {
+                !blockers.contains { $0.insetBy(dx: -8, dy: -8).contains(CGPoint(x: x, y: y)) }
+            }
+            let wanted = p.midY + dist / 2
+            var x = scroll.frame.minX + scroll.frame.width * 0.3
+            var startY = wanted
+            if !free(x, wanted) {
+                var best: (x: CGFloat, y: CGFloat, cost: CGFloat)?
+                for fx in [0.3, 0.12, 0.88] as [CGFloat] {
+                    let cx = scroll.frame.minX + scroll.frame.width * fx
+                    for cy in stride(from: p.minY + 12, through: p.maxY - 12, by: 8) where free(cx, cy) {
+                        let cost = abs(cy - wanted) + (fx == 0.3 ? 0 : 20)
+                        if best == nil || cost < best!.cost { best = (cx, cy, cost) }
+                    }
+                }
+                if let best { x = best.x; startY = best.y }
+            }
+            let endY = max(p.minY + 4, min(p.maxY - 4, startY - dist))
+            dist = startY - endY
+            if abs(dist) < 8 { dist = dist < 0 ? -8 : 8 }
             let before = f.midY
-            dragScreen(from: CGPoint(x: x, y: p.midY + dist / 2), to: CGPoint(x: x, y: p.midY - dist / 2))
+            dragScreen(from: CGPoint(x: x, y: startY), to: CGPoint(x: x, y: endY))
             let moved = before - element.frame.midY
             if abs(moved) > 4 && (moved > 0) == (dist > 0) { gain = max(0.5, min(8, moved / dist)) }
         }
@@ -217,6 +239,13 @@ class KVUITestCase: XCTestCase {
         let ok = f.minY >= p.minY - 1 && f.maxY <= p.maxY + 1
         XCTAssertTrue(ok, "\(element.label) can't be scrolled into view (\(f) in \(p))", file: file, line: line)
         return ok
+    }
+
+    /// Frames of the controls that take a drag for themselves (the tone curve and the colour wheels).
+    func editorDragAreas(in scroll: XCUIElement) -> [CGRect] {
+        let q = scroll.descendants(matching: .any)
+            .matching(NSPredicate(format: "label ENDSWITH %@ OR label == %@", "tone curve", "Color wheel"))
+        return q.allElementsBoundByIndex.prefix(6).compactMap { $0.exists ? $0.frame : nil }.filter { !$0.isEmpty }
     }
 
     @discardableResult
@@ -266,7 +295,8 @@ class KVUITestCase: XCTestCase {
         let matches = query.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
         for i in 0..<min(matches.count, 8) {
             let e = matches.element(boundBy: i)
-            if e.exists && e.isHittable { return e }
+            // Hidden twins have an empty frame, and asking them for hittability is itself a test failure.
+            if e.exists && !e.frame.isEmpty && e.isHittable { return e }
         }
         return matches.firstMatch
     }
@@ -334,7 +364,13 @@ class KVUITestCase: XCTestCase {
         let scroll = app.scrollViews["export.scroll"]
         func show(_ e: XCUIElement) {
             // The buttons at the bottom of the sheet cover the end of the options.
+            // The navigation bar (Close) floats over the top of the scroll view.
             var area = scroll.frame
+            let bar = app.navigationBars.firstMatch
+            if bar.exists && bar.frame.maxY > area.minY && bar.frame.maxY < area.maxY {
+                area.size.height -= bar.frame.maxY - area.minY
+                area.origin.y = bar.frame.maxY
+            }
             area.size.height = max(80, photos.frame.minY - 12 - area.minY)
             if scroll.exists { scrollIntoView(e, in: scroll, visible: area, file: file, line: line) }
         }
@@ -678,15 +714,22 @@ class FeatureFlows: KVUITestCase {
         guard openPhoto("Tabby cat") else { return }
         tool("color")
         drag("Saturation", by: -0.4)
-        // The menu sometimes needs a second tap after a slider drag; its items only exist while it is open.
-        var copyItem = visible(app.buttons, "Copy edits")
-        for _ in 0..<3 where !copyItem.isHittable {
-            app.buttons["editor.more"].tap()
-            pause(1)
-            copyItem = visible(app.buttons, "Copy edits")
+        // Open the More menu and pick Copy edits. The menu can take a moment to open, and its items only exist while
+        // it is open, so this retries until the Copy edits sheet is showing.
+        let copySheet = app.navigationBars["Copy edits"]
+        for _ in 0..<4 where !copySheet.exists {
+            let item = visible(app.buttons, "Copy edits")
+            if item.exists && !item.frame.isEmpty && item.isHittable {
+                item.tap()
+                _ = wait(copySheet, 3)
+            } else if app.buttons["editor.more"].isHittable {
+                app.buttons["editor.more"].tap()
+                pause(1.2)
+            } else {
+                pause(1)
+            }
         }
-        copyItem.tap()
-        XCTAssertTrue(wait(app.navigationBars["Copy edits"], 5))
+        XCTAssertTrue(wait(copySheet, 5))
         shot("copy-edits")
         let copy = app.navigationBars.buttons["Copy"]
         if copy.exists { copy.tap() } else { app.buttons["Copy"].firstMatch.tap() }
@@ -944,14 +987,35 @@ final class DeviceStateUITests: KVUITestCase {
             XCTAssertTrue(wait(offer, 5))
             offer.buttons["Watch ad"].tap()
             // Google's test ad: wait for its close button, then the export runs.
+            // The close button can have twins (the countdown and the end card), so every hittable one is tried, by its
+            // own frame; once the reward is granted, the X next to "Reward granted" is tapped by position as well.
             let adDeadline = Date().addingTimeInterval(90)
+            var attempts = 0
+            var described = false
             while Date() < adDeadline && !probe.exists {
                 handleSystemAlerts()
-                for label in ["Close Advertisement", "Close", "Skip Video", "Close ad"] {
-                    let b = app.buttons[label].firstMatch
-                    if b.exists && b.isHittable { b.tap(); break }
+                let closers = app.buttons.matching(NSPredicate(format: "label IN %@",
+                    ["Close Advertisement", "Close", "Skip Video", "Close ad"])).allElementsBoundByIndex
+                for b in closers.reversed() where b.exists && !b.frame.isEmpty && b.isHittable {
+                    b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    attempts += 1
+                    pause(1)
+                    if probe.exists || !b.exists { break }
                 }
-                pause(2)
+                let granted = app.staticTexts["Reward granted"].firstMatch
+                if !probe.exists && granted.exists && attempts >= 2 {
+                    let g = granted.frame
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: g.maxX + 18, dy: g.midY)).tap()
+                    if !described {
+                        described = true
+                        let note = XCTAttachment(string: closers.map { "\($0.label) \($0.frame)" }
+                            .joined(separator: "\n") + "\nReward granted at \(g)")
+                        note.name = "ad-close-buttons"
+                        note.lifetime = .keepAlways
+                        add(note)
+                    }
+                }
+                pause(1.5)
             }
             shot("after-ad")
             add(XCTAttachment(string: "rewarded ad was offered and watched"))

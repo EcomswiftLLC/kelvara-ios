@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CurvesPanel: View {
     @ObservedObject var model: EditorModel
+    @Environment(\.kvPanelViewport) private var viewport
     @State private var channel: CurveChannel = .rgb
     @State private var selected: Int?
     @State private var dragIndex: Int?
@@ -21,9 +22,10 @@ struct CurvesPanel: View {
                     }
                 }
             }
+            // Dragging on the curve edits it, so it never fills the whole visible panel (the rest scrolls).
             editor
                 .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: 420)
+                .frame(maxWidth: KVDragArea.side(largest: 420, smallest: 150, viewport: viewport))
                 .frame(maxWidth: .infinity)
             FlowLayout(spacing: KV.Space.s) {
                 Menu {
@@ -157,6 +159,7 @@ struct CurvesPanel: View {
 
 struct GradingPanel: View {
     @ObservedObject var model: EditorModel
+    @Environment(\.kvPanelViewport) private var viewport
     @State private var range: GradeRange = .shadows
 
     var body: some View {
@@ -176,7 +179,7 @@ struct GradingPanel: View {
                     model.setLive { $0.grading[r].hue = hue; $0.grading[r].saturation = sat }
                 }
             }
-            .frame(width: 200, height: 200)
+            .frame(width: wheelSide, height: wheelSide)
             .frame(maxWidth: .infinity)
             RecipeSlider(model: model, title: "Hue", keyPath: path(\.hue), range: 0...360, format: Formats.hue,
                          gradient: .across(stride(from: 0.0, through: 360, by: 60).map { h in
@@ -189,6 +192,9 @@ struct GradingPanel: View {
             RecipeSlider(model: model, title: "Balance", keyPath: \.grading.balance)
         }
     }
+
+    /// Dragging on the wheel grades, so it never fills the whole visible panel (the rest scrolls).
+    private var wheelSide: CGFloat { KVDragArea.side(largest: 200, smallest: 150, viewport: viewport, free: 60) }
 
     private func path(_ field: WritableKeyPath<GradeWheel, Double>) -> WritableKeyPath<EditRecipe, Double> {
         switch range {

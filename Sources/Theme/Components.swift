@@ -229,16 +229,25 @@ struct KVRow: View {
 
 /// The editing slider: a fine track that fills from its neutral point, the value on the right, double-tap to reset.
 /// VoiceOver adjusts it in steps; the label and value are read together.
-/// Lets a scroll view full of sliders stop scrolling while one is dragged sideways (and scroll normally when a finger
-/// moves up or down across them).
-private struct KVScrollLockKey: EnvironmentKey {
-    static let defaultValue: Binding<Bool>? = nil
+/// The visible height of the editor's tool panel. Controls that take every drag for themselves (the tone curve, the
+/// colour wheel) size themselves to it, so part of the panel is always free to scroll with a finger.
+private struct KVPanelViewportKey: EnvironmentKey {
+    static let defaultValue: CGFloat = .infinity
 }
 
 extension EnvironmentValues {
-    var kvScrollLock: Binding<Bool>? {
-        get { self[KVScrollLockKey.self] }
-        set { self[KVScrollLockKey.self] = newValue }
+    var kvPanelViewport: CGFloat {
+        get { self[KVPanelViewportKey.self] }
+        set { self[KVPanelViewportKey.self] = newValue }
+    }
+}
+
+enum KVDragArea {
+    /// Side of a square drag area (curve, wheel) in a panel `viewport` points tall: at most `largest`, and always
+    /// leaving about `free` points of the visible panel to scroll from.
+    static func side(largest: CGFloat, smallest: CGFloat, viewport: CGFloat, free: CGFloat = 96) -> CGFloat {
+        guard viewport.isFinite else { return largest }
+        return min(largest, max(smallest, viewport - free))
     }
 }
 
@@ -467,6 +476,13 @@ struct KVHorizontalPan: UIViewRepresentable {
             // Velocity decides; the translation covers very slow drags where the velocity is close to zero.
             if abs(v.x) + abs(v.y) > 1 { return abs(v.x) > abs(v.y) }
             return abs(t.x) >= abs(t.y)
+        }
+
+        /// The panel's scroll view waits for this pan to decide, so a sideways drag on a slider always moves the
+        /// slider (never a race with the scroll view), while a vertical drag fails this pan at once and scrolls.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard g is UIPanGestureRecognizer, let scroll = other.view as? UIScrollView else { return false }
+            return other === scroll.panGestureRecognizer
         }
     }
 }

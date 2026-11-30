@@ -257,14 +257,17 @@ struct EditorView: View {
     }
 
     private var panelScroll: some View {
-        ScrollView {
-            panel
-                .padding(KV.Space.m)
-                .padding(.bottom, KV.Space.xl)
+        GeometryReader { geo in
+            ScrollView {
+                panel
+                    .padding(KV.Space.m)
+                    .padding(.bottom, KV.Space.xl)
+            }
+            .environment(\.kvPanelViewport, geo.size.height)
+            .scrollDismissesKeyboard(.interactively)
+            .kvSliderScrollHost()
+            .accessibilityIdentifier("editor.panel")
         }
-        .scrollDismissesKeyboard(.interactively)
-        .kvSliderScrollHost()
-        .accessibilityIdentifier("editor.panel")
     }
 
     @ViewBuilder

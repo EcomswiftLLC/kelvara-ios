@@ -269,8 +269,12 @@ final class QAEditorTests: XCTestCase {
                     XCTAssertEqual(b.x, 1 - a.x, accuracy: 1e-6, "turns \(turns), straighten \(straighten): not mirrored left to right")
                     XCTAssertEqual(b.y, a.y, accuracy: 1e-6, "turns \(turns), straighten \(straighten): moved up or down")
                 }
-                // Flipping twice is no change.
-                XCTAssertEqual(g.mirroredHorizontally().mirroredHorizontally(), g)
+                // Flipping twice is no change (crop within floating-point rounding).
+                let twice = g.mirroredHorizontally().mirroredHorizontally()
+                XCTAssertEqual(twice.crop.x, g.crop.x, accuracy: 1e-9)
+                var same = twice
+                same.crop.x = g.crop.x
+                XCTAssertEqual(same, g)
             }
         }
     }

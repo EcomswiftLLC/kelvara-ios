@@ -15,9 +15,12 @@ on:
       unit:
         description: "Run the unit and integration job"
         default: "yes"
+      unit_only:
+        description: "Optional -only-testing filters for the unit job, space separated (e.g. KelvaraTests/QAMaskTests)"
+        default: ""
 
 concurrency:
-  group: qa-matrix-${{ github.ref }}
+  group: qa-matrix-${{ github.ref }}-${{ inputs.devices }}-${{ inputs.unit }}-${{ inputs.unit_only }}
   cancel-in-progress: true
 
 jobs:
@@ -42,14 +45,16 @@ jobs:
           echo "$DEST" > build/dest.txt
           xcrun simctl boot "$DEST" || true
           xcrun simctl bootstatus "$DEST" -b || true
-          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraTests \
+          ONLY="-only-testing:KelvaraTests"
+          if [ -n "${{ inputs.unit_only }}" ]; then ONLY=""; for T in ${{ inputs.unit_only }}; do ONLY="$ONLY -only-testing:$T"; done; fi
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" $ONLY \
             -parallel-testing-enabled NO -resultBundlePath build/unit.xcresult CODE_SIGNING_ALLOWED=NO \
             | tee build/unit.log | grep -E "error:|Test Suite|Test Case.*(passed|failed|skipped)|Executed|QA |XCTAssert|TEST " | tail -n 400
       - name: QA report (timings and memory)
         if: always()
         run: |
           DEST=$(cat build/dest.txt)
-          find ~/Library/Developer/CoreSimulator/Devices/$DEST/data -name "kelvara-qa-report.txt" -exec cp {} out/ \; 2>/dev/null || true
+          find ~/Library/Developer/CoreSimulator/Devices/$DEST/data -name "kelvara-qa-*" -exec cp {} out/ \; 2>/dev/null || true
           cat out/kelvara-qa-report.txt 2>/dev/null || echo "no report"
           grep -E "error:" build/unit.log | sort -u | head -80 || true
       - name: Crash reports
@@ -76,6 +81,7 @@ jobs:
           if-no-files-found: ignore
 
   ui:
+    if: inputs.devices != 'none'
     runs-on: macos-26
     timeout-minutes: 180
     strategy:

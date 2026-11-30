@@ -56,7 +56,9 @@ final class PhotoSource {
         let typeID = source.flatMap { CGImageSourceGetType($0) as String? } ?? ""
         let type = UTType(typeID) ?? UTType(filenameExtension: url.pathExtension)
         let rawByType = type?.conforms(to: .rawImage) ?? false
-        if rawByType, let raw = CIRAWFilter(imageURL: url), let out = raw.outputImage {
+        // A file named .dng that isn't one can still give CIRAWFilter an "image": only a real, finite picture counts.
+        if rawByType, let raw = CIRAWFilter(imageURL: url), let out = raw.outputImage,
+           !out.extent.isInfinite, !out.extent.isNull, out.extent.width >= 16, out.extent.height >= 16 {
             isRAW = true
             size = out.extent.size
             asShotTemperature = Double(raw.neutralTemperature)

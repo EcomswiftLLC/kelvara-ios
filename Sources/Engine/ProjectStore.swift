@@ -116,7 +116,11 @@ final class ProjectStore {
                 isRAW: source.isRAW, cameraSummary: source.cameraSummary)
             project.id = id
             try save(project)
-            Renderer.shared.writeThumbnail(for: project, source: source, store: self)
+            // A file that can't be drawn can't be edited either: refuse it now instead of showing a blank photo.
+            // (In the background iOS allows no GPU work; the thumbnail is then drawn later.)
+            if !Renderer.shared.writeThumbnail(for: project, source: source, store: self) && !AppActivity.isInBackground {
+                throw ImportError.notAPhoto
+            }
             return project
         } catch let error as ImportError {
             try? fm.removeItem(at: dir)

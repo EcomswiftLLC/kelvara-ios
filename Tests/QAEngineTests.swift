@@ -2,6 +2,7 @@ import XCTest
 import CoreImage
 import ImageIO
 import UniformTypeIdentifiers
+import Vision
 @testable import Kelvara
 
 /// Feature-by-feature checks of the engine on heavy, realistic files: every import format, every control, every mask,
@@ -236,7 +237,8 @@ final class QAHeavyTests: QABase {
         let jpegDelta = jpegMem.stop("48 MP RAW export JPEG full size")
         XCTAssertEqual(QAFixtures.typeIdentifier(of: jpg), UTType.jpeg.identifier)
         XCTAssertEqual(QAFixtures.pixelSize(of: jpg), CGSize(width: 8064, height: 6048))
-        XCTAssertNotNil(QAFixtures.decodedMean(of: jpg))
+        let jpgMean = try XCTUnwrap(QAFixtures.decodedMean(of: jpg))
+        XCTAssertTrue(jpgMean > 0.02 && jpgMean < 0.98, "the full-size export is blank (mean \(jpgMean))")
         XCTAssertLessThan(jpegDelta, 2500, "full-size 48 MP export needs too much memory")
 
         var tiff = ExportSettings()
@@ -430,17 +432,21 @@ final class QAControlTests: QABase {
     }
 
     func testEveryTextureAndBlendModeRenders() throws {
-        let p = try importSample("tabby-cat")
-        let base = try pixels(p, EditRecipe(), long: 300)
+        // Halation glows only around highlights, so it is tried on a photo with a bright sky.
+        let cat = try importSample("tabby-cat"), lake = try importSample("lake-autumn")
+        let bases = [cat.id: try pixels(cat, EditRecipe(), long: 300), lake.id: try pixels(lake, EditRecipe(), long: 300)]
         for kind in TextureKind.allCases {
+            let p = kind == .halation ? lake : cat
             for mode in BlendMode.allCases {
                 var r = EditRecipe()
                 r.overlay.texture = kind
                 r.overlay.blend = mode
                 r.overlay.opacity = 100
                 let out = try pixels(p, r, long: 300)
-                assertSane(out, "\(kind) \(mode)")
-                XCTAssertGreaterThan(diff(out, base), 0.001, "\(kind) \(mode) changes nothing")
+                XCTAssertTrue(mean(out).isFinite, "\(kind) \(mode)")
+                // Multiplying by a mostly black texture is meant to darken: only the lightening modes must stay sane.
+                if mode != .multiply { assertSane(out, "\(kind) \(mode)") }
+                XCTAssertGreaterThan(diff(out, bases[p.id]!), 0.001, "\(kind) \(mode) changes nothing")
             }
         }
     }
@@ -448,8 +454,9 @@ final class QAControlTests: QABase {
     func testLensCorrectionsWorkMostAtTheEdges() throws {
         let p = try importSample("historic-building")
         let base = try pixels(p, EditRecipe())
+        // Distortion correction rescales to fill the frame, so only the very centre stays put.
         let edge = CGRect(x: 0, y: 0, width: 0.12, height: 1)
-        let centre = CGRect(x: 0.44, y: 0.44, width: 0.12, height: 0.12)
+        let centre = CGRect(x: 0.485, y: 0.485, width: 0.03, height: 0.03)
         for set in [{ (r: inout EditRecipe) in r.lens.distortion = 60 }, { $0.lens.vignetteCorrection = 100 }, { $0.lens.chromaticAberration = 100 }] {
             var r = EditRecipe()
             set(&r)
@@ -787,7 +794,8 @@ final class QAExportTests: QABase {
                         XCTAssertEqual(QAFixtures.typeIdentifier(of: url), expectedType.identifier, label)
                         XCTAssertEqual(url.pathExtension, format.fileExtension, label)
                         let size = try XCTUnwrap(QAFixtures.pixelSize(of: url), label)
-                        XCTAssertEqual(max(size.width, size.height), CGFloat(edge ?? 4000), accuracy: 1, label)
+                        // Never upscaled: a 4096 px export of a 4000 px photo stays 4000 px.
+                        XCTAssertEqual(max(size.width, size.height), CGFloat(min(edge ?? 4000, 4000)), accuracy: 1, label)
                         XCTAssertEqual(size.width / size.height, 4.0 / 3.0, accuracy: 0.01, label)
                         let props = QAFixtures.properties(of: url)
                         XCTAssertEqual(props[kCGImagePropertyDepth as String] as? Int, deep ? 16 : 8, label)
@@ -881,6 +889,116 @@ extension XCTestCase {
                 throw CancellationError()
             }
             try await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+}
+
+// MARK: - Regressions found by this QA pass
+
+final class QARegressionTests: QABase {
+    /// Regression: a full-size export of a fully edited 48 MP RAW failed ("failed to render image") because Core Image
+    /// rendered it in one pass. The banded fallback writes the same picture: same type, size, depth and pixels.
+    func testRegressionBandedExportMatchesTheWholeRender() throws {
+        let p = try store.importFile(at: try QAFixtures.jpeg(width: 3000, height: 2000, sample: "kingfisher", gps: true))
+        var r = EditRecipe()
+        r.light.contrast = 25; r.color.vibrance = 30; r.effects.vignetteAmount = -20
+        r.overlay.texture = .warmLeak
+        let source = try PhotoSource(url: store.originalURL(p))
+        let input = try XCTUnwrap(source.image(maxLongSide: nil, recipe: r, cache: false))
+        var image = RenderPipeline.shared.render(source: input, recipe: r, isRAW: false, resources: renderer.resources(for: p, store: store))
+        image = image.cropped(to: image.extent.integral)
+            .settingProperties(Exporter.metadata(from: source.properties, settings: ExportSettings()))
+        let dir = root.appendingPathComponent("banded", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for format in ExportFormat.allCases {
+            for deep in format.supportsSixteenBit ? [false, true] : [false] {
+                var s = ExportSettings()
+                s.format = format
+                s.sixteenBit = deep
+                let whole = dir.appendingPathComponent("whole-\(deep).\(format.fileExtension)")
+                let banded = dir.appendingPathComponent("banded-\(deep).\(format.fileExtension)")
+                do {
+                    try Exporter.writeWhole(image, to: whole, settings: s, context: renderer.context)
+                } catch {
+                    if format == .heic { continue } // a simulator without a HEIC encoder
+                    throw error
+                }
+                try Exporter.writeBanded(image, to: banded, settings: s, context: renderer.context)
+                let label = "\(format) \(deep ? 16 : 8)-bit"
+                XCTAssertEqual(QAFixtures.typeIdentifier(of: banded), QAFixtures.typeIdentifier(of: whole), label)
+                XCTAssertEqual(QAFixtures.pixelSize(of: banded), CGSize(width: 3000, height: 2000), label)
+                XCTAssertEqual(QAFixtures.properties(of: banded)[kCGImagePropertyDepth as String] as? Int, deep ? 16 : 8, label)
+                XCTAssertNil(QAFixtures.properties(of: banded)[kCGImagePropertyGPSDictionary as String], "\(label): location kept")
+                let a = try XCTUnwrap(QAFixtures.decodedMean(of: whole)), b = try XCTUnwrap(QAFixtures.decodedMean(of: banded))
+                XCTAssertEqual(a, b, accuracy: 0.01, "\(label): banded render differs (upside down or shifted?)")
+                // Same picture, not just the same average: compare a grid of pixels.
+                let pa = try XCTUnwrap(thumb(whole)), pb = try XCTUnwrap(thumb(banded))
+                XCTAssertLessThan(sampledDiff(pa, pb), 0.02, "\(label): banded render is not the same picture")
+            }
+        }
+    }
+
+    private func thumb(_ url: URL) -> RGBAPixels? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                    kCGImageSourceThumbnailMaxPixelSize: 256] as CFDictionary) else { return nil }
+        return RGBAPixels(cg, maxSide: 256)
+    }
+
+    /// Regression: a text file named .dng was imported as a RAW photo (and then showed nothing).
+    func testRegressionAFakeRAWFileIsRefused() throws {
+        let url = root.appendingPathComponent("fake.dng")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("not a raw file".utf8).write(to: url)
+        XCTAssertThrowsError(try store.importFile(at: url)) { error in
+            XCTAssertEqual(error as? ProjectStore.ImportError, .notAPhoto)
+        }
+        XCTAssertEqual(store.loadAll().count, 0)
+        // Real RAW files still import.
+        XCTAssertTrue(try store.importFile(at: try QAFixtures.dng(width: 1200, height: 800, layout: .bayerRGGB)).isRAW)
+    }
+
+    /// What Vision returns on this machine for the subject mask, saved for review (simulators have no Neural Engine).
+    func testVisionSubjectMaskDiagnostics() throws {
+        for name in ["portrait-man", "portrait-woman", "kingfisher", "tabby-cat"] {
+            let p = try importSample(name)
+            let image = try XCTUnwrap(EditorModel.analysisImage(source: try PhotoSource(url: store.originalURL(p)), lens: LensSettings()))
+            let handler = VNImageRequestHandler(cgImage: image, options: [:])
+            let fg = VNGenerateForegroundInstanceMaskRequest()
+            var line = "VISION \(name) \(image.width)x\(image.height):"
+            do {
+                try handler.perform([fg])
+                let obs = fg.results?.first
+                line += " foreground instances \(obs?.allInstances.count ?? -1)"
+                if let obs, !obs.allInstances.isEmpty {
+                    let buf = try obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler)
+                    if let cg = AutoMasks.grayImage(from: buf) {
+                        line += String(format: " coverage %.3f", AutoMasks.coverage(cg))
+                        try AutoMasks.writePNG(cg, to: QAReport.url.deletingLastPathComponent().appendingPathComponent("kelvara-qa-fg-\(name).png"))
+                    }
+                }
+            } catch {
+                line += " foreground error \(error.localizedDescription)"
+            }
+            let person = VNGeneratePersonSegmentationRequest()
+            person.qualityLevel = .accurate
+            person.outputPixelFormat = kCVPixelFormatType_OneComponent8
+            do {
+                try handler.perform([person])
+                if let buf = person.results?.first?.pixelBuffer, let cg = AutoMasks.grayImage(from: buf) {
+                    line += String(format: " | person %dx%d coverage %.3f", cg.width, cg.height, AutoMasks.coverage(cg))
+                    try AutoMasks.writePNG(cg, to: QAReport.url.deletingLastPathComponent().appendingPathComponent("kelvara-qa-person-\(name).png"))
+                }
+            } catch {
+                line += " | person error \(error.localizedDescription)"
+            }
+            if let cg = try? AutoMasks.subjectMask(for: image) {
+                line += String(format: " | app subject coverage %.3f", AutoMasks.coverage(cg))
+            } else {
+                line += " | app subject: no subject"
+            }
+            print(line)
+            QAReport.add(line)
         }
     }
 }

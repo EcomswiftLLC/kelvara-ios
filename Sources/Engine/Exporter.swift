@@ -177,12 +177,26 @@ enum Exporter {
     }
 
     static func write(_ image: CIImage, to url: URL, settings: ExportSettings, context: CIContext) throws {
+        do {
+            try writeWhole(image, to: url, settings: settings, context: context)
+        } catch {
+            // Core Image renders the whole picture in one pass and can run out of GPU memory on a large photo with many
+            // edits (seen with a fully edited 48 MP RAW). Rendering in bands of rows keeps the GPU's share small.
+            try? FileManager.default.removeItem(at: url)
+            try writeBanded(image, to: url, settings: settings, context: context)
+        }
+    }
+
+    /// Whether 16-bit output applies: offered for PNG and TIFF up to 50 MP (it doubles the memory).
+    static func usesSixteenBit(_ settings: ExportSettings, extent: CGRect) -> Bool {
+        settings.sixteenBit && settings.format.supportsSixteenBit && extent.width * extent.height <= 50_000_000
+    }
+
+    static func writeWhole(_ image: CIImage, to url: URL, settings: ExportSettings, context: CIContext) throws {
         let space = settings.colorSpace.cgSpace
         let qualityKey = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let options: [CIImageRepresentationOption: Any] = [qualityKey: min(max(settings.quality, 0.3), 1)]
-        // 16-bit output doubles the memory; it is offered only up to 50 MP.
-        let deep = settings.sixteenBit && settings.format.supportsSixteenBit
-            && image.extent.width * image.extent.height <= 50_000_000
+        let deep = usesSixteenBit(settings, extent: image.extent)
         do {
             switch settings.format {
             case .jpeg:
@@ -198,6 +212,53 @@ enum Exporter {
             throw ExportError.encodeFailed(settings.format)
         }
         guard (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map({ $0 > 0 }) == true else {
+            throw ExportError.encodeFailed(settings.format)
+        }
+    }
+
+    /// Renders the picture 256 rows at a time into one bitmap, then encodes it with Image I/O (same metadata and quality).
+    static func writeBanded(_ image: CIImage, to url: URL, settings: ExportSettings, context: CIContext) throws {
+        let ext = image.extent.integral
+        let width = Int(ext.width), height = Int(ext.height)
+        guard width > 0, height > 0 else { throw ExportError.encodeFailed(settings.format) }
+        let deep = usesSixteenBit(settings, extent: ext)
+        let bytesPerPixel = deep ? 8 : 4
+        let rowBytes = width * bytesPerPixel
+        let space = settings.colorSpace.cgSpace
+        guard let data = NSMutableData(length: rowBytes * height) else { throw ExportError.encodeFailed(settings.format) }
+        let base = data.mutableBytes
+        let band = 256
+        var top = 0
+        while top < height {
+            let rows = min(band, height - top)
+            // Core Image's origin is the bottom left; the bitmap's first row is the top of the picture.
+            let bounds = CGRect(x: ext.minX, y: ext.maxY - CGFloat(top + rows), width: ext.width, height: CGFloat(rows))
+            autoreleasepool {
+                context.render(image, toBitmap: base + top * rowBytes, rowBytes: rowBytes, bounds: bounds,
+                               format: deep ? .RGBA16 : .RGBA8, colorSpace: space)
+            }
+            top += rows
+        }
+        let info: CGBitmapInfo = deep
+            ? CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue)
+            : CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let provider = CGDataProvider(data: data),
+              let cg = CGImage(width: width, height: height, bitsPerComponent: deep ? 16 : 8, bitsPerPixel: bytesPerPixel * 8,
+                               bytesPerRow: rowBytes, space: space, bitmapInfo: info, provider: provider, decode: nil,
+                               shouldInterpolate: false, intent: .defaultIntent) else {
+            throw ExportError.encodeFailed(settings.format)
+        }
+        let type: UTType = [.jpeg: .jpeg, .heic: .heic, .png: .png, .tiff: .tiff][settings.format] ?? .jpeg
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else {
+            throw ExportError.encodeFailed(settings.format)
+        }
+        var props = image.properties
+        if settings.format == .jpeg || settings.format == .heic {
+            props[kCGImageDestinationLossyCompressionQuality as String] = min(max(settings.quality, 0.3), 1)
+        }
+        CGImageDestinationAddImage(dest, cg, props as CFDictionary)
+        guard CGImageDestinationFinalize(dest),
+              (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map({ $0 > 0 }) == true else {
             throw ExportError.encodeFailed(settings.format)
         }
     }

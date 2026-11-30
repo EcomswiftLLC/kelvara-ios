@@ -121,3 +121,17 @@ struct GeometryMath {
         return NormRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h).clamped(minSize: 0.02)
     }
 }
+
+extension GeometrySettings {
+    /// The same picture mirrored left to right as it is seen, after rotation, straightening and crop.
+    /// Flips are applied before the quarter turns, so after an odd number of turns the horizontal axis on screen is the
+    /// photo's vertical one. A mirror also reverses the straightening angle and mirrors the crop.
+    func mirroredHorizontally() -> GeometrySettings {
+        var g = self
+        let turns = ((quarterTurns % 4) + 4) % 4
+        if turns % 2 == 1 { g.flipVertical.toggle() } else { g.flipHorizontal.toggle() }
+        g.straighten = straighten == 0 ? 0 : -straighten
+        g.crop.x = min(max(1 - crop.x - crop.width, 0), 1)
+        return g
+    }
+}

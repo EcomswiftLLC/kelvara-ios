@@ -125,7 +125,17 @@ enum Exporter {
                     kCGImagePropertyDNGDictionary, kCGImagePropertyMakerAppleDictionary] {
             p[key as String] = nil
         }
-        if settings.removeLocation { p[kCGImagePropertyGPSDictionary as String] = nil }
+        if settings.removeLocation {
+            p[kCGImagePropertyGPSDictionary as String] = nil
+            // Place names written by photo software (IPTC) are location too.
+            if var iptc = p[kCGImagePropertyIPTCDictionary as String] as? [String: Any] {
+                for key in [kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
+                            kCGImagePropertyIPTCCountryPrimaryLocationName, kCGImagePropertyIPTCCountryPrimaryLocationCode] {
+                    iptc[key as String] = nil
+                }
+                p[kCGImagePropertyIPTCDictionary as String] = iptc
+            }
+        }
         var tiff = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] ?? [:]
         tiff[kCGImagePropertyTIFFOrientation as String] = nil
         tiff[kCGImagePropertyTIFFSoftware as String] = "Kelvara"
@@ -152,7 +162,7 @@ enum Exporter {
         let full = GeometryMath(sourceSize: source.size, settings: project.recipe.geometry).outputSize
         let scale = min(1, max(target.width, target.height) / max(full.width, full.height, 1))
         let decodeLong: CGFloat? = scale >= 0.999 ? nil : max(source.size.width, source.size.height) * scale
-        guard let input = source.image(maxLongSide: decodeLong, recipe: project.recipe) else { throw ExportError.unreadable }
+        guard let input = source.image(maxLongSide: decodeLong, recipe: project.recipe, cache: false) else { throw ExportError.unreadable }
         var out = RenderPipeline.shared.render(source: input, recipe: project.recipe, isRAW: source.isRAW,
                                                resources: renderer.resources(for: project, store: store))
         out = out.cropped(to: out.extent.integral)

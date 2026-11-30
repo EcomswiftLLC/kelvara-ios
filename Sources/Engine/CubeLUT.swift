@@ -58,10 +58,10 @@ struct CubeLUT: Equatable {
             case "LUT_1D_SIZE":
                 throw ParseError.oneDimensional
             case "DOMAIN_MIN":
-                domainMin = parts.dropFirst().prefix(3).compactMap { Float($0) }
+                domainMin = parts.dropFirst().prefix(3).compactMap { Float($0) }.filter(\.isFinite)
                 if domainMin.count != 3 { throw ParseError.badNumber(line: lineNumber) }
             case "DOMAIN_MAX":
-                domainMax = parts.dropFirst().prefix(3).compactMap { Float($0) }
+                domainMax = parts.dropFirst().prefix(3).compactMap { Float($0) }.filter(\.isFinite)
                 if domainMax.count != 3 { throw ParseError.badNumber(line: lineNumber) }
             case "LUT_3D_INPUT_RANGE", "LUT_1D_INPUT_RANGE":
                 continue
@@ -72,6 +72,8 @@ struct CubeLUT: Equatable {
                     if Float(parts[0]) != nil { throw ParseError.badNumber(line: lineNumber) }
                     continue
                 }
+                // "nan" and "inf" parse as numbers but would paint garbage pixels.
+                guard r.isFinite, g.isFinite, b.isFinite else { throw ParseError.badNumber(line: lineNumber) }
                 values.append(r); values.append(g); values.append(b)
             }
         }

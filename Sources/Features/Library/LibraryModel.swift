@@ -88,7 +88,17 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var thumbRevision = 0
     @Published var editor: EditorModel?
     @Published var exportBatch: ExportBatch?
-    private let thumbCache = NSCache<NSString, UIImage>()
+    // Pickers, dialogs and sheets live here, above the iPhone and iPad layouts, so rotating a large iPhone or resizing an
+    // iPad window (which swaps the layouts) never closes them.
+    @Published var showPicker = false
+    @Published var showFiles = false
+    @Published var showSettings = false
+    @Published var confirmDelete: Set<UUID>?
+    private let thumbCache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 200
+        return c
+    }()
 
     let store: ProjectStore
 
@@ -119,6 +129,10 @@ final class LibraryModel: ObservableObject {
             projects.insert(project, at: 0)
         }
         projects.sort { $0.modified > $1.modified }
+    }
+
+    /// A thumbnail file changed on disk: read thumbnails again.
+    func thumbnailsChanged() {
         thumbRevision += 1
     }
 

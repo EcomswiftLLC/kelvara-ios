@@ -80,10 +80,12 @@ final class PhotoSource {
 
     /// Developed (RAW) or decoded image with its long side at most `maxLongSide` (nil = full size).
     /// For RAW files the recipe's exposure, white balance, lens profile and noise reduction are applied here.
-    func image(maxLongSide: CGFloat?, recipe: EditRecipe, draft: Bool = false) -> CIImage? {
+    /// `cache: false` (export) develops lazily instead of keeping a half-float bitmap of the whole picture: at 60 MP that
+    /// bitmap alone would be about 480 MB.
+    func image(maxLongSide: CGFloat?, recipe: EditRecipe, draft: Bool = false, cache: Bool = true) -> CIImage? {
         let long = max(size.width, size.height)
         let scale = maxLongSide.map { min(1, $0 / long) } ?? 1
-        if isRAW, let maxLongSide {
+        if isRAW, let maxLongSide, cache {
             let key = RawKey(long: Int(maxLongSide), draft: draft, exposure: recipe.light.exposure, temperature: recipe.color.temperature,
                              tint: recipe.color.tint, lens: recipe.lens.profileCorrection, noiseLuminance: recipe.detail.noiseLuminance,
                              noiseColor: recipe.detail.noiseColor)

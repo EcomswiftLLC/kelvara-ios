@@ -242,6 +242,8 @@ struct KVSlider: View {
 
     @State private var dragging = false
     @State private var startValue: Double = 0
+    /// Resets by itself when iOS cancels the drag (a call, an alert, Control Center), which never calls `onEnded`.
+    @GestureState private var touching = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -278,6 +280,7 @@ struct KVSlider: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
+                        .updating($touching) { _, state, _ in state = true }
                         .onChanged { g in
                             if !dragging {
                                 dragging = true
@@ -300,6 +303,13 @@ struct KVSlider: View {
                 })
             }
             .frame(height: 44)
+        }
+        .onChange(of: touching) { _, now in
+            // A cancelled drag still ends the edit, so it is recorded in the history and saved.
+            if !now && dragging {
+                dragging = false
+                onEditingChanged(false)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))

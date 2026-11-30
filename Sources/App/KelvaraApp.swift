@@ -9,6 +9,7 @@ struct KelvaraApp: App {
 
     init() {
         KVAppearance.configure()
+        AppActivity.start()
         #if DEBUG
         DebugScreens.resetIfRequested()
         #endif

@@ -89,7 +89,14 @@ final class EditorModel: ObservableObject {
     private var detectingFaces = false
     private var preparingPixels = false
     private var memoryObserver: NSObjectProtocol?
+    /// Computed masks still being made. Mask files are not pruned meanwhile, so a new mask is never deleted before
+    /// its layer is added.
+    private var computingMasks = 0
+    /// Set when the library thumbnail could not be drawn because the app was in the background (no GPU work there).
+    private var thumbnailPending = false
     var onChange: ((Project) -> Void)?
+    /// Called on the main thread after a new library thumbnail was written.
+    var onThumbnail: (() -> Void)?
 
     struct Job {
         var recipe: EditRecipe
@@ -313,25 +320,51 @@ final class EditorModel: ObservableObject {
         saveWork = work
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.4, execute: work)
         onChange?(snapshot)
-        thumbWork?.cancel()
-        let source = self.source
-        let thumb = DispatchWorkItem {
-            Renderer.shared.writeThumbnail(for: snapshot, source: source, store: store)
-        }
-        thumbWork = thumb
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5, execute: thumb)
+        scheduleThumbnail(after: 1.5)
     }
 
-    /// Called when the editor closes: writes immediately.
+    /// Draws the library thumbnail in the background, then tells the library to show it.
+    private func scheduleThumbnail(after delay: Double) {
+        thumbWork?.cancel()
+        let snapshot = project, source = self.source, store = self.store
+        let thumb = DispatchWorkItem { [weak self] in
+            let written = Renderer.shared.writeThumbnail(for: snapshot, source: source, store: store)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if written { self.onThumbnail?() } else if AppActivity.isInBackground { self.thumbnailPending = true }
+            }
+        }
+        thumbWork = thumb
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay, execute: thumb)
+    }
+
+    /// Called when the editor closes or the app leaves the foreground: writes immediately.
     func flush() {
         saveWork?.cancel()
+        // A gesture that iOS cancelled (a call, Control Center, an alert) never reports its end. Whatever is on screen
+        // is what the person sees, so it is what gets saved.
+        interacting = false
+        liveStroke = nil
+        if recipe != project.recipe {
+            project.commit(recipe, label: "Edit")
+        }
         try? store.save(project)
-        store.pruneMasks(project)
-        let snapshot = project, source = self.source, store = self.store
-        DispatchQueue.global(qos: .utility).async {
-            Renderer.shared.writeThumbnail(for: snapshot, source: source, store: store)
+        if computingMasks == 0 { store.pruneMasks(project) }
+        // Background apps can't use the GPU: the thumbnail is drawn when the app is back on screen.
+        if AppActivity.isInBackground {
+            thumbWork?.cancel()
+            thumbnailPending = true
+        } else {
+            scheduleThumbnail(after: 0)
         }
         onChange?(project)
+    }
+
+    /// The app is on screen again: draw a thumbnail that had to wait.
+    func becameActive() {
+        guard thumbnailPending else { return }
+        thumbnailPending = false
+        scheduleThumbnail(after: 0.3)
     }
 
     // MARK: Analysis image
@@ -393,6 +426,7 @@ final class EditorModel: ObservableObject {
 
     private func computeAutoMask(_ kind: MaskKind, completion: @escaping (String) -> Void) {
         busyMessage = kind == .sky ? "Finding the sky" : "Finding the subject"
+        computingMasks += 1
         let pid = project.id
         let store = self.store
         let source = self.source, lens = recipe.lens
@@ -406,6 +440,7 @@ final class EditorModel: ObservableObject {
             }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                self.computingMasks -= 1
                 self.busyMessage = nil
                 switch result {
                 case .success(let file): completion(file)
@@ -577,7 +612,7 @@ final class EditorModel: ObservableObject {
     }
 
     func flipHorizontal() {
-        apply("Flip") { $0.geometry.flipHorizontal.toggle() }
+        apply("Flip") { $0.geometry = $0.geometry.mirroredHorizontally() }
     }
 
     func resetGeometry() {

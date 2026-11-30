@@ -14,6 +14,10 @@ struct ExportSheet: View {
     @State private var shareItems: ShareBatch?
     @State private var filesItems: ShareBatch?
     @State private var cancelled = false
+    #if DEBUG
+    /// UI tests read what was written (`-kvExportProbe YES`): format, pixel size, bit depth and whether it decodes.
+    @State private var probe = ""
+    #endif
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
 
@@ -78,6 +82,12 @@ struct ExportSheet: View {
                         Label(doneText, systemImage: "checkmark.circle")
                             .font(KV.Font.callout).foregroundStyle(KV.Palette.success)
                     }
+                    #if DEBUG
+                    if !probe.isEmpty {
+                        Text(probe).font(.system(size: 10, design: .monospaced)).foregroundStyle(KV.Palette.ash)
+                            .accessibilityIdentifier("export.probe")
+                    }
+                    #endif
                 }
                 .padding(KV.Space.l)
                 .readableWidth(640)
@@ -172,9 +182,15 @@ struct ExportSheet: View {
             var failure: String?
             for (i, project) in list.enumerated() {
                 if cancelled { break }
-                let result: Result<URL, Error> = await Task.detached(priority: .userInitiated) {
-                    Result { try autoreleasepool { try Exporter.export(project, settings: s) } }
-                }.value
+                // iOS doesn't let background apps use the GPU: an export waits while Kelvara is in the background.
+                await AppActivity.waitUntilForeground()
+                let entries = AppActivity.backgroundEntries
+                var result = await Self.exportOne(project, settings: s)
+                if case .failure = result, AppActivity.backgroundEntries != entries || AppActivity.isInBackground {
+                    // The app left the screen while this photo was rendering: render it again once it is back.
+                    await AppActivity.waitUntilForeground()
+                    result = await Self.exportOne(project, settings: s)
+                }
                 switch result {
                 case .success(let url): urls.append(url)
                 case .failure(let error): failure = "\(project.displayName): \(error.localizedDescription)"
@@ -183,6 +199,9 @@ struct ExportSheet: View {
                 progress = Double(i + 1) / Double(list.count)
             }
             working = false
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "kvExportProbe") { probe = ExportProbe.describe(urls, failure: failure) }
+            #endif
             if cancelled && urls.isEmpty {
                 RewardedGate.shared.exportEnded()
                 errorText = Exporter.ExportError.cancelled.localizedDescription
@@ -211,6 +230,12 @@ struct ExportSheet: View {
                 filesItems = ShareBatch(urls: urls)
             }
         }
+    }
+
+    private static func exportOne(_ project: Project, settings: ExportSettings) async -> Result<URL, Error> {
+        await Task.detached(priority: .userInitiated) {
+            Result { try autoreleasepool { try Exporter.export(project, settings: settings) } }
+        }.value
     }
 
     private func finishedSharing() {

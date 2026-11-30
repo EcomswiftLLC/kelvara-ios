@@ -162,6 +162,22 @@ final class ProjectStore {
         return copy
     }
 
+    /// True when any project file (its edits, history or versions) contains this text, for example a LUT id.
+    func anyProjectMentions(_ text: String) -> Bool {
+        let needle = Data(text.utf8)
+        guard !needle.isEmpty else { return false }
+        let dirs = (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        for dir in dirs {
+            for name in ["project.json", "project.bak.json"] {
+                if let data = try? Data(contentsOf: dir.appendingPathComponent(name), options: .mappedIfSafe),
+                   data.range(of: needle) != nil {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     /// Bytes used by all projects (Settings shows it).
     func totalSize() -> Int64 {
         guard let e = fm.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
@@ -253,13 +269,34 @@ final class Renderer {
         return context.createCGImage(out, from: ext, format: .RGBA8, colorSpace: colorSpace ?? CGColorSpaceCreateDeviceRGB())
     }
 
-    func writeThumbnail(for project: Project, source: PhotoSource? = nil, store: ProjectStore = .shared) {
+    /// Draws the library thumbnail. Returns false when nothing was written: the app is in the background (iOS does not
+    /// allow GPU work there, and a failed render must not replace a good thumbnail) or the photo can't be read.
+    /// The file is replaced atomically, so the library never reads a half-written thumbnail.
+    @discardableResult
+    func writeThumbnail(for project: Project, source: PhotoSource? = nil, store: ProjectStore = .shared) -> Bool {
+        guard !AppActivity.isInBackground else { return false }
         guard let src = source ?? (try? PhotoSource(url: store.originalURL(project))),
               let cg = render(project: project, source: src, recipe: project.recipe, maxLongSide: 640, draft: true,
-                              colorSpace: CGColorSpace(name: CGColorSpace.sRGB), store: store) else { return }
+                              colorSpace: CGColorSpace(name: CGColorSpace.sRGB), store: store) else { return false }
+        guard !AppActivity.isInBackground else { return false }
         let url = store.thumbnailURL(project.id)
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return }
+        let tmp = url.deletingLastPathComponent().appendingPathComponent("thumb-\(UUID().uuidString).tmp")
+        guard let dest = CGImageDestinationCreateWithURL(tmp as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return false }
         CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
-        CGImageDestinationFinalize(dest)
+        guard CGImageDestinationFinalize(dest) else {
+            try? FileManager.default.removeItem(at: tmp)
+            return false
+        }
+        do {
+            if FileManager.default.fileExists(atPath: url.path) {
+                _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp)
+            } else {
+                try FileManager.default.moveItem(at: tmp, to: url)
+            }
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: tmp)
+            return false
+        }
     }
 }

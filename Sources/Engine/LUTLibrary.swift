@@ -49,11 +49,20 @@ final class LUTLibrary: ObservableObject {
         return entry
     }
 
+    /// True when a photo's edits, history or versions, or a saved preset, still use a LUT.
+    var isReferenced: (String) -> Bool = { id in
+        ProjectStore.shared.anyProjectMentions(id) || UserPresets.shared.presets.contains { $0.recipe.look.lutID == id }
+    }
+
+    /// Removes a LUT from the list. Its file is kept while any photo or preset still uses it, so deleting a LUT never
+    /// silently changes another photo (or that photo's history and export).
     func remove(_ id: String) {
-        try? FileManager.default.removeItem(at: fileURL(id))
-        lock.lock()
-        cache[id] = nil
-        lock.unlock()
+        if !isReferenced(id) {
+            try? FileManager.default.removeItem(at: fileURL(id))
+            lock.lock()
+            cache[id] = nil
+            lock.unlock()
+        }
         let list = entries.filter { $0.id != id }
         try? persist(list)
         publish(list)

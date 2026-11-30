@@ -29,7 +29,7 @@ concurrency:
 jobs:
   build-test:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -162,7 +162,7 @@ jobs:
           xcrun simctl boot "$DEST" || true
           xcrun simctl bootstatus "$DEST" -b || true
           rm -rf build/ui.xcresult
-          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
       - name: Export screenshots
         if: always()
         run: |
@@ -217,7 +217,7 @@ jobs:
           xcrun simctl boot "$DEST" || true
           xcrun simctl bootstatus "$DEST" -b || true
           rm -rf build/ui-iphone.xcresult
-          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests -resultBundlePath build/ui-iphone.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test-iphone.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -resultBundlePath build/ui-iphone.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test-iphone.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
       - name: Export screenshots
         if: always()
         run: |

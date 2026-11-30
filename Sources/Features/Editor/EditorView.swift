@@ -48,7 +48,7 @@ struct EditorView: View {
         .onChange(of: model.showClipping) { _, _ in model.render(interactive: false) }
         // Leaving the app writes the edits at once, so nothing is lost if iOS closes it in the background.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { model.flush() }
+            if phase == .active { model.becameActive() } else { model.flush() }
         }
         .sheet(isPresented: $showHistory) { HistorySheet(model: model) }
         .sheet(isPresented: $showCopy) { CopyEditsSheet(model: model) }
@@ -208,6 +208,7 @@ struct EditorView: View {
             }
             .onChange(of: model.tool) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
             .onAppear { proxy.scrollTo(model.tool, anchor: .center) }
+            .accessibilityIdentifier("editor.tools")
         }
         .padding(.vertical, 4)
     }
@@ -256,6 +257,7 @@ struct EditorView: View {
                 .padding(.bottom, KV.Space.xl)
         }
         .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("editor.panel")
     }
 
     @ViewBuilder

@@ -1,6 +1,7 @@
 #if DEBUG
 import SwiftUI
 import UIKit
+import ImageIO
 
 /// Debug builds can open a screen directly so CI can capture every screen without tapping through:
 /// `xcrun simctl launch <device> com.ecomswift.kelvara -kvNoAds YES -kvScreen shot-editor-curves`.
@@ -11,12 +12,24 @@ enum DebugScreens {
         return value
     }
 
-    /// `-kvResetData YES`: start from an empty library and the welcome screen (UI tests).
+    /// `-kvResetData YES`: start from an empty library, no presets or LUTs, default export settings and the welcome
+    /// screen (UI tests). `-kvSeedSamples YES` then skips the welcome screen and imports every sample photo unedited.
     static func resetIfRequested() {
         guard UserDefaults.standard.bool(forKey: "kvResetData") else { return }
-        try? FileManager.default.removeItem(at: ProjectStore.shared.root)
-        try? FileManager.default.createDirectory(at: ProjectStore.shared.root, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        let kelvara = ProjectStore.shared.root.deletingLastPathComponent()
+        try? fm.removeItem(at: ProjectStore.shared.root)
+        try? fm.removeItem(at: kelvara.appendingPathComponent("presets.json"))
+        try? fm.removeItem(at: kelvara.appendingPathComponent("LUTs", isDirectory: true))
+        try? fm.createDirectory(at: ProjectStore.shared.root, withIntermediateDirectories: true)
+        UserDefaults.standard.removeObject(forKey: "kv.exportSettings")
         UserDefaults.standard.set(false, forKey: "kv.hasOnboarded")
+        guard UserDefaults.standard.bool(forKey: "kvSeedSamples") else { return }
+        UserDefaults.standard.set(true, forKey: "kv.hasOnboarded")
+        for sample in SamplePhotos.all.reversed() {
+            guard let url = SamplePhotos.url(sample) else { continue }
+            _ = try? ProjectStore.shared.importFile(at: url, displayName: sample.title)
+        }
     }
 
     @MainActor @ViewBuilder
@@ -170,6 +183,29 @@ struct DemoScreen: View {
             model.apply("Aspect") { $0.geometry.aspect = .fourFive; $0.geometry.crop = crop }
         }
         return model
+    }
+}
+/// Describes exported files for UI tests: extension, type, pixel size, bit depth, whether the file decodes, and bytes.
+enum ExportProbe {
+    static func describe(_ urls: [URL], failure: String?) -> String {
+        var parts = urls.map { url -> String in
+            guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let type = CGImageSourceGetType(src) as String?,
+                  let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [String: Any] else {
+                return "\(url.pathExtension) unreadable"
+            }
+            let w = props[kCGImagePropertyPixelWidth as String] as? Int ?? 0
+            let h = props[kCGImagePropertyPixelHeight as String] as? Int ?? 0
+            let depth = props[kCGImagePropertyDepth as String] as? Int ?? 0
+            let decodes = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: 96,
+            ] as CFDictionary) != nil
+            let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            return "\(url.pathExtension) \(type) \(w)x\(h) d\(depth) \(decodes ? "decodes" : "nodecode") \(bytes)b"
+        }
+        if let failure { parts.append("fail \(failure)") }
+        return "n=\(urls.count) " + parts.joined(separator: " | ")
     }
 }
 #endif

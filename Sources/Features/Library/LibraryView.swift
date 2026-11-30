@@ -5,9 +5,11 @@ import UniformTypeIdentifiers
 /// Home: the library of photos being developed. iPad and wide windows get a sidebar; iPhone a single column.
 struct LibraryView: View {
     @StateObject private var library = LibraryModel()
+    /// Owned here so the banner survives a layout swap (rotation, iPad window resize) without a new ad request.
+    @StateObject private var bannerSlot = BannerAdSlot()
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var sidebarPage: SidebarPage? = .photos(.all)
-    @State private var showSettings = false
+    @State private var pickerItems: [PhotosPickerItem] = []
 
     enum SidebarPage: Hashable {
         case photos(LibraryFilter)
@@ -39,7 +41,7 @@ struct LibraryView: View {
                     NavigationStack {
                         switch sidebarPage ?? .photos(.all) {
                         case .photos(let f):
-                            LibraryGrid(library: library, wideLayout: true)
+                            LibraryGrid(library: library, bannerSlot: bannerSlot, wideLayout: true)
                                 .onAppear { library.filter = f }
                                 .onChange(of: sidebarPage) { _, page in
                                     if case .photos(let nf) = page { library.filter = nf }
@@ -54,10 +56,10 @@ struct LibraryView: View {
                 .navigationSplitViewStyle(.balanced)
             } else {
                 NavigationStack {
-                    LibraryGrid(library: library, wideLayout: false)
+                    LibraryGrid(library: library, bannerSlot: bannerSlot, wideLayout: false)
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
-                                Button { showSettings = true } label: {
+                                Button { library.showSettings = true } label: {
                                     Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44)
                                 }
                                 .accessibilityLabel(Text("Settings"))
@@ -65,20 +67,46 @@ struct LibraryView: View {
                             }
                         }
                 }
-                .sheet(isPresented: $showSettings) {
-                    NavigationStack {
-                        SettingsView()
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Done") { showSettings = false }
-                                }
-                            }
-                    }
-                    .preferredColorScheme(.dark)
-                }
             }
         }
         .tint(KV.Palette.tungsten)
+        // Everything below is attached above both layouts, so rotating or resizing the window never closes it.
+        .sheet(isPresented: $library.showSettings) {
+            NavigationStack {
+                SettingsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { library.showSettings = false }
+                        }
+                    }
+            }
+            .preferredColorScheme(.dark)
+        }
+        .photosPicker(isPresented: $library.showPicker, selection: $pickerItems, maxSelectionCount: 50, matching: .images,
+                      preferredItemEncoding: .current)
+        .onChange(of: pickerItems) { _, items in
+            guard !items.isEmpty else { return }
+            library.importPicked(items)
+            pickerItems = []
+        }
+        .fileImporter(isPresented: $library.showFiles, allowedContentTypes: [.image, .rawImage], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { library.importFiles(urls) }
+        }
+        .alert((library.confirmDelete?.count ?? 0) == 1 ? "Delete this photo?" : "Delete \((library.confirmDelete?.count ?? 0)) photos?",
+               isPresented: Binding(get: { library.confirmDelete != nil }, set: { if !$0 { library.confirmDelete = nil } })) {
+            Button("Cancel", role: .cancel) {}
+            Button((library.confirmDelete?.count ?? 0) == 1 ? "Delete photo" : "Delete photos", role: .destructive) {
+                if let ids = library.confirmDelete { library.delete(ids) }
+                library.selecting = false
+            }
+        } message: {
+            let n = library.confirmDelete?.count ?? 0
+            Text(n == 1 ? "This removes the photo and its edits from Kelvara. Photos in your library are not affected."
+                 : "This removes \(n) photos and their edits from Kelvara. Photos in your library are not affected.")
+        }
+        .alert("Import problem", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(library.errorMessage ?? "") }
         // Presented here, above both layouts, so rotating or resizing the window never closes the editor or an export.
         .fullScreenCover(item: $library.editor) { model in
             EditorView(model: model) { library.editor = nil }
@@ -92,13 +120,8 @@ struct LibraryView: View {
 
 struct LibraryGrid: View {
     @ObservedObject var library: LibraryModel
+    @ObservedObject var bannerSlot: BannerAdSlot
     let wideLayout: Bool
-
-    @State private var pickerItems: [PhotosPickerItem] = []
-    @State private var showPicker = false
-    @State private var showFiles = false
-    @State private var confirmDelete: Set<UUID>?
-    @StateObject private var bannerSlot = BannerAdSlot()
 
     var body: some View {
         ScrollView {
@@ -124,29 +147,6 @@ struct LibraryGrid: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .safeAreaInset(edge: .bottom) { if library.selecting { selectionBar } }
-        .photosPicker(isPresented: $showPicker, selection: $pickerItems, maxSelectionCount: 50, matching: .images,
-                      preferredItemEncoding: .current)
-        .onChange(of: pickerItems) { _, items in
-            library.importPicked(items)
-            pickerItems = []
-        }
-        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.image, .rawImage], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { library.importFiles(urls) }
-        }
-        .alert((confirmDelete?.count ?? 0) == 1 ? "Delete this photo?" : "Delete \((confirmDelete?.count ?? 0)) photos?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
-            Button("Cancel", role: .cancel) {}
-            Button((confirmDelete?.count ?? 0) == 1 ? "Delete photo" : "Delete photos", role: .destructive) {
-                if let ids = confirmDelete { library.delete(ids) }
-                library.selecting = false
-            }
-        } message: {
-            let n = confirmDelete?.count ?? 0
-            Text(n == 1 ? "This removes the photo and its edits from Kelvara. Photos in your library are not affected."
-                 : "This removes \(n) photos and their edits from Kelvara. Photos in your library are not affected.")
-        }
-        .alert("Import problem", isPresented: Binding(get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(library.errorMessage ?? "") }
         .overlay(alignment: .top) {
             if let notice = library.noticeMessage {
                 Text(notice).font(KV.Font.label).foregroundStyle(KV.Palette.onTungsten)
@@ -193,10 +193,10 @@ struct LibraryGrid: View {
                 feature("clock.arrow.circlepath", "Non-destructive", "Your original is never changed. Undo anything, save versions.")
             }
             VStack(spacing: KV.Space.s) {
-                Button { showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
+                Button { library.showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
                     .buttonStyle(.kvPrimaryWide)
                     .accessibilityIdentifier("library.choose")
-                Button { showFiles = true } label: { Label("Import from Files", systemImage: "folder") }
+                Button { library.showFiles = true } label: { Label("Import from Files", systemImage: "folder") }
                     .buttonStyle(.kvSecondaryWide)
                 Button { library.addSamples() } label: { Text("Try with sample photos") }
                     .buttonStyle(.kvQuiet)
@@ -288,7 +288,7 @@ struct LibraryGrid: View {
                 .disabled(EditClipboard.shared.recipe == nil)
             Button { library.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
             Divider()
-            Button(role: .destructive) { confirmDelete = [project.id] } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { library.confirmDelete = [project.id] } label: { Label("Delete", systemImage: "trash") }
         }
     }
 
@@ -310,6 +310,7 @@ struct LibraryGrid: View {
         do {
             let model = try EditorModel(project: project)
             model.onChange = { [weak library] p in library?.updated(p) }
+            model.onThumbnail = { [weak library] in library?.thumbnailsChanged() }
             library.editor = model
         } catch {
             library.errorMessage = "This photo can't be opened. Its original file may be damaged."
@@ -327,8 +328,8 @@ struct LibraryGrid: View {
                 .accessibilityIdentifier("library.select")
             }
             Menu {
-                Button { showPicker = true } label: { Label("From Photos", systemImage: "photo.on.rectangle") }
-                Button { showFiles = true } label: { Label("From Files", systemImage: "folder") }
+                Button { library.showPicker = true } label: { Label("From Photos", systemImage: "photo.on.rectangle") }
+                Button { library.showFiles = true } label: { Label("From Files", systemImage: "folder") }
                 Button { library.addSamples() } label: { Label("Sample photos", systemImage: "sparkles.rectangle.stack") }
             } label: {
                 Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
@@ -349,7 +350,7 @@ struct LibraryGrid: View {
             } label: { Label("Export", systemImage: "square.and.arrow.up") }
                 .buttonStyle(.kvPrimary)
                 .disabled(ids.isEmpty)
-            Button(role: .destructive) { confirmDelete = ids } label: { Image(systemName: "trash").frame(minWidth: 28) }
+            Button(role: .destructive) { library.confirmDelete = ids } label: { Image(systemName: "trash").frame(minWidth: 28) }
                 .buttonStyle(.kvSecondary)
                 .disabled(ids.isEmpty)
                 .accessibilityLabel(Text("Delete selected"))

@@ -1,0 +1,177 @@
+name: QA matrix
+
+# Full end-to-end QA: engine and editor tests with heavy fixtures (unit job), and every feature driven through the UI in
+# portrait and landscape on a small iPhone, a large iPhone, iPad mini and iPad Pro 13". Screenshots of every step,
+# xcresult bundles, the QA report (timings and memory) and any crash reports are uploaded as artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "Device classes to run (comma separated): small-iphone,large-iphone,ipad-mini,ipad-13"
+        default: "small-iphone,large-iphone,ipad-mini,ipad-13"
+      ui_classes:
+        description: "UI test classes"
+        default: "PortraitFeatureTests LandscapeFeatureTests DeviceStateUITests"
+      unit:
+        description: "Run the unit and integration job"
+        default: "yes"
+
+concurrency:
+  group: qa-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    if: inputs.unit == 'yes'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Unit, integration and heavy-fixture tests
+        run: |
+          set -o pipefail
+          mkdir -p build out
+          DEST=$(bash .github/scripts/pick-sim.sh large-iphone)
+          echo "$DEST" > build/dest.txt
+          xcrun simctl boot "$DEST" || true
+          xcrun simctl bootstatus "$DEST" -b || true
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraTests \
+            -parallel-testing-enabled NO -resultBundlePath build/unit.xcresult CODE_SIGNING_ALLOWED=NO \
+            | tee build/unit.log | grep -E "error:|Test Suite|Test Case.*(passed|failed|skipped)|Executed|QA |XCTAssert|TEST " | tail -n 400
+      - name: QA report (timings and memory)
+        if: always()
+        run: |
+          DEST=$(cat build/dest.txt)
+          find ~/Library/Developer/CoreSimulator/Devices/$DEST/data -name "kelvara-qa-report.txt" -exec cp {} out/ \; 2>/dev/null || true
+          cat out/kelvara-qa-report.txt 2>/dev/null || echo "no report"
+          grep -E "error:" build/unit.log | sort -u | head -80 || true
+      - name: Crash reports
+        if: always()
+        run: |
+          mkdir -p crash
+          cp ~/Library/Logs/DiagnosticReports/Kelvara* crash/ 2>/dev/null || true
+          ls crash
+          if ls crash/Kelvara* >/dev/null 2>&1; then echo "::error::Kelvara crashed during the unit tests"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-unit
+          path: |
+            out
+            crash
+            build/unit.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: qa-unit-xcresult
+          path: build/unit.xcresult
+          if-no-files-found: ignore
+
+  ui:
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        device: [small-iphone, large-iphone, ipad-mini, ipad-13]
+    steps:
+      - name: Skip devices not asked for
+        id: gate
+        run: |
+          if echo ",${{ inputs.devices }}," | grep -q ",${{ matrix.device }},"; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+      - name: Select Xcode
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+      - if: steps.gate.outputs.run == 'yes'
+        run: brew install xcodegen && xcodegen generate
+      - name: Simulator
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p build out
+          DEST=$(bash .github/scripts/pick-sim.sh ${{ matrix.device }})
+          echo "$DEST" > build/dest.txt
+          xcrun simctl list devices | grep "$DEST" | tee out/device.txt
+          xcrun simctl boot "$DEST" || true
+          xcrun simctl bootstatus "$DEST" -b || true
+          xcrun simctl status_bar "$DEST" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+      - name: Build for testing
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          set -o pipefail
+          DEST=$(cat build/dest.txt)
+          xcodebuild build-for-testing -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | tee build/build.log | grep -E "error:|BUILD" | tail -n 60
+      - name: UI tests
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          DEST=$(cat build/dest.txt)
+          FAILED=""
+          for CLASS in ${{ inputs.ui_classes }}; do
+            echo "::group::$CLASS"
+            set -o pipefail
+            xcodebuild test-without-building -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" \
+              -derivedDataPath build/dd -only-testing:KelvaraUITests/$CLASS -parallel-testing-enabled NO \
+              -resultBundlePath build/$CLASS.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee build/$CLASS.log | grep -E "error:|Test Case|Executed|XCTAssert|TEST " | tail -n 150
+            STATUS=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            if [ "$STATUS" != "0" ]; then FAILED="$FAILED $CLASS"; echo "::error::$CLASS failed on ${{ matrix.device }}"; fi
+            xcrun simctl privacy "$DEST" grant photos-add com.ecomswift.kelvara 2>/dev/null || true
+          done
+          echo "$FAILED" > out/failed.txt
+          [ -z "$FAILED" ]
+      - name: Export screenshots and attachments
+        if: always() && steps.gate.outputs.run == 'yes'
+        run: |
+          for R in build/*.xcresult; do
+            N=$(basename "$R" .xcresult)
+            mkdir -p "out/$N"
+            xcrun xcresulttool export attachments --path "$R" --output-path "out/$N" >/dev/null 2>&1 || true
+            # Name files after their attachment names (orientation-NN-step).
+            if [ -f "out/$N/manifest.json" ]; then
+              python3 - "out/$N" <<'PY'
+          import json, os, sys, re
+          d = sys.argv[1]
+          for test in json.load(open(os.path.join(d, "manifest.json"))):
+              for a in test.get("attachments", []):
+                  src = os.path.join(d, a["exportedFileName"])
+                  name = a.get("suggestedHumanReadableName") or a["exportedFileName"]
+                  name = re.sub(r"_\d+_[0-9A-F-]{36}", "", name)
+                  t = test.get("testIdentifier", "").split("/")[-1].replace("()", "")
+                  dst = os.path.join(d, f"{t}--{name}")
+                  if os.path.exists(src) and not os.path.exists(dst):
+                      os.rename(src, dst)
+          PY
+            fi
+            grep -hE "error:|XCTAssert|failed" build/$N.log | sort -u | head -60 > "out/$N/failures.txt" || true
+          done
+          ls -R out | head -400
+      - name: Crash reports
+        if: always() && steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p crash
+          cp ~/Library/Logs/DiagnosticReports/Kelvara* crash/ 2>/dev/null || true
+          ls crash
+          if ls crash/Kelvara* >/dev/null 2>&1; then echo "::error::Kelvara crashed on ${{ matrix.device }}"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.run == 'yes'
+        with:
+          name: qa-${{ matrix.device }}
+          path: |
+            out
+            crash
+            build/*.log
+          if-no-files-found: ignore

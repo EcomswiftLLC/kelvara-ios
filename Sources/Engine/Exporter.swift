@@ -181,11 +181,20 @@ enum Exporter {
             try writeWhole(image, to: url, settings: settings, context: context)
         } catch {
             // Core Image renders the whole picture in one pass and can run out of GPU memory on a large photo with many
-            // edits (seen with a fully edited 48 MP RAW). Rendering in bands of rows keeps the GPU's share small.
+            // edits (seen with a fully edited 48 MP RAW). The fallback renders bands of rows on the CPU: slower, but it
+            // needs no GPU memory at all, so it still works right after the GPU has run out.
             try? FileManager.default.removeItem(at: url)
-            try writeBanded(image, to: url, settings: settings, context: context)
+            try writeBanded(image, to: url, settings: settings, context: cpuContext)
         }
     }
+
+    /// Core Image's CPU renderer with the same working space as the main renderer, for the export fallback.
+    static let cpuContext = CIContext(options: [
+        .workingColorSpace: CGColorSpace(name: CGColorSpace.extendedLinearSRGB) ?? CGColorSpaceCreateDeviceRGB(),
+        .cacheIntermediates: false,
+        .useSoftwareRenderer: true,
+        .name: "Kelvara export fallback",
+    ])
 
     /// Whether 16-bit output applies: offered for PNG and TIFF up to 50 MP (it doubles the memory).
     static func usesSixteenBit(_ settings: ExportSettings, extent: CGRect) -> Bool {

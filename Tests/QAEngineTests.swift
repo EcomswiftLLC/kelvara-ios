@@ -919,6 +919,12 @@ final class QARegressionTests: QABase {
         var r = EditRecipe()
         r.light.contrast = 25; r.color.vibrance = 30; r.effects.vignetteAmount = -20
         r.overlay.texture = .warmLeak
+        // The custom kernels too (lens warp, channel merge, heal, masks), since the fallback runs them on the CPU.
+        r.lens.distortion = 30; r.lens.chromaticAberration = 40
+        r.retouch.spots = [RetouchSpot(mode: .heal, center: NormPoint(0.4, 0.6), source: NormPoint(0.45, 0.6), radius: 0.03)]
+        var radial = MaskLayer(name: "Centre", kind: .radial)
+        radial.adjust.exposure = 0.5
+        r.masks = [radial]
         let source = try PhotoSource(url: store.originalURL(p))
         let input = try XCTUnwrap(source.image(maxLongSide: nil, recipe: r, cache: false))
         var image = RenderPipeline.shared.render(source: input, recipe: r, isRAW: false, resources: renderer.resources(for: p, store: store))
@@ -939,7 +945,8 @@ final class QARegressionTests: QABase {
                     if format == .heic { continue } // a simulator without a HEIC encoder
                     throw error
                 }
-                try Exporter.writeBanded(image, to: banded, settings: s, context: renderer.context)
+                // The app's fallback renders the bands on the CPU.
+                try Exporter.writeBanded(image, to: banded, settings: s, context: Exporter.cpuContext)
                 let label = "\(format) \(deep ? 16 : 8)-bit"
                 XCTAssertEqual(QAFixtures.typeIdentifier(of: banded), QAFixtures.typeIdentifier(of: whole), label)
                 XCTAssertEqual(QAFixtures.pixelSize(of: banded), CGSize(width: 3000, height: 2000), label)

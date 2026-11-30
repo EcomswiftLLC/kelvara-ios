@@ -519,7 +519,8 @@ final class QAMaskTests: QABase {
             mask = try QAReport.time("Vision subject mask") { try AutoMasks.subjectMask(for: image) }
         } catch {
             QAReport.add("VISION subject mask failed on this simulator: \(error.localizedDescription)")
-            throw error
+            guard !QAEnvironment.visionSegmentationWorks else { throw error }
+            mask = try XCTUnwrap(QAEnvironment.centreMask(like: image))
         }
         let coverage = AutoMasks.coverage(mask)
         QAReport.add(String(format: "VISION subject coverage on portrait-man: %.3f", coverage))
@@ -1087,6 +1088,39 @@ final class QARegressionTests: QABase {
         let m = try XCTUnwrap(QAFixtures.decodedMean(of: url))
         XCTAssertGreaterThan(m, 0.2, "blank export")
         XCTAssertLessThan(m, 0.8, "blank export")
+    }
+
+    /// Chromatic aberration correction added red-only and blue-only layers with zero alpha: Core Image dropped them
+    /// and the whole picture turned green. Any amount must keep the picture's colours.
+    func testRegressionChromaticAberrationKeepsTheColours() throws {
+        let p = try importSample("lake-autumn")
+        let base = try pixels(p, EditRecipe(), long: 600)
+        func channelMeans(_ px: RGBAPixels) -> (Double, Double, Double) {
+            var s = (0.0, 0.0, 0.0)
+            for y in 0..<px.height { for x in 0..<px.width { let c = px.rgb(x, y); s.0 += c.0; s.1 += c.1; s.2 += c.2 } }
+            let n = Double(px.width * px.height)
+            return (s.0 / n, s.1 / n, s.2 / n)
+        }
+        let b = channelMeans(base)
+        for amount in [-100.0, -44, 10, 44, 100] {
+            var r = EditRecipe()
+            r.lens.chromaticAberration = amount
+            let out = try pixels(p, r, long: 600)
+            let c = channelMeans(out)
+            XCTAssertEqual(c.0, b.0, accuracy: 0.02, "CA \(amount): red \(c.0) vs \(b.0)")
+            XCTAssertEqual(c.1, b.1, accuracy: 0.02, "CA \(amount): green \(c.1) vs \(b.1)")
+            XCTAssertEqual(c.2, b.2, accuracy: 0.02, "CA \(amount): blue \(c.2) vs \(b.2)")
+            XCTAssertGreaterThan(diff(out, base), 0.0001, "CA \(amount) changes nothing")
+        }
+        // The same together with every other lens control and heavy edits (the case that showed up green on iPad).
+        var heavy = EditRecipe()
+        heavy.light.exposure = 1.2; heavy.color.saturation = 44
+        heavy.lens.distortion = 44; heavy.lens.vignetteCorrection = 33
+        var withCA = heavy
+        withCA.lens.chromaticAberration = 44
+        let h = channelMeans(try pixels(p, heavy, long: 600)), w = channelMeans(try pixels(p, withCA, long: 600))
+        XCTAssertEqual(w.0, h.0, accuracy: 0.02, "heavy + CA red")
+        XCTAssertEqual(w.2, h.2, accuracy: 0.02, "heavy + CA blue")
     }
 
     func testRegressionAFakeRAWFileIsRefused() throws {

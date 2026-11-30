@@ -50,4 +50,11 @@ enum Kernels {
         return vec4(v, v, v, 1.0);
     }
     """)
+
+    /// Chromatic aberration fix: red from one copy, green and alpha from the original, blue from another copy.
+    static let channelMerge: CIColorKernel? = CIColorKernel(source: """
+    kernel vec4 kvChannelMerge(__sample r, __sample g, __sample b) {
+        return vec4(r.r, g.g, b.b, g.a);
+    }
+    """)
 }

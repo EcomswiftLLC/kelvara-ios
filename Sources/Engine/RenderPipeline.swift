@@ -547,26 +547,20 @@ final class RenderPipeline {
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -pad, dy: -pad).integral
     }
 
+    /// Lines up colour fringes by scaling the red and blue channels against green around the centre.
+    /// Each scaled copy stays opaque and a colour kernel takes one channel from each. (Adding channel-only layers
+    /// with zero alpha, as before, is not valid premultiplied colour: Core Image dropped red and blue and the whole
+    /// picture turned green.)
     func alignChannels(_ img: CIImage, amount: Double, ext: CGRect) -> CIImage {
+        guard let kernel = Kernels.channelMerge else { return img }
         let k = CGFloat(amount / 100 * 0.004)
-        func channel(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, alpha: CGFloat, scale: CGFloat) -> CIImage {
-            let only = img.applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": CIVector(x: r, y: 0, z: 0, w: 0),
-                "inputGVector": CIVector(x: 0, y: g, z: 0, w: 0),
-                "inputBVector": CIVector(x: 0, y: 0, z: b, w: 0),
-                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: alpha),
-            ])
+        func scaled(_ scale: CGFloat) -> CIImage {
             let t = CGAffineTransform(translationX: -ext.midX, y: -ext.midY)
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: ext.midX, y: ext.midY))
-            return only.clampedToExtent().transformed(by: t).cropped(to: ext)
+            return img.clampedToExtent().transformed(by: t).cropped(to: ext)
         }
-        let red = channel(1, 0, 0, alpha: 0, scale: 1 + k)
-        let green = channel(0, 1, 0, alpha: 1, scale: 1)
-        let blue = channel(0, 0, 1, alpha: 0, scale: 1 - k)
-        return red.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: green])
-            .applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: blue])
-            .cropped(to: ext)
+        return kernel.apply(extent: ext, arguments: [scaled(1 + k), img, scaled(1 - k)])?.cropped(to: ext) ?? img
     }
 
     // MARK: Effects

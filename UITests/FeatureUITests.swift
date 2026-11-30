@@ -126,6 +126,26 @@ class KVUITestCase: XCTestCase {
         app.buttons.matching(identifier: "library.cell").matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
+    /// Scrolls the library slowly (no fling) until the whole cell sits between the top bar and the selection bar, so
+    /// a tap cannot land on the bar or on a neighbour that is still moving.
+    func revealLibraryCell(_ c: XCUIElement) {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<10 {
+            if !c.exists { app.swipeUp(velocity: .slow); pause(0.8); continue }
+            let select = app.buttons["library.select"]
+            let top = select.exists ? select.frame.maxY + 8 : window.minY + 100
+            let barItem = visible(app.buttons, "Paste edits")
+            let bottom = barItem.exists && !barItem.frame.isEmpty ? barItem.frame.minY - 16 : window.maxY - 110
+            let f = c.frame
+            if f.minY >= top && f.maxY <= bottom { return }
+            let room = max(80, bottom - top)
+            let shift = max(-room * 0.4, min(room * 0.4, f.midY - (top + bottom) / 2))
+            let x = window.midX
+            dragScreen(from: CGPoint(x: x, y: (top + bottom) / 2 + shift / 2), to: CGPoint(x: x, y: (top + bottom) / 2 - shift / 2))
+            pause(0.4)
+        }
+    }
+
     func openPhoto(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let c = cell(name)
         guard wait(c, 30) else {
@@ -383,9 +403,15 @@ class KVUITestCase: XCTestCase {
             let toggle = app.switches["16 bits per channel"]
             if wait(toggle, 5) {
                 show(toggle)
-                if (toggle.value as? String == "1") != sixteenBit {
-                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-                    pause(0.4)
+                // Tap the switch itself (its inner control when exposed), and check again after the animation.
+                for _ in 0..<3 where (toggle.value as? String == "1") != sixteenBit {
+                    let inner = toggle.switches.firstMatch
+                    if inner.exists && !inner.frame.isEmpty {
+                        inner.tap()
+                    } else {
+                        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                    }
+                    pause(0.9)
                 }
             }
             XCTAssertEqual(toggle.value as? String, sixteenBit ? "1" : "0", "16-bit switch", file: file, line: line)
@@ -740,8 +766,12 @@ class FeatureFlows: KVUITestCase {
         pause(0.5)
         for name in ["Kingfisher", "Street corner", "Autumn lake"] {
             let c = cell(name)
-            for _ in 0..<4 where !c.isHittable { app.swipeUp(velocity: .slow); pause(0.5) }
-            for _ in 0..<3 where !c.isSelected { c.tap(); pause(0.6) }
+            revealLibraryCell(c)
+            // One tap, then give the selection time to show before deciding whether the tap was missed.
+            for _ in 0..<2 where !c.isSelected {
+                c.tap()
+                _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: c)], timeout: 2)
+            }
             XCTAssertTrue(c.isSelected, "\(name) is not selected")
         }
         shot("batch-selected")
@@ -995,7 +1025,8 @@ final class DeviceStateUITests: KVUITestCase {
             while Date() < adDeadline && !probe.exists {
                 handleSystemAlerts()
                 let closers = app.buttons.matching(NSPredicate(format: "label IN %@",
-                    ["Close Advertisement", "Close", "Skip Video", "Close ad"])).allElementsBoundByIndex
+                    // Not plain "Close": that is the export sheet's own button once the ad has gone.
+                    ["Close Advertisement", "Skip Video", "Close ad"])).allElementsBoundByIndex
                 for b in closers.reversed() where b.exists && !b.frame.isEmpty && b.isHittable {
                     b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                     attempts += 1
@@ -1004,16 +1035,16 @@ final class DeviceStateUITests: KVUITestCase {
                 }
                 let granted = app.staticTexts["Reward granted"].firstMatch
                 if !probe.exists && granted.exists && attempts >= 2 {
+                    // Read everything before tapping: the ad and its elements are gone once the X works.
                     let g = granted.frame
-                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: g.maxX + 18, dy: g.midY)).tap()
                     if !described {
                         described = true
-                        let note = XCTAttachment(string: closers.map { "\($0.label) \($0.frame)" }
-                            .joined(separator: "\n") + "\nReward granted at \(g)")
-                        note.name = "ad-close-buttons"
+                        let note = XCTAttachment(string: "close taps by frame: \(attempts); Reward granted at \(g)")
+                        note.name = "ad-close"
                         note.lifetime = .keepAlways
                         add(note)
                     }
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: g.maxX + 18, dy: g.midY)).tap()
                 }
                 pause(1.5)
             }

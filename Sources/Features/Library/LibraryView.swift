@@ -17,9 +17,13 @@ struct LibraryView: View {
         case settings
     }
 
+    /// The sidebar layout is for iPad. An iPhone Plus or Pro Max reports a regular width in landscape, and swapping the
+    /// whole layout as it rotates closed any open dialog (the delete confirmation) and moved every control.
+    private var useSidebar: Bool { hSize == .regular && UIDevice.current.userInterfaceIdiom == .pad }
+
     var body: some View {
         Group {
-            if hSize == .regular {
+            if useSidebar {
                 NavigationSplitView {
                     List(selection: $sidebarPage) {
                         Section("Library") {

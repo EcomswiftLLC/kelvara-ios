@@ -956,7 +956,7 @@ final class ScrollDiagnosticsUITests: KVUITestCase {
         step("swipeUp on panel") { panel.swipeUp() }
         step("drag on title text") {
             let t = app.staticTexts["Light"].firstMatch
-            if t.exists { t.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0) }
+            if t.exists { t.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0) }
         }
         step("drag on slider track") {
             let s = slider("Exposure")

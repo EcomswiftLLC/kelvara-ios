@@ -595,7 +595,7 @@ class FeatureFlows: KVUITestCase {
         for (i, mode) in ["Heal", "Clone", "Remove"].enumerated() {
             let chip = panel.buttons[mode]
             if chip.exists { chip.tap(); pause(0.5) }
-            tapPhoto(0.2 + CGFloat(i) * 0.12, 0.85)
+            tapPhoto(0.42 + CGFloat(i) * 0.08, i == 1 ? 0.56 : 0.48) // near the centre: on the photo whatever its shape
         }
         XCTAssertTrue(app.staticTexts["3 spots"].exists, "three spots were not added")
         shot("retouch-spots")
@@ -887,20 +887,30 @@ final class DeviceStateUITests: KVUITestCase {
         XCTAssertTrue(wait(start, 30))
         start.tap()
         // Consent form (only shown in regions that need it) and the tracking prompt.
-        let deadline = Date().addingTimeInterval(25)
-        var sawConsent = false
+        // Google's messages can come after the library is already showing: the GDPR form where it applies, or the
+        // explainer before Apple's tracking prompt ("Our app wants to stay free for you" ... Continue).
+        let deadline = Date().addingTimeInterval(45)
+        var seen: [String] = []
+        var quiet = 0
         while Date() < deadline {
             handleSystemAlerts()
-            for label in ["Do not consent", "Manage options", "Consent"] where app.buttons[label].exists {
-                sawConsent = true
-                shot("consent-form")
-                app.buttons[label == "Consent" ? "Consent" : "Do not consent"].firstMatch.tap()
+            var acted = false
+            for label in ["Do not consent", "Manage options", "Consent", "Continue"] where app.buttons[label].firstMatch.exists {
+                seen.append(label)
+                shot("consent-\(label.replacingOccurrences(of: " ", with: "-"))")
+                app.buttons[label == "Manage options" ? "Do not consent" : label].firstMatch.tap()
+                acted = true
+                pause(1.5)
                 break
             }
-            if app.buttons["library.samples"].exists && !springboard.alerts.firstMatch.exists { break }
+            let ready = app.buttons["library.samples"].exists && app.buttons["library.samples"].isHittable
+                && !springboard.alerts.firstMatch.exists && app.webViews.count == 0
+            quiet = (ready && !acted) ? quiet + 1 : 0
+            if quiet >= 6 { break } // three quiet seconds: nothing more is coming
             pause(0.5)
         }
-        add(XCTAttachment(string: "consent form shown: \(sawConsent)"))
+        add(XCTAttachment(string: "consent and tracking messages: \(seen)"))
+        shot("library-after-consent")
         XCTAssertTrue(wait(app.buttons["library.samples"], 20))
         app.buttons["library.samples"].tap()
         guard openPhoto("Autumn lake") else { return }

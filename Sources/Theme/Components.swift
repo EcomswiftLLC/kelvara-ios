@@ -8,6 +8,8 @@ enum KVButtonKind { case primary, secondary, quiet }
 struct KVButtonStyle: ButtonStyle {
     var kind: KVButtonKind = .primary
     var fullWidth: Bool = false
+    var horizontalPadding: CGFloat = KV.Space.l
+    var minHeight: CGFloat = 50
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -15,9 +17,9 @@ struct KVButtonStyle: ButtonStyle {
             .font(KV.Font.headline)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
-            .padding(.horizontal, KV.Space.l)
-            .padding(.vertical, 12)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 50)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, minHeight < 50 ? 8 : 12)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight)
             .background(background(pressed: configuration.isPressed))
             .overlay(
                 RoundedRectangle(cornerRadius: KV.Radius.control, style: .continuous)
@@ -245,9 +247,20 @@ private struct KVSliderScrollHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollDisabled(locked)
-            .environment(\.kvScrollLock, $locked)
+            .scrollDisabled(locked && !KVDebugSwitches.noScrollHost)
+            .environment(\.kvScrollLock, KVDebugSwitches.noScrollHost ? nil : $locked)
     }
+}
+
+/// Debug-build switches for CI diagnostics (always off in Release builds).
+enum KVDebugSwitches {
+    #if DEBUG
+    static let plainSliders = UserDefaults.standard.bool(forKey: "kvPlainSliders")
+    static let noScrollHost = UserDefaults.standard.bool(forKey: "kvNoScrollHost")
+    #else
+    static let plainSliders = false
+    static let noScrollHost = false
+    #endif
 }
 
 extension View {
@@ -328,7 +341,8 @@ struct KVSlider: View {
                             let delta = Double(g.translation.width / width) * span
                             value = snap(startValue + delta)
                         }
-                        .onEnded { _ in endDrag() }
+                        .onEnded { _ in endDrag() },
+                    including: KVDebugSwitches.plainSliders ? .none : .all
                 )
                 .simultaneousGesture(TapGesture(count: 2).onEnded {
                     onEditingChanged(true)

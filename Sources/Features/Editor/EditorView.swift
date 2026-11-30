@@ -31,7 +31,7 @@ struct EditorView: View {
                     }
                 } else {
                     VStack(spacing: 0) {
-                        topBar(compact: true)
+                        topBar(compact: true, tight: geo.size.width < 400)
                         canvasArea
                             .frame(height: geo.size.height * 0.5)
                         toolStrip
@@ -100,7 +100,8 @@ struct EditorView: View {
 
     // MARK: Bars
 
-    private func topBar(compact: Bool) -> some View {
+    /// `tight`: the narrowest phones (iPhone SE, mini), where the full-size Export button would push the bar off screen.
+    private func topBar(compact: Bool, tight: Bool = false) -> some View {
         HStack(spacing: compact ? 6 : KV.Space.s) {
             KVIconButton(symbol: "chevron.left", label: "Back to library") {
                 model.flush()
@@ -131,9 +132,12 @@ struct EditorView: View {
             Button {
                 showExport = true
             } label: {
-                Text("Export").font(KV.Font.headline).lineLimit(1).fixedSize().padding(.horizontal, compact ? 14 : 20)
+                // One line always: given room first (layout priority), and shrunk rather than wrapped when there is none.
+                Text("Export").font(KV.Font.headline).lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, tight ? 0 : (compact ? 14 : 20))
             }
-            .buttonStyle(KVButtonStyle(kind: .primary))
+            .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: tight ? 14 : KV.Space.l, minHeight: tight ? 44 : 50))
+            .layoutPriority(1)
             .accessibilityIdentifier("editor.export")
         }
         .padding(.horizontal, KV.Space.s)

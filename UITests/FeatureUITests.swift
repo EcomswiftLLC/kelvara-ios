@@ -709,8 +709,13 @@ class FeatureFlows: KVUITestCase {
         let values = ["Exposure", "Contrast", "Highlights", "Shadows", "Whites"].map { slider($0).value as? String }
         let dehaze = slider("Dehaze")
         let dehazeY = dehaze.frame.minY
-        let start = contrast.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let end = start.withOffset(CGVector(dx: 0, dy: -min(260, panel.frame.height * 0.6)))
+        // Start on a slider track that is fully on screen (on a small phone Contrast can sit below the edge, and a swipe
+        // from there is the system's gesture, not the app's).
+        let p = panel.frame
+        let visible = ["Exposure", "Contrast", "Highlights"].map { slider($0) }
+            .first { $0.frame.minY >= p.minY && $0.frame.maxY <= p.maxY } ?? contrast
+        let start = visible.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let end = start.withOffset(CGVector(dx: 0, dy: -min(260, max(60, visible.frame.midY - p.minY - 10))))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         pause(1.5)
         let after = ["Exposure", "Contrast", "Highlights", "Shadows", "Whites"].map { slider($0).value as? String }
@@ -928,4 +933,49 @@ final class DeviceStateUITests: KVUITestCase {
         handleSystemAlerts()
         shot("ad-gate-export-done")
     }
+}
+
+/// Diagnostics for the editor panel's scrolling: the same gestures with the slider drag on or off and the scroll
+/// lock on or off, reporting how far the content moved. Only run on demand from the QA matrix.
+final class ScrollDiagnosticsUITests: KVUITestCase {
+    private func measure(_ name: String, extra: [String]) {
+        launch(extra: extra)
+        guard openPhoto("Street corner") else { return }
+        tool("light")
+        let dehaze = slider("Dehaze")
+        guard wait(dehaze, 5) else { return XCTFail("no Dehaze") }
+        var report: [String] = ["\(name) panel \(panel.frame)"]
+        func step(_ label: String, _ action: () -> Void) {
+            let before = dehaze.frame.minY
+            action()
+            pause(1)
+            report.append(String(format: "%@: moved %.1f", label, before - dehaze.frame.minY))
+        }
+        let p = panel.frame
+        step("margin drag") { dragScreen(from: CGPoint(x: p.minX + 8, y: p.maxY - 30), to: CGPoint(x: p.minX + 8, y: p.minY + 30)) }
+        step("swipeUp on panel") { panel.swipeUp() }
+        step("drag on title text") {
+            let t = app.staticTexts["Light"].firstMatch
+            if t.exists { t.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0) }
+        }
+        step("drag on slider track") {
+            let s = slider("Exposure")
+            if s.exists && s.isHittable {
+                s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)), withVelocity: .fast, thenHoldForDuration: 0)
+            }
+        }
+        step("swipeDown on panel") { panel.swipeDown() }
+        let text = report.joined(separator: "\n")
+        let a = XCTAttachment(string: text)
+        a.name = "scroll-\(name)"
+        a.lifetime = .keepAlways
+        add(a)
+        print("SCROLLDIAG " + report.joined(separator: " | "))
+        shot("scroll-\(name)")
+    }
+
+    func testDefault() { measure("default", extra: []) }
+    func testPlainSliders() { measure("plain-sliders", extra: ["-kvPlainSliders", "YES"]) }
+    func testNoScrollHost() { measure("no-scroll-host", extra: ["-kvNoScrollHost", "YES"]) }
+    func testBoth() { measure("plain-and-no-host", extra: ["-kvPlainSliders", "YES", "-kvNoScrollHost", "YES"]) }
 }

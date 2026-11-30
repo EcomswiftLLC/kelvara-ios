@@ -971,6 +971,20 @@ final class ScrollDiagnosticsUITests: KVUITestCase {
             }
         }
         step("swipeDown on panel") { panel.swipeDown() }
+        // A sideways slider drag must move the value, and the panel must still scroll right after it.
+        let exposure = slider("Exposure")
+        let before = exposure.value as? String
+        if exposure.exists && exposure.isHittable {
+            let a = exposure.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 60, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            pause(1)
+        }
+        report.append("slider drag: \(before ?? "-") -> \((exposure.value as? String) ?? "-")")
+        step("short drag after slider drag") {
+            let q = panel.frame
+            dragScreen(from: CGPoint(x: q.minX + q.width * 0.3, y: q.midY + 40), to: CGPoint(x: q.minX + q.width * 0.3, y: q.midY - 40))
+        }
+        step("swipeUp after slider drag") { panel.swipeUp() }
         let text = report.joined(separator: "\n")
         let a = XCTAttachment(string: text)
         a.name = "scroll-\(name)"

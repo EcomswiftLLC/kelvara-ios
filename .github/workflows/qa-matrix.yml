@@ -27,7 +27,7 @@ jobs:
   unit:
     if: inputs.unit == 'yes'
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -38,6 +38,7 @@ jobs:
       - run: brew install xcodegen
       - run: xcodegen generate
       - name: Unit, integration and heavy-fixture tests
+        timeout-minutes: 95
         run: |
           set -o pipefail
           mkdir -p build out
@@ -49,6 +50,7 @@ jobs:
           if [ -n "${{ inputs.unit_only }}" ]; then ONLY=""; for T in ${{ inputs.unit_only }}; do ONLY="$ONLY -only-testing:$T"; done; fi
           xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" $ONLY \
             -parallel-testing-enabled NO -resultBundlePath build/unit.xcresult CODE_SIGNING_ALLOWED=NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             | tee build/unit.log | grep -E "error:|Test Suite|Test Case.*(passed|failed|skipped)|Executed|QA |XCTAssert|TEST " | tail -n 400
       - name: QA report (timings and memory)
         if: always()

@@ -243,13 +243,10 @@ extension EnvironmentValues {
 }
 
 private struct KVSliderScrollHost: ViewModifier {
-    @State private var locked = false
-
-    func body(content: Content) -> some View {
-        content
-            .scrollDisabled(locked && !KVDebugSwitches.noScrollHost)
-            .environment(\.kvScrollLock, KVDebugSwitches.noScrollHost ? nil : $locked)
-    }
+    // Nothing to lock any more: the sliders' pan only starts for sideways movement, and a vertical scroll view never
+    // starts its own pan for sideways movement. (Locking the scroll view during a drag re-rendered the whole panel
+    // mid-drag, which could cancel the drag.)
+    func body(content: Content) -> some View { content }
 }
 
 /// Debug-build switches for CI diagnostics (always off in Release builds).
@@ -283,7 +280,6 @@ struct KVSlider: View {
 
     @State private var dragging = false
     @State private var startValue: Double = 0
-    @Environment(\.kvScrollLock) private var scrollLock
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -323,7 +319,6 @@ struct KVSlider: View {
                     if !KVDebugSwitches.plainSliders {
                         KVHorizontalPan(
                             onBegan: {
-                                scrollLock?.wrappedValue = true
                                 dragging = true
                                 startValue = value
                                 onEditingChanged(true)
@@ -365,7 +360,6 @@ struct KVSlider: View {
     }
 
     private func endDrag() {
-        scrollLock?.wrappedValue = false
         if dragging {
             dragging = false
             onEditingChanged(false)

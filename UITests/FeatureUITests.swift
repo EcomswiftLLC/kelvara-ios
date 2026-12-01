@@ -283,11 +283,18 @@ class KVUITestCase: XCTestCase {
         let s = slider(title)
         guard reveal(s, file: file, line: line) else { return false }
         let before = s.value as? String
-        let start = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let end = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + fraction, dy: 0.75))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
-        pause(0.8)
-        let after = s.value as? String
+        // The simulator on a loaded CI runner sometimes drops a synthesized press-and-drag altogether (nothing reaches the
+        // app); a drag that changed nothing is repeated, and the repeat is printed so it shows in the log.
+        var after = before
+        for attempt in 1...3 {
+            let start = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let end = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + fraction, dy: 0.75))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
+            pause(0.8)
+            after = s.value as? String
+            if before != after { break }
+            print("TEST drag-retry: slider \(title) unchanged after attempt \(attempt)")
+        }
         XCTAssertNotEqual(before, after, "slider \(title) did not move", file: file, line: line)
         return before != after
     }

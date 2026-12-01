@@ -22,8 +22,10 @@ struct EditorView: View {
                 if wide {
                     HStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            // iPad mini in portrait leaves the photo column about 430 pt wide: the tighter bar fits it.
-                            topBar(compact: geo.size.width - inspectorWidth < 520)
+                            // iPad mini in portrait leaves the photo column about 430 pt wide: the compact bar fits it.
+                            // iPhone SE in landscape leaves about 387 pt, which needs the tight bar (Export was cut to "Exp...").
+                            let column = geo.size.width - inspectorWidth
+                            topBar(compact: column < 520, tight: column < 420)
                             canvasArea
                         }
                         Rectangle().fill(KV.Palette.line).frame(width: 1)

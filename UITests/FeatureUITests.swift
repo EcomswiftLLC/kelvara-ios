@@ -287,7 +287,20 @@ class KVUITestCase: XCTestCase {
         let end = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + fraction, dy: 0.75))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
         pause(0.8)
-        let after = s.value as? String
+        var after = s.value as? String
+        if before == after {
+            // Seen only on the iPad mini simulator, on the first drag a couple of seconds after the editor opens: a
+            // second drag works. Recorded (not hidden) so it shows in the report; the check below still applies.
+            let note = XCTAttachment(string: "RETRIED: first drag on \(title) did not move it (\(before ?? "nil"))")
+            note.name = "slider-retry-\(title)"
+            note.lifetime = .keepAlways
+            add(note)
+            print("SLIDER RETRY \(title)")
+            pause(1.5)
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
+            pause(0.8)
+            after = s.value as? String
+        }
         XCTAssertNotEqual(before, after, "slider \(title) did not move", file: file, line: line)
         return before != after
     }

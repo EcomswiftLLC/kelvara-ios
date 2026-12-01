@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 // MARK: - Buttons
 
@@ -417,6 +418,31 @@ enum KVHaptics {
     static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
 
+/// A pan that remembers where the finger touched down, so a slider can follow the whole movement of the finger.
+final class KVPanRecognizer: UIPanGestureRecognizer {
+    private(set) var touchDown: CGPoint?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        if touchDown == nil, let t = touches.first { touchDown = t.location(in: view) }
+    }
+
+    override func reset() {
+        super.reset()
+        touchDown = nil
+    }
+
+    /// Horizontal distance from the touch-down point to the finger now.
+    var travel: CGFloat {
+        KVPanRecognizer.travel(from: touchDown, to: location(in: view), fallback: translation(in: view).x)
+    }
+
+    static func travel(from start: CGPoint?, to now: CGPoint, fallback: CGFloat) -> CGFloat {
+        guard let start else { return fallback }
+        return now.x - start.x
+    }
+}
+
 /// The slider's touch handling in UIKit. The pan begins only when the finger moves more sideways than up or down,
 /// so vertical swipes are left to the enclosing scroll view (the way nested scroll views share directions).
 /// Cancelled pans (a call, Control Center) also end the edit, so it is always recorded and saved.
@@ -431,7 +457,7 @@ struct KVHorizontalPan: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.backgroundColor = .clear
-        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
+        let pan = KVPanRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.delegate = context.coordinator
         pan.maximumNumberOfTouches = 1
         view.addGestureRecognizer(pan)
@@ -456,15 +482,21 @@ struct KVHorizontalPan: UIViewRepresentable {
             case .began:
                 active = true
                 parent.onBegan()
-                parent.onChanged(g.translation(in: g.view).x)
+                parent.onChanged(travel(g))
             case .changed:
-                parent.onChanged(g.translation(in: g.view).x)
+                parent.onChanged(travel(g))
             case .ended, .cancelled, .failed:
                 if active { parent.onEnded() }
                 active = false
             default:
                 break
             }
+        }
+
+        /// Sideways movement since the finger touched down. UIKit's translation starts only once the pan is
+        /// recognised, which lost the first 10-20 pt of every drag (a short drag barely moved the value).
+        private func travel(_ g: UIPanGestureRecognizer) -> CGFloat {
+            (g as? KVPanRecognizer)?.travel ?? g.translation(in: g.view).x
         }
 
         @objc func doubleTap() { parent.onDoubleTap() }

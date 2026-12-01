@@ -3,6 +3,7 @@ import CoreImage
 import ImageIO
 import UniformTypeIdentifiers
 import Vision
+import UIKit
 @testable import Kelvara
 
 /// Feature-by-feature checks of the engine on heavy, realistic files: every import format, every control, every mask,
@@ -1214,6 +1215,16 @@ enum QAEnvironment {
 /// Regression: on iPhone SE the tool panel is about 206 pt tall while the tone curve was a 343 pt square that takes
 /// every drag, so the curves panel could not be scrolled. Drag areas now always leave room to scroll.
 final class QALayoutTests: XCTestCase {
+    /// The slider follows the whole finger movement from touch-down. UIKit's own translation starts only after the
+    /// pan is recognised, so a 28 pt drag moved the value about 10 pt (or snapped back to zero) on iPad mini.
+    @MainActor func testSliderPanMeasuresFromTouchDown() {
+        XCTAssertEqual(KVPanRecognizer.travel(from: CGPoint(x: 100, y: 20), to: CGPoint(x: 128, y: 23), fallback: 10), 28)
+        XCTAssertEqual(KVPanRecognizer.travel(from: CGPoint(x: 100, y: 20), to: CGPoint(x: 72, y: 20), fallback: -10), -28)
+        XCTAssertEqual(KVPanRecognizer.travel(from: nil, to: CGPoint(x: 128, y: 20), fallback: 12), 12)
+        let pan = KVPanRecognizer(target: nil, action: nil)
+        XCTAssertNil(pan.touchDown, "a new pan has no touch-down point")
+    }
+
     func testDragAreasLeaveRoomToScrollTheToolPanel() {
         for viewport: CGFloat in [206, 260, 314, 330, 420, 535, 900] {
             let curve = KVDragArea.side(largest: 420, smallest: 150, viewport: viewport)

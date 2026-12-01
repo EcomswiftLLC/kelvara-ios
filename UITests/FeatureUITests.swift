@@ -287,20 +287,7 @@ class KVUITestCase: XCTestCase {
         let end = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + fraction, dy: 0.75))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
         pause(0.8)
-        var after = s.value as? String
-        if before == after {
-            // Seen only on the iPad mini simulator, on the first drag a couple of seconds after the editor opens: a
-            // second drag works. Recorded (not hidden) so it shows in the report; the check below still applies.
-            let note = XCTAttachment(string: "RETRIED: first drag on \(title) did not move it (\(before ?? "nil"))")
-            note.name = "slider-retry-\(title)"
-            note.lifetime = .keepAlways
-            add(note)
-            print("SLIDER RETRY \(title)")
-            pause(1.5)
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
-            pause(0.8)
-            after = s.value as? String
-        }
+        let after = s.value as? String
         XCTAssertNotEqual(before, after, "slider \(title) did not move", file: file, line: line)
         return before != after
     }
@@ -901,6 +888,33 @@ final class DeviceStateUITests: KVUITestCase {
             rotate(to: .portrait)
         }
         XCTAssertTrue(cell("Autumn lake").exists, "the photo was deleted")
+    }
+
+    /// A short sideways drag moves the value as far as the finger moved (iPad mini: a 28 pt drag used to move it
+    /// about 10 pt, or not at all, because the pan's own translation skipped the distance before it was recognised).
+    func testShortSliderDragFollowsTheFinger() {
+        launch()
+        guard openPhoto("Kingfisher") else { return }
+        tool("light")
+        let s = slider("Exposure")
+        guard reveal(s) else { return }
+        for fraction: CGFloat in [0.1, -0.1] {
+            let start = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let end = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + fraction, dy: 0.75))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
+            pause(0.8)
+            // The track is the slider width less the 12 pt inset at each end, and spans -5...+5 EV.
+            let width = s.frame.width
+            let expected = Double(fraction * width / max(width - 24, 1)) * 10
+            let text = (s.value as? String ?? "").replacingOccurrences(of: "\u{2212}", with: "-")
+                .replacingOccurrences(of: " EV", with: "").replacingOccurrences(of: "+", with: "")
+            let got = Double(text) ?? 0
+            print("TEST short drag \(fraction): expected \(expected) EV, got \(got) EV")
+            XCTAssertEqual(got, expected, accuracy: abs(expected) * 0.35,
+                           "a \(Int(abs(fraction) * width)) pt drag moved Exposure \(got) EV, expected about \(expected) EV")
+            s.doubleTap()
+            pause(0.8)
+        }
     }
 
     func testRotationKeepsTheEditorAndExportOpenWithEdits() {

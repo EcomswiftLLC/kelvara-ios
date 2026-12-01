@@ -11,8 +11,9 @@ versions = list(pages(f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"
 v = versions[0]
 vid = v["id"]
 print("version", vid, v["attributes"]["versionString"], v["attributes"]["appStoreState"])
-if v["attributes"]["appStoreState"] != "PREPARE_FOR_SUBMISSION":
-    sys.exit("not in PREPARE_FOR_SUBMISSION, stopping")
+# DEVELOPER_REJECTED: a submission we cancelled ourselves (to resubmit with a new build); it is resubmitted the same way.
+if v["attributes"]["appStoreState"] not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"):
+    sys.exit("not in PREPARE_FOR_SUBMISSION or DEVELOPER_REJECTED, stopping")
 
 st, data = api("GET", f"/v1/appStoreVersions/{vid}/build")
 b = (data or {}).get("data")

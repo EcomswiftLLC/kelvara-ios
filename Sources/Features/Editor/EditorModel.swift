@@ -26,7 +26,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         case .looks: return "camera.filters"
         case .light: return "sun.max"
         case .color: return "thermometer.medium"
-        case .curves: return "point.topleft.down.to.point.bottomright.curvepath"
+        case .curves: return symbolCompat("point.topleft.down.to.point.bottomright.curvepath", else: "point.topleft.down.curvedto.point.bottomright.up")
         case .mixer: return "slider.horizontal.3"
         case .grading: return "circle.circle"
         case .masks: return "circle.lefthalf.filled"

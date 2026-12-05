@@ -193,7 +193,7 @@ struct LibraryGrid: View {
             VStack(alignment: .leading, spacing: KV.Space.m) {
                 feature("camera.aperture", "RAW and ProRAW", "Developed from the raw data, with white balance and exposure in the RAW decoder.")
                 feature("circle.lefthalf.filled", "Masks and local edits", "Brush, gradients and on-device subject and sky masks.")
-                feature("point.topleft.down.to.point.bottomright.curvepath", "Curves, mixer and grading", "Per-channel curves, HSL and three-way color grading.")
+                feature(symbolCompat("point.topleft.down.to.point.bottomright.curvepath", else: "point.topleft.down.curvedto.point.bottomright.up"), "Curves, mixer and grading", "Per-channel curves, HSL and three-way color grading.")
                 feature("clock.arrow.circlepath", "Non-destructive", "Your original is never changed. Undo anything, save versions.")
             }
             VStack(spacing: KV.Space.s) {

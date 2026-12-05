@@ -119,7 +119,7 @@ struct ExportSheet: View {
         }
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled(working)
-        .onChange(of: settings) { _, s in s.save() }
+        .onChangeCompat(of: settings) { _, s in s.save() }
     }
 
     private var sizeLine: String {

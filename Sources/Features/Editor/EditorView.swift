@@ -45,13 +45,13 @@ struct EditorView: View {
         }
         .kvScreen()
         .onAppear { model.start() }
-        .onChange(of: model.tool) { old, new in
+        .onChangeCompat(of: model.tool) { old, new in
             if old == .crop || new == .crop || old == .masks || new == .masks { model.render(interactive: false) }
             if new == .crop { model.compare = .off }
         }
-        .onChange(of: model.showClipping) { _, _ in model.render(interactive: false) }
+        .onChangeCompat(of: model.showClipping) { _, _ in model.render(interactive: false) }
         // Leaving the app writes the edits at once, so nothing is lost if iOS closes it in the background.
-        .onChange(of: scenePhase) { _, phase in
+        .onChangeCompat(of: scenePhase) { _, phase in
             if phase == .active { model.becameActive() } else { model.flush() }
         }
         .sheet(isPresented: $showHistory) { HistorySheet(model: model) }
@@ -92,10 +92,10 @@ struct EditorView: View {
         }
         .background(shortcuts)
         // VoiceOver hears confirmations and progress that only appear briefly on screen.
-        .onChange(of: model.noticeMessage) { _, text in
+        .onChangeCompat(of: model.noticeMessage) { _, text in
             if let text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
-        .onChange(of: model.busyMessage) { _, text in
+        .onChangeCompat(of: model.busyMessage) { _, text in
             if let text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
     }
@@ -214,7 +214,7 @@ struct EditorView: View {
                 }
                 .padding(.horizontal, KV.Space.s)
             }
-            .onChange(of: model.tool) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
+            .onChangeCompat(of: model.tool) { _, t in withAnimation { proxy.scrollTo(t, anchor: .center) } }
             .onAppear { proxy.scrollTo(model.tool, anchor: .center) }
             .accessibilityIdentifier("editor.tools")
         }

@@ -47,7 +47,7 @@ struct LibraryView: View {
                         case .photos(let f):
                             LibraryGrid(library: library, bannerSlot: bannerSlot, wideLayout: true)
                                 .onAppear { library.filter = f }
-                                .onChange(of: sidebarPage) { _, page in
+                                .onChangeCompat(of: sidebarPage) { _, page in
                                     if case .photos(let nf) = page { library.filter = nf }
                                 }
                         case .looks:
@@ -88,7 +88,7 @@ struct LibraryView: View {
         }
         .photosPicker(isPresented: $library.showPicker, selection: $pickerItems, maxSelectionCount: 50, matching: .images,
                       preferredItemEncoding: .current)
-        .onChange(of: pickerItems) { _, items in
+        .onChangeCompat(of: pickerItems) { _, items in
             guard !items.isEmpty else { return }
             library.importPicked(items)
             pickerItems = []

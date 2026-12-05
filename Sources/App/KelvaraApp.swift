@@ -26,7 +26,7 @@ struct KelvaraApp: App {
                 .preferredColorScheme(.dark)
                 .tint(KV.Palette.tungsten)
         }
-        .onChange(of: scenePhase) { old, new in
+        .onChangeCompat(of: scenePhase) { old, new in
             if old == .background && new != .background { appState.returnedFromBackground() }
             if new == .background { appState.wentToBackground() }
         }
@@ -73,7 +73,7 @@ struct RootView: View {
         }
         .kvScreen()
         .task(id: appState.hasOnboarded) { await startAdsWhenReady() }
-        .onChange(of: ads.adsReady) { _, ready in
+        .onChangeCompat(of: ads.adsReady) { _, ready in
             if ready { RewardedGate.shared.preloadIfPossible() }
         }
     }

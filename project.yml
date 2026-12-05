@@ -2,7 +2,7 @@ name: Kelvara
 options:
   bundleIdPrefix: com.ecomswift
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "16.0"
   createIntermediateGroups: true
   developmentLanguage: en
   generateEmptyDirectories: true

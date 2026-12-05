@@ -22,16 +22,24 @@ struct OnboardingView: View {
                             .font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Button("Start editing") {
-                        withAnimation(.easeOut(duration: 0.3)) { appState.hasOnboarded = true }
-                    }
-                    .buttonStyle(.kvPrimaryWide)
-                    .accessibilityIdentifier("onboarding.start")
                 }
                 .padding(KV.Space.l)
                 .frame(maxWidth: 560, alignment: .leading)
                 .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
             }
+        }
+        // Pinned, so the button is on screen in landscape and on small iPhones without scrolling.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button("Start editing") {
+                withAnimation(.easeOut(duration: 0.3)) { appState.hasOnboarded = true }
+            }
+            .buttonStyle(.kvPrimaryWide)
+            .accessibilityIdentifier("onboarding.start")
+            .padding(.horizontal, KV.Space.l)
+            .padding(.vertical, KV.Space.s)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .background(.ultraThinMaterial)
         }
         .kvScreen()
     }

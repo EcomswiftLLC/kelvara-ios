@@ -22,8 +22,8 @@ struct CanvasView: View {
             .contentShape(Rectangle())
             .gesture(canvasDrag(rect: rect))
             .simultaneousGesture(
-                MagnifyGesture()
-                    .onChanged { value in zoom = min(6, max(1, zoomAtGestureStart * value.magnification)) }
+                MagnificationGesture()
+                    .onChanged { value in zoom = min(6, max(1, zoomAtGestureStart * value)) }
                     .onEnded { _ in
                         zoomAtGestureStart = zoom
                         if zoom <= 1.01 { withAnimation(.easeOut(duration: 0.2)) { resetZoom() } }

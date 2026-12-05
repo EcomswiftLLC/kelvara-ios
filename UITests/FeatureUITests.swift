@@ -968,6 +968,7 @@ final class DeviceStateUITests: KVUITestCase {
 
     /// Apple's accessibility audit on the main screens. Every issue is attached; contrast and hit-area issues fail.
     func testAccessibilityAudit() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("The accessibility audit needs iOS 17") }
         launch()
         XCTAssertTrue(wait(cell("Autumn lake"), 30))
         var report: [String] = []

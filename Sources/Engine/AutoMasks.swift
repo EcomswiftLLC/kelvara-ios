@@ -12,11 +12,17 @@ enum AutoMasks {
             switch self {
             case .unreadable: return "The photo couldn't be read for mask detection."
 
-            case .noSubject: return "No clear subject was found in this photo. Try a brush or a radial gradient instead."
+            case .noSubject: return "No clear subject was found in this photo. Try a brush or a radial gradient instead." + AutoMasks.olderSystemNote
             case .noSky: return "No open sky was found along the top of this photo. Paint the area with the brush instead."
             case .unavailable: return "Subject detection isn't available on this device. Use the brush or a gradient instead."
             }
         }
+    }
+
+    /// Extra sentence for "nothing found" messages on systems that can only find people.
+    static var olderSystemNote: String {
+        if #available(iOS 17.0, *) { return "" }
+        return " On iOS 16, only people can be detected."
     }
 
     /// No color management: mask values stay exactly as computed.
@@ -25,15 +31,17 @@ enum AutoMasks {
     /// Foreground subject (people, animals, objects). Falls back to person segmentation when needed.
     static func subjectMask(for image: CGImage) throws -> CGImage {
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
-        let request = VNGenerateForegroundInstanceMaskRequest()
-        do {
-            try handler.perform([request])
-            if let obs = request.results?.first, !obs.allInstances.isEmpty {
-                let buffer = try obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler)
-                if let cg = grayImage(from: buffer) { return cg }
+        if #available(iOS 17.0, *) {
+            let request = VNGenerateForegroundInstanceMaskRequest()
+            do {
+                try handler.perform([request])
+                if let obs = request.results?.first, !obs.allInstances.isEmpty {
+                    let buffer = try obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler)
+                    if let cg = grayImage(from: buffer) { return cg }
+                }
+            } catch {
+                // Try person segmentation below.
             }
-        } catch {
-            // Try person segmentation below.
         }
         let person = VNGeneratePersonSegmentationRequest()
         person.qualityLevel = .accurate

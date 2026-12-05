@@ -26,7 +26,7 @@ struct KelvaraApp: App {
                 .preferredColorScheme(.dark)
                 .tint(KV.Palette.tungsten)
         }
-        .onChangeCompat(of: scenePhase) { old, new in
+        .onChange(of: scenePhase) { [old = scenePhase] new in
             if old == .background && new != .background { appState.returnedFromBackground() }
             if new == .background { appState.wentToBackground() }
         }

@@ -1146,6 +1146,7 @@ final class QARegressionTests: QABase {
 
     /// What Vision returns on this machine for the subject mask, saved for review (simulators have no Neural Engine).
     func testVisionSubjectMaskDiagnostics() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs the iOS 17 subject finder") }
         for name in ["portrait-man", "portrait-woman", "kingfisher", "tabby-cat"] {
             let p = try importSample(name)
             let image = try XCTUnwrap(EditorModel.analysisImage(source: try PhotoSource(url: store.originalURL(p)), lens: LensSettings()))

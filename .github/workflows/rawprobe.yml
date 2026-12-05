@@ -1,0 +1,35 @@
+name: RAW probe
+
+on:
+  push:
+    branches: [raw-probe]
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+      - name: Build the probe and the test files
+        run: |
+          python3 -m venv venv && venv/bin/pip install -q numpy pillow
+          venv/bin/python rawprobe/make_variants.py files
+          cp Tests/Fixtures/sample-linear.dng files/fixture-in-repo.dng
+          xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios16.0-simulator rawprobe/probe.swift -o probe
+      - name: Probe on the current iOS simulator
+        run: |
+          ID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl spawn "$ID" "$PWD/probe" "$PWD"/files/*.dng | grep PROBE
+          xcrun simctl shutdown "$ID"
+      - name: Probe on iOS 16.4
+        run: |
+          xcodebuild -downloadPlatform iOS -buildVersion 16.4 2>&1 | tail -n 3
+          RT=$(xcrun simctl list runtimes | grep -E "^iOS 16" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.[A-Za-z0-9-]+")
+          ID=$(xcrun simctl create phone16 com.apple.CoreSimulator.SimDeviceType.iPhone-14 "$RT")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl spawn "$ID" "$PWD/probe" "$PWD"/files/*.dng | grep PROBE

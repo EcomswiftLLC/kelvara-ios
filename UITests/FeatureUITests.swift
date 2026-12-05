@@ -161,6 +161,8 @@ class KVUITestCase: XCTestCase {
             app.swipeDown(velocity: .slow)
             tries += 1
         }
+        // A cell that only peeks in at the bottom edge counts as hittable, but on iOS 16 a tap there goes nowhere.
+        revealLibraryCell(c)
         c.tap()
         guard wait(app.buttons["editor.export"], 30) else {
             XCTFail("The editor did not open for \(name)", file: file, line: line)

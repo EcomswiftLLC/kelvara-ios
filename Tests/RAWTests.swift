@@ -2,6 +2,21 @@ import XCTest
 import CoreImage
 @testable import Kelvara
 
+/// The iOS 16.4 simulator decodes none of the test DNGs (13 layouts probed, all read by iOS 26), so below iOS 17 the
+/// RAW checks are skipped where its decoder gives no picture. RAW on iOS 16 has to be checked on a real device.
+enum RAWDecoder {
+    static var readsTestDNG: Bool {
+        if #available(iOS 17.0, *) { return true }
+        guard let url = Bundle(for: RAWTests.self).url(forResource: "sample-linear", withExtension: "dng"),
+              let out = CIRAWFilter(imageURL: url)?.outputImage else { return false }
+        return !out.extent.isNull && !out.extent.isInfinite
+    }
+
+    static func require() throws {
+        try XCTSkipUnless(readsTestDNG, "This iOS 16 simulator has no decoder for the test DNG; check RAW on a real device")
+    }
+}
+
 /// The RAW path on a LinearRaw DNG (the layout of Apple ProRAW) made by tools/make_test_dng.py from a sample photo.
 final class RAWTests: XCTestCase {
     private var dng: URL {
@@ -9,6 +24,7 @@ final class RAWTests: XCTestCase {
     }
 
     func testDNGIsDevelopedByTheRAWDecoder() throws {
+        try RAWDecoder.require()
         let source = try PhotoSource(url: try dng)
         XCTAssertTrue(source.isRAW)
         XCTAssertEqual(source.size, CGSize(width: 600, height: 400))
@@ -34,6 +50,7 @@ final class RAWTests: XCTestCase {
     }
 
     func testRAWImportsAsARAWProjectAndExports() throws {
+        try RAWDecoder.require()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("KelvaraRAW-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let store = ProjectStore(root: root)

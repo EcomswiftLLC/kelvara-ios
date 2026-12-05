@@ -121,6 +121,10 @@ final class QAImportTests: QABase {
         } else {
             QAReport.add("NOTE this simulator can't encode HEIC; HEIC import is covered by the committed libheif fixture")
         }
+        if !RAWDecoder.readsTestDNG {
+            cases.removeAll { $0.raw }
+            QAReport.add("NOTE RAW formats not checked: this iOS 16 simulator has no decoder for the test DNG")
+        }
         for c in cases {
             let sampler = MemorySampler()
             let p = try QAReport.time("import \(c.name)") { try store.importFile(at: c.url, displayName: c.name) }
@@ -202,6 +206,7 @@ final class QAImportTests: QABase {
 final class QAHeavyTests: QABase {
     /// A 48 MP ProRAW-style DNG, edited with every kind of edit, then exported at full size as JPEG and as 16-bit TIFF.
     func testFullyEdited48MPRAWExportsAtFullSize() throws {
+        try RAWDecoder.require()
         executionTimeAllowance = 1500 // two full-size exports of a 48 MP RAW on a CI simulator
         let p0 = try store.importFile(at: try QAFixtures.dng(width: 8064, height: 6048, layout: .linearRGB), displayName: "ProRAW 48")
         var p = p0
@@ -258,6 +263,7 @@ final class QAHeavyTests: QABase {
     }
 
     func testBayerRAWNoiseReductionAndWhiteBalanceRunInTheDecoder() throws {
+        try RAWDecoder.require()
         let p = try store.importFile(at: try QAFixtures.dng(width: 8064, height: 6048, layout: .bayerRGGB, sample: "historic-building"))
         XCTAssertTrue(p.isRAW)
         let source = try PhotoSource(url: store.originalURL(p))
@@ -287,9 +293,11 @@ final class QAHeavyTests: QABase {
 
     /// Photos above 60 MP export scaled down to 60 MP, keeping the aspect ratio, for RAW and JPEG.
     func testExportsAbove60MPAreCapped() throws {
-        let raw = try store.importFile(at: try QAFixtures.dng(width: 9600, height: 7200, layout: .bayerRGGB, sample: "kingfisher"))
+        let raw: Project? = try RAWDecoder.readsTestDNG
+            ? store.importFile(at: QAFixtures.dng(width: 9600, height: 7200, layout: .bayerRGGB, sample: "kingfisher")) : nil
         let jpg = try store.importFile(at: try QAFixtures.jpeg(width: 9600, height: 7200, sample: "tabby-cat"))
-        for (name, p) in [("RAW 69 MP", raw), ("JPEG 69 MP", jpg)] {
+        let cases: [(String, Project)?] = [raw.map { ("RAW 69 MP", $0) }, ("JPEG 69 MP", jpg)]
+        for (name, p) in cases.compactMap({ $0 }) {
             let m = MemorySampler()
             let url = try QAReport.time("export full \(name)") { try Exporter.export(p, settings: ExportSettings(), store: store) }
             let delta = m.stop("export full size \(name) (capped at 60 MP)")
@@ -861,7 +869,8 @@ final class QAExportTests: QABase {
         var projects: [Project] = []
         for s in SamplePhotos.all { projects.append(try importSample(s.file)) }
         projects.append(try store.importFile(at: try QAFixtures.jpeg(width: 8064, height: 6048)))
-        projects.append(try store.importFile(at: try QAFixtures.dng(width: 8064, height: 6048, layout: .linearRGB)))
+        projects.append(try store.importFile(at: RAWDecoder.readsTestDNG ? QAFixtures.dng(width: 8064, height: 6048, layout: .linearRGB)
+                                              : QAFixtures.jpeg(width: 8064, height: 6048, sample: "kingfisher")))
         projects.append(try store.importFile(at: try QAFixtures.heicFixture))
         projects.append(try store.importFile(at: try QAFixtures.png16(width: 6000, height: 4000)))
         projects.append(try store.importFile(at: try QAFixtures.tiff16(width: 6000, height: 4000)))
@@ -1141,6 +1150,7 @@ final class QARegressionTests: QABase {
         }
         XCTAssertEqual(store.loadAll().count, 0)
         // Real RAW files still import.
+        guard RAWDecoder.readsTestDNG else { return }
         XCTAssertTrue(try store.importFile(at: try QAFixtures.dng(width: 1200, height: 800, layout: .bayerRGGB)).isRAW)
     }
 

@@ -185,7 +185,7 @@ SAMPLES = [
 
 def jsonld():
     app = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": SITE_NAME, "alternateName": "Kelvara",
-           "url": BASE, "applicationCategory": "PhotographyApplication", "operatingSystem": "iOS 17.0 or later",
+           "url": BASE, "applicationCategory": "PhotographyApplication", "operatingSystem": "iOS 16.0 or later",
            "description": "A free RAW photo editor for iPhone and iPad: RAW, ProRAW and DNG development, light and color, "
                           "curves, color grading, masks, retouching, looks, presets and LUTs, edited on the device.",
            "image": BASE + "assets/icon-512.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -216,7 +216,7 @@ def build_index():
         <ul class="facts">
           <li>{LOCK}Edited on your device, never uploaded</li>
           <li>{LAYERS}Non-destructive, with full history</li>
-          <li>{DEVICE}iOS 17 and iPadOS 17 or later</li>
+          <li>{DEVICE}iOS 16 and iPadOS 16 or later</li>
         </ul>
         <div class="hero-actions"><p class="status">Coming to the App Store</p><a class="textlink" href="#panels">See all the tools</a></div>
       </div>

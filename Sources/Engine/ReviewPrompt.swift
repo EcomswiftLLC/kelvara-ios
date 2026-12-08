@@ -106,8 +106,8 @@ final class ReviewPromptTracker {
 
 /// App identity and links.
 enum AppInfo {
-    /// The App Store id, set once the App Store record exists. While empty, "Rate this app" uses the system prompt.
-    static let appStoreID = ""
+    /// The App Store id, used by the "Rate Kelvara" row in Settings.
+    static let appStoreID = "6840665113"
 
     static let privacyURL = URL(string: "https://ecomswiftllc.github.io/kelvara/privacy/")!
     static let termsURL = URL(string: "https://ecomswiftllc.github.io/kelvara/terms/")!

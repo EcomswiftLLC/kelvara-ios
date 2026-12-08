@@ -88,9 +88,8 @@ struct RootView: View {
     }
 
     private func startAdsWhenReady() async {
-        if AppFlags.noAds { return }
         #if DEBUG
-        if DebugScreens.requested != nil { return }
+        if AppFlags.noAds || DebugScreens.requested != nil { return }
         #endif
         guard appState.hasOnboarded, !adsStarted else { return }
         try? await Task.sleep(nanoseconds: 400_000_000)
@@ -100,13 +99,9 @@ struct RootView: View {
     }
 }
 
+#if DEBUG
 enum AppFlags {
-    /// Debug builds only: `-kvNoAds YES` (UI tests and store captures) keeps the consent form and ads away.
-    static var noAds: Bool {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: "kvNoAds")
-        #else
-        return false
-        #endif
-    }
+    /// `-kvNoAds YES` (UI tests and store captures) keeps the consent form and ads away.
+    static var noAds: Bool { UserDefaults.standard.bool(forKey: "kvNoAds") }
 }
+#endif

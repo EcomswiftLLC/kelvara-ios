@@ -461,17 +461,15 @@ struct MaskLayer: Codable, Equatable, Identifiable {
     var name: String
     var kind: MaskKind
     var inverted: Bool = false
-    var visible: Bool = true
     /// 0...1.
     var opacity: Double = 1
     /// Linear: full effect at `start`, none at `end`.
     var start = NormPoint(0.5, 0.15)
     var end = NormPoint(0.5, 0.55)
-    /// Radial: centre and radii as fractions of the long side, `feather` 0...1, rotation in degrees.
+    /// Radial: centre and radii as fractions of the long side, `feather` 0...1.
     var center = NormPoint(0.5, 0.5)
     var radiusX: Double = 0.25
     var radiusY: Double = 0.25
-    var rotation: Double = 0
     var feather: Double = 0.5
     /// Added to (or erased from) the base mask; for `.brush` they are the whole mask.
     var strokes: [BrushStroke] = []

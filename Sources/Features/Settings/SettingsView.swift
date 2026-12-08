@@ -1,11 +1,9 @@
 import SwiftUI
-import StoreKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject private var ads = AdsManager.shared
     @Environment(\.openURL) private var openURL
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.dismiss) private var dismiss
     @State private var storage = ""
 
@@ -28,7 +26,7 @@ struct SettingsView: View {
             Section("Support") {
                 Button { openURL(AppInfo.supportURL) } label: { KVRow(title: "Help and support", symbol: "questionmark.circle", external: true) }
                 Button {
-                    if let url = AppInfo.writeReviewURL() { openURL(url) } else { requestReview() }
+                    if let url = AppInfo.writeReviewURL() { openURL(url) }
                 } label: { KVRow(title: "Rate Kelvara", symbol: "star", external: true) }
                 NavigationLink { CreditsView() } label: { KVRow(title: "Sample photo credits", symbol: "photo.artframe", showsChevron: false) }
             }
@@ -36,7 +34,7 @@ struct SettingsView: View {
                 KVRow(title: "Version", symbol: "info.circle", value: "\(AppInfo.version) (\(AppInfo.build))", showsChevron: false)
                     .accessibilityElement(children: .combine)
             } footer: {
-                Text("Kelvara is made by Ecom Swift LLC. It is free and shows ads; editing never needs an ad.")
+                Text("Kelvara is made by Ecom Swift LLC. It is free, with ads. \(AdDisclosure.export) Editing never needs an ad.")
             }
         }
         .scrollContentBackground(.hidden)

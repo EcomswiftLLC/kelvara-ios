@@ -90,7 +90,6 @@ struct EditorView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
-        .background(shortcuts)
         // VoiceOver hears confirmations and progress that only appear briefly on screen.
         .onChangeCompat(of: model.noticeMessage) { _, text in
             if let text { UIAccessibility.post(notification: .announcement, argument: text) }
@@ -112,7 +111,9 @@ struct EditorView: View {
             .accessibilityIdentifier("editor.back")
             Spacer(minLength: 0)
             KVIconButton(symbol: "arrow.uturn.backward", label: "Undo", disabled: !model.project.canUndo) { model.undo() }
+                .keyboardShortcut("z", modifiers: .command)
             KVIconButton(symbol: "arrow.uturn.forward", label: "Redo", disabled: !model.project.canRedo) { model.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
             KVIconButton(symbol: "clock.arrow.circlepath", label: "History and versions") { showHistory = true }
                 .accessibilityIdentifier("editor.history")
             Menu {
@@ -140,6 +141,7 @@ struct EditorView: View {
             }
             .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: tight ? 14 : KV.Space.l, minHeight: tight ? 44 : 50))
             .layoutPriority(1)
+            .keyboardShortcut("e", modifiers: .command)
             .accessibilityIdentifier("editor.export")
         }
         .padding(.horizontal, KV.Space.s)
@@ -172,12 +174,14 @@ struct EditorView: View {
                                  active: model.showHistogram) { model.showHistogram.toggle() }
                     KVIconButton(symbol: "exclamationmark.triangle", label: model.showClipping ? "Hide clipping" : "Show clipping",
                                  active: model.showClipping) { model.showClipping.toggle() }
+                        .keyboardShortcut("j", modifiers: .command)
                         .accessibilityIdentifier("editor.clipping")
                     Spacer()
                     KVIconButton(symbol: "square.split.2x1", label: model.compare == .split ? "Hide before and after" : "Before and after",
                                  disabled: model.isCropping, active: model.compare == .split) {
                         model.compare = model.compare == .split ? .off : .split
                     }
+                    .keyboardShortcut("\\", modifiers: .command)
                     .accessibilityIdentifier("editor.compare")
                     holdToCompare
                 }
@@ -267,7 +271,6 @@ struct EditorView: View {
             }
             .environment(\.kvPanelViewport, geo.size.height)
             .scrollDismissesKeyboard(.interactively)
-            .kvSliderScrollHost()
             .accessibilityIdentifier("editor.panel")
         }
     }
@@ -289,22 +292,6 @@ struct EditorView: View {
         case .crop: CropPanel(model: model)
         }
     }
-
-    /// Hardware keyboard shortcuts (iPad with a keyboard).
-    private var shortcuts: some View {
-        Group {
-            Button("Undo") { model.undo() }.keyboardShortcut("z", modifiers: .command)
-            Button("Redo") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-            Button("Copy edits") { model.copyEdits(groups: EditClipboard.shared.groups) }.keyboardShortcut("c", modifiers: [.command, .shift])
-            Button("Paste edits") { model.pasteEdits() }.keyboardShortcut("v", modifiers: [.command, .shift])
-            Button("Before and after") { model.compare = model.compare == .split ? .off : .split }.keyboardShortcut("\\", modifiers: .command)
-            Button("Export") { showExport = true }.keyboardShortcut("e", modifiers: .command)
-            Button("Clipping") { model.showClipping.toggle() }.keyboardShortcut("j", modifiers: .command)
-        }
-        .opacity(0)
-        .frame(width: 0, height: 0)
-        .accessibilityHidden(true)
-    }
 }
 
 struct HistorySheet: View {
@@ -323,7 +310,7 @@ struct HistorySheet: View {
                     } label: { Label("Save current edits as a version", systemImage: "plus.circle") }
                         .frame(minHeight: 44)
                     ForEach(model.project.versions) { v in
-                        HStack {
+                        HStack(spacing: KV.Space.s) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(v.name).foregroundStyle(KV.Palette.paper)
                                 Text(v.date.formatted(date: .abbreviated, time: .shortened)).font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
@@ -333,8 +320,20 @@ struct HistorySheet: View {
                                 model.restoreVersion(v)
                                 dismiss()
                             }
+                            // Borderless, so each button in the row takes only its own taps.
+                            .buttonStyle(.borderless)
                             .foregroundStyle(KV.Palette.tungsten)
                             .frame(minWidth: 44, minHeight: 44)
+                            Menu {
+                                Button(role: .destructive) { model.deleteVersion(v) } label: { Label("Delete version", systemImage: "trash") }
+                            } label: {
+                                Image(systemName: "ellipsis")
+                                    .foregroundStyle(KV.Palette.paper)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(Text("Actions for \(v.name)"))
                         }
                         .swipeActions {
                             Button(role: .destructive) { model.deleteVersion(v) } label: { Label("Delete", systemImage: "trash") }

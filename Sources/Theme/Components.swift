@@ -55,7 +55,6 @@ struct KVButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == KVButtonStyle {
-    static var kvPrimary: KVButtonStyle { KVButtonStyle(kind: .primary) }
     static var kvPrimaryWide: KVButtonStyle { KVButtonStyle(kind: .primary, fullWidth: true) }
     static var kvSecondary: KVButtonStyle { KVButtonStyle(kind: .secondary) }
     static var kvSecondaryWide: KVButtonStyle { KVButtonStyle(kind: .secondary, fullWidth: true) }
@@ -92,7 +91,6 @@ struct KVChip: View {
     let title: String
     var systemImage: String? = nil
     var selected: Bool
-    var enabled: Bool = true
     var action: () -> Void
 
     var body: some View {
@@ -110,8 +108,6 @@ struct KVChip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -252,28 +248,12 @@ enum KVDragArea {
     }
 }
 
-private struct KVSliderScrollHost: ViewModifier {
-    // Nothing to lock any more: the sliders' pan only starts for sideways movement, and a vertical scroll view never
-    // starts its own pan for sideways movement. (Locking the scroll view during a drag re-rendered the whole panel
-    // mid-drag, which could cancel the drag.)
-    func body(content: Content) -> some View { content }
-}
-
-/// Debug-build switches for CI diagnostics (always off in Release builds).
+#if DEBUG
+/// Debug-build switch for CI diagnostics.
 enum KVDebugSwitches {
-    #if DEBUG
     static let plainSliders = UserDefaults.standard.bool(forKey: "kvPlainSliders")
-    static let noScrollHost = UserDefaults.standard.bool(forKey: "kvNoScrollHost")
-    #else
-    static let plainSliders = false
-    static let noScrollHost = false
-    #endif
 }
-
-extension View {
-    /// Put on a ScrollView that holds `KVSlider`s.
-    func kvSliderScrollHost() -> some View { modifier(KVSliderScrollHost()) }
-}
+#endif
 
 struct KVSlider: View {
     let title: String
@@ -324,27 +304,11 @@ struct KVSlider: View {
                 }
                 .frame(height: 44)
                 .overlay {
-                    // A UIKit pan that only starts for a mostly sideways movement: a vertical swipe that lands on the
-                    // slider goes to the panel's scroll view instead (a SwiftUI drag here kept the panel from scrolling).
-                    if !KVDebugSwitches.plainSliders {
-                        KVHorizontalPan(
-                            onBegan: {
-                                dragging = true
-                                startValue = value
-                                onEditingChanged(true)
-                            },
-                            onChanged: { dx in
-                                // Relative drag: the value follows the finger without jumping to where it landed.
-                                value = snap(startValue + Double(dx / width) * span)
-                            },
-                            onEnded: { endDrag() },
-                            onDoubleTap: {
-                                onEditingChanged(true)
-                                value = neutral
-                                onEditingChanged(false)
-                            }
-                        )
-                    }
+                    #if DEBUG
+                    if !KVDebugSwitches.plainSliders { touchLayer(width: width, span: span) }
+                    #else
+                    touchLayer(width: width, span: span)
+                    #endif
                 }
             }
             .frame(height: 44)
@@ -367,6 +331,28 @@ struct KVSlider: View {
             }
             onEditingChanged(false)
         }
+    }
+
+    /// A UIKit pan that only starts for a mostly sideways movement: a vertical swipe that lands on the slider goes to
+    /// the panel's scroll view instead (a SwiftUI drag here kept the panel from scrolling).
+    private func touchLayer(width: CGFloat, span: Double) -> KVHorizontalPan {
+        KVHorizontalPan(
+            onBegan: {
+                dragging = true
+                startValue = value
+                onEditingChanged(true)
+            },
+            onChanged: { dx in
+                // Relative drag: the value follows the finger without jumping to where it landed.
+                value = snap(startValue + Double(dx / width) * span)
+            },
+            onEnded: { endDrag() },
+            onDoubleTap: {
+                onEditingChanged(true)
+                value = neutral
+                onEditingChanged(false)
+            }
+        )
     }
 
     private func endDrag() {

@@ -181,19 +181,4 @@ final class PhotoSource {
         let mired = 1_000_000 / max(asShot, 1000) - adjust * 1.2
         return min(50_000, max(2000, 1_000_000 / max(mired, 20)))
     }
-
-    /// Short camera line for the info panel, from EXIF/TIFF only ("iPhone 15 Pro, 24 mm, f/1.8, 1/120 s, ISO 80").
-    var cameraSummary: String? {
-        let tiff = properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
-        let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any]
-        var parts: [String] = []
-        if let model = tiff?[kCGImagePropertyTIFFModel as String] as? String { parts.append(model) }
-        if let focal = exif?[kCGImagePropertyExifFocalLenIn35mmFilm as String] as? Double { parts.append("\(Int(focal)) mm") }
-        if let f = exif?[kCGImagePropertyExifFNumber as String] as? Double { parts.append(String(format: "f/%.1f", f)) }
-        if let t = exif?[kCGImagePropertyExifExposureTime as String] as? Double, t > 0 {
-            parts.append(t >= 1 ? String(format: "%.1f s", t) : "1/\(Int((1 / t).rounded())) s")
-        }
-        if let iso = (exif?[kCGImagePropertyExifISOSpeedRatings as String] as? [Int])?.first { parts.append("ISO \(iso)") }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
-    }
 }

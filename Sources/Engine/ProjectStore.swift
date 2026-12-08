@@ -113,7 +113,7 @@ final class ProjectStore {
                 originalFileName: name,
                 displayName: displayName ?? url.deletingPathExtension().lastPathComponent,
                 pixelWidth: Int(source.size.width), pixelHeight: Int(source.size.height),
-                isRAW: source.isRAW, cameraSummary: source.cameraSummary)
+                isRAW: source.isRAW)
             project.id = id
             try save(project)
             // A file that can't be drawn can't be edited either: refuse it now instead of showing a blank photo.
@@ -129,13 +129,6 @@ final class ProjectStore {
             try? fm.removeItem(at: dir)
             throw ImportError.notAPhoto
         }
-    }
-
-    func importData(_ data: Data, fileExtension: String, displayName: String) throws -> Project {
-        let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + fileExtension)
-        try data.write(to: tmp)
-        defer { try? fm.removeItem(at: tmp) }
-        return try importFile(at: tmp, displayName: displayName)
     }
 
     // MARK: Manage

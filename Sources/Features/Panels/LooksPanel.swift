@@ -66,12 +66,12 @@ struct LooksPanel: View {
                             model.apply("LUT \(entry.name)") { $0.look.lutID = entry.id; $0.look.lutIntensity = 100 }
                         }
                         .contextMenu {
-                            Button(role: .destructive) {
-                                if model.recipe.look.lutID == entry.id { model.apply("Remove LUT") { $0.look.lutID = nil } }
-                                luts.remove(entry.id)
-                            } label: { Label("Delete LUT", systemImage: "trash") }
+                            Button(role: .destructive) { deleteLUT(entry) } label: { Label("Delete LUT", systemImage: "trash") }
                         }
                     }
+                }
+                if !luts.entries.isEmpty {
+                    deleteMenu("Delete a LUT", luts.entries, name: \.name) { deleteLUT($0) }
                 }
                 if model.recipe.look.lutID != nil {
                     RecipeSlider(model: model, title: "LUT intensity", keyPath: \.look.lutIntensity, range: 0...100, neutral: 100, format: Formats.plain)
@@ -83,6 +83,9 @@ struct LooksPanel: View {
                         .buttonStyle(.kvSecondary)
                         .accessibilityHint(Text("Saves white balance, tone, curves, mixer and grading as a .cube file for other apps."))
                 }
+                Text("Exporting a LUT never shows an ad.")
+                    .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear { thumbs.start(model: model, presets: userPresets.presets + BuiltInPresets.all) }
@@ -138,7 +141,31 @@ struct LooksPanel: View {
                     }
                 }
             }
+            if deletable {
+                deleteMenu("Delete a preset", presets, name: \.name) { userPresets.remove($0.id) }
+            }
         }
+    }
+
+    /// A visible way to delete a saved preset or LUT. Touch and hold on the item does the same.
+    private func deleteMenu<Item: Identifiable>(_ title: String, _ items: [Item], name: KeyPath<Item, String>,
+                                                delete: @escaping (Item) -> Void) -> some View {
+        Menu {
+            ForEach(items) { item in
+                Button(role: .destructive) { delete(item) } label: { Label("Delete \(item[keyPath: name])", systemImage: "trash") }
+            }
+        } label: {
+            Label(title, systemImage: "trash")
+                .font(KV.Font.label)
+                .foregroundStyle(KV.Palette.tungsten)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private func deleteLUT(_ entry: LUTEntry) {
+        if model.recipe.look.lutID == entry.id { model.apply("Remove LUT") { $0.look.lutID = nil } }
+        luts.remove(entry.id)
     }
 
     private func handleImport(_ result: Result<[URL], Error>) {

@@ -284,16 +284,37 @@ struct LibraryGrid: View {
         .accessibilityLabel(Text(accessibilityName(project)))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("library.cell")
-        .contextMenu {
-            Button { open(project) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
-            Button { library.exportBatch = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
-            Button { library.copyEdits(from: project) } label: { Label("Copy edits", systemImage: "doc.on.doc") }
-            Button { library.pasteEdits(to: [project.id]) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
-                .disabled(EditClipboard.shared.recipe == nil)
-            Button { library.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-            Divider()
-            Button(role: .destructive) { library.confirmDelete = [project.id] } label: { Label("Delete", systemImage: "trash") }
+        .contextMenu { cellActions(project) }
+        // The same actions in plain sight, for anyone who does not know about touch and hold.
+        .overlay(alignment: .topTrailing) {
+            if !library.selecting {
+                Menu {
+                    cellActions(project)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(KV.Palette.paper)
+                        .frame(width: 28, height: 28)
+                        .background(Color.black.opacity(0.6), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Actions for \(project.displayName)"))
+                .accessibilityIdentifier("library.actions")
+            }
         }
+    }
+
+    @ViewBuilder
+    private func cellActions(_ project: Project) -> some View {
+        Button { open(project) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
+        Button { library.exportBatch = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
+        Button { library.copyEdits(from: project) } label: { Label("Copy edits", systemImage: "doc.on.doc") }
+        Button { library.pasteEdits(to: [project.id]) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
+            .disabled(EditClipboard.shared.recipe == nil)
+        Button { library.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+        Divider()
+        Button(role: .destructive) { library.confirmDelete = [project.id] } label: { Label("Delete", systemImage: "trash") }
     }
 
     private func accessibilityName(_ p: Project) -> String {

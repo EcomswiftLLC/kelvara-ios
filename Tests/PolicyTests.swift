@@ -90,7 +90,7 @@ final class ReviewPromptPolicyTests: XCTestCase {
         XCTAssertNil(AppInfo.writeReviewURL(appStoreID: ""))
         XCTAssertNil(AppInfo.writeReviewURL(appStoreID: "abc"))
         XCTAssertEqual(AppInfo.writeReviewURL(appStoreID: "6836546948")?.absoluteString, "https://apps.apple.com/app/id6836546948?action=write-review")
-        XCTAssertEqual(AppInfo.appStoreID, "", "set once the App Store record exists")
+        XCTAssertEqual(AppInfo.writeReviewURL()?.absoluteString, "https://apps.apple.com/app/id6840665113?action=write-review")
         XCTAssertEqual(AppInfo.privacyURL.absoluteString, "https://ecomswiftllc.github.io/kelvara/privacy/")
     }
 }

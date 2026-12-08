@@ -68,18 +68,6 @@ final class LUTLibrary: ObservableObject {
         publish(list)
     }
 
-    func rename(_ id: String, to name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let list = entries.map { e -> LUTEntry in
-            var e = e
-            if e.id == id { e.name = String(trimmed.prefix(60)) }
-            return e
-        }
-        try? persist(list)
-        publish(list)
-    }
-
     func lut(id: String) -> CubeLUT? {
         lock.lock()
         if let l = cache[id] {

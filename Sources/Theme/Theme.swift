@@ -4,8 +4,8 @@ import UIKit
 /// Kelvara design tokens (docs/DESIGN.md). Every color, size and font of the app lives here.
 ///
 /// A neutral darkroom: the greys carry no tint at all, so the interface never shifts how a photo's color is judged.
-/// One warm accent ("tungsten") marks selection and the primary action; the cool "daylight" partner appears only
-/// inside the Kelvin gradient of the brand mark and the temperature slider.
+/// One warm accent ("tungsten") marks selection and the primary action; cool daylight blue appears only in the
+/// gradients of the brand mark and the temperature slider.
 enum KV {
     enum Palette {
         /// App background. Pure neutral, no blue or warm cast.
@@ -28,20 +28,9 @@ enum KV {
         static let tungstenDeep = Color(hex: 0xC99550)
         /// Text and icons on tungsten (10.2:1).
         static let onTungsten = Color(hex: 0x231705)
-        /// Cool partner of the Kelvin gradient. Never used alone as an accent.
-        static let daylight = Color(hex: 0x8FB8E8)
         static let success = Color(hex: 0x7ACB8F)
         static let warning = Color(hex: 0xF0C35A)
         static let danger = Color(hex: 0xFF8B7E)
-        /// Clipping overlay colors on the canvas.
-        static let clipHigh = Color(hex: 0xFF4D4D)
-        static let clipLow = Color(hex: 0x3D7BFF)
-
-        /// Warm-to-cool, as color temperature runs: 2700 K to 9000 K.
-        static let kelvin = LinearGradient(
-            colors: [Color(hex: 0xF0A45A), Color(hex: 0xE9B872), Color(hex: 0xEDE6D6), Color(hex: 0xB9D0EC), Color(hex: 0x8FB8E8)],
-            startPoint: .leading, endPoint: .trailing
-        )
     }
 
     enum Space {
@@ -73,9 +62,6 @@ enum KV {
         /// New York (the system serif), for screen titles only: the editorial voice of the brand.
         static func display(_ size: CGFloat = 34) -> SwiftUI.Font {
             .system(size: scaled(size, .largeTitle, cap: 1.5), weight: .medium, design: .serif)
-        }
-        static func title(_ size: CGFloat = 20) -> SwiftUI.Font {
-            .system(size: scaled(size, .title3, cap: 1.6), weight: .semibold)
         }
         static let headline = SwiftUI.Font.system(.headline).weight(.semibold)
         static let body = SwiftUI.Font.system(.body)
@@ -113,10 +99,6 @@ extension View {
 
     func kvDisplay(_ size: CGFloat = 34) -> some View {
         font(KV.Font.display(size)).foregroundStyle(KV.Palette.paper)
-    }
-
-    func kvTitle(_ size: CGFloat = 20) -> some View {
-        font(KV.Font.title(size)).foregroundStyle(KV.Palette.paper)
     }
 
     func kvPanel(radius: CGFloat = KV.Radius.panel) -> some View {

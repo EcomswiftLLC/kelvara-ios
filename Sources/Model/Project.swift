@@ -25,7 +25,6 @@ struct Project: Codable, Equatable, Identifiable {
     var pixelWidth: Int
     var pixelHeight: Int
     var isRAW: Bool
-    var cameraSummary: String?
     var recipe = EditRecipe()
     /// Undo history, oldest first. `historyIndex` points at the entry matching `recipe`.
     var history: [HistoryEntry] = []
@@ -39,13 +38,12 @@ struct Project: Codable, Equatable, Identifiable {
     var aspect: Double { pixelHeight > 0 ? Double(pixelWidth) / Double(pixelHeight) : 1 }
     var megapixels: Double { Double(pixelWidth * pixelHeight) / 1_000_000 }
 
-    init(originalFileName: String, displayName: String, pixelWidth: Int, pixelHeight: Int, isRAW: Bool, cameraSummary: String?) {
+    init(originalFileName: String, displayName: String, pixelWidth: Int, pixelHeight: Int, isRAW: Bool) {
         self.originalFileName = originalFileName
         self.displayName = displayName
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.isRAW = isRAW
-        self.cameraSummary = cameraSummary
         history = [HistoryEntry(label: "Original", recipe: EditRecipe())]
         historyIndex = 0
     }

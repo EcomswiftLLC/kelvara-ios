@@ -1,19 +1,33 @@
-No login or account is needed. The app has no in-app purchases and no subscription.
+Kelvara is an on-device RAW and photo editor. No account, no in-app purchases, no subscription. Photos are never uploaded.
 
-How to test:
-1. Launch the app. Where required, Google's consent form (UMP) appears, then the iOS tracking prompt (App Tracking Transparency). Any answer works; the app is fully usable either way.
-2. On the empty library, tap "Try with sample photos". Seven sample photos (Pexels License, credits in Settings) are added.
-3. Open a photo to edit it: Light, Color, Curves, Mixer, Grading, Masks (including Subject and Background, which use Apple's Vision framework on the device), Retouch, Detail, Lens, Effects, Looks and Crop. The original is never changed; undo, redo and versions are in the editor.
-4. RAW: import any DNG or Apple ProRAW file with the import button (Photos or Files). The RAW development settings (exposure, white balance from as-shot, lens profile when supported, decoder noise reduction) appear for RAW files.
-5. Export: open Export in the editor, choose the format and size, then Save to Photos, Save to Files or Share.
+START
+Tap "Start editing", then "Try with sample photos" (7 photos), "Choose photos" or "Import from Files". The + button imports too. Settings: gear (iPhone) or sidebar (iPad).
 
-Ads (Google AdMob):
-- A banner ad appears in the library only. Editing never shows an ad; a rewarded ad is offered only when you tap Save to Photos, Share or Save to Files in the Export sheet.
-- Before an export the app offers one rewarded ad. A batch export needs one ad. When no ad is available (for example offline, or no fill), the export proceeds without an ad.
-- AdMob test ad unit ids are used only in debug builds and are not in the release build.
+LIBRARY
+Tap a photo to edit. Its ... button, or touch and hold: Edit, Export, Copy edits, Paste edits (after copying), Duplicate, Delete. Select: paste, export or delete several. Filter: chips (iPhone), sidebar (iPad).
 
-All photo processing happens on the device. Photos are never uploaded. The only network traffic comes from the Google Mobile Ads SDK and Google's consent SDK.
+EDITOR
+Tools: Looks, Light, Color, Curves, Mixer, Grading, Masks, Retouch, Detail, Lens, Effects, Crop. Top: undo, redo, History and versions (delete a version with its ... button or swipe), More (copy, paste, reset), Export.
+Photo: histogram, clipping, before/after divider (drag), eye (hold to see original), pinch or double-tap to zoom, drag to pan. Double-tap a slider to reset. Tap the curve to add a point, drag it, or "Remove point". Drag the grading wheels, mask and crop handles; paint brush masks; in Retouch tap to add a spot and drag its dashed source.
+Looks: 24 built-in; save your own preset; import .cube LUTs; export color as a LUT. Delete saved presets and LUTs with "Delete a preset" / "Delete a LUT", touch and hold, or in Presets and LUTs (swipe or Edit).
 
-Privacy policy: https://ecomswiftllc.github.io/kelvara/privacy/
+ONLY WITH CERTAIN CONTENT OR SYSTEMS
+- RAW/DNG files (import one; samples are not RAW): RAW decoder white balance in kelvin, decoder noise reduction, and "Camera lens profile" (off when iOS has no profile).
+- Quality: JPEG/HEIC. 16 bit: PNG/TIFF. Skin smoothing: detected faces.
+- Subject/Background masks use Apple Vision; on iOS 16 only people are detected.
+
+KEYBOARD (editor)
+Cmd-Z undo, Shift-Cmd-Z redo, Cmd-E export, Cmd-J clipping, Cmd-\ before/after. No drag and drop.
+
+ADS (Google AdMob)
+Banner only at the end of the library grid. In Export, tapping Save to Photos, Share or Save to Files shows "Watch a short ad to export" if a rewarded ad is loaded. "Watch ad": the export runs after the ad is watched. "Not now": nothing happens. Closed early: nothing is exported; the next tap waits up to 6 s for another ad. One ad covers a whole batch, and exports for 2 minutes after the one it unlocked. With no ad available (offline, no fill, no consent) the export just runs. Editing and LUT export never show ads.
+
+PRIVACY PROMPTS
+After the welcome screen: Google's consent form (UMP) where required, then, if ads are allowed, Apple's tracking prompt. Any answer works. "Ad privacy choices" appears in Settings where required.
+
+RATING
+Only Apple's requestReview, after a successful save or share: from the 3rd, after 2 days or 3 sessions, not within 60 s of an ad, once per version, 120 days apart. Apple decides whether it shows. Settings "Rate Kelvara" opens the App Store review page.
+
+Privacy: https://ecomswiftllc.github.io/kelvara/privacy/
 Support: https://ecomswiftllc.github.io/kelvara/support/
 Contact: support@ecomswiftllc.com

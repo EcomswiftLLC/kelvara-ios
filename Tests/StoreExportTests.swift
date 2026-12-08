@@ -180,7 +180,7 @@ final class StoreExportTests: XCTestCase {
     }
 
     func testOutputSizeFollowsGeometry() {
-        var p = Project(originalFileName: "o.jpg", displayName: "x", pixelWidth: 8064, pixelHeight: 6048, isRAW: true, cameraSummary: nil)
+        var p = Project(originalFileName: "o.jpg", displayName: "x", pixelWidth: 8064, pixelHeight: 6048, isRAW: true)
         p.recipe.geometry.quarterTurns = 1
         var s = ExportSettings()
         XCTAssertEqual(Exporter.outputSize(for: p, settings: s), CGSize(width: 6048, height: 8064))
@@ -191,7 +191,7 @@ final class StoreExportTests: XCTestCase {
     }
 
     func testFileNameIsSafe() {
-        let p = Project(originalFileName: "o.jpg", displayName: "a/b", pixelWidth: 1, pixelHeight: 1, isRAW: false, cameraSummary: nil)
+        let p = Project(originalFileName: "o.jpg", displayName: "a/b", pixelWidth: 1, pixelHeight: 1, isRAW: false)
         XCTAssertEqual(Exporter.fileName(for: p, settings: ExportSettings()), "a-b.jpg")
     }
 

@@ -136,7 +136,7 @@ final class RenderPipeline {
         }
 
         // 9. Local adjustments.
-        for layer in r.masks where layer.visible && !layer.adjust.isNeutral {
+        for layer in r.masks where !layer.adjust.isNeutral {
             guard let mask = maskImage(layer, space: space, resources: resources) else { continue }
             let adjusted = applyLocal(layer.adjust, to: img, ext: ext, long: long)
             img = adjusted.applyingFilter("CIBlendWithMask", parameters: [
@@ -311,7 +311,6 @@ final class RenderPipeline {
             let ry = max(1, CGFloat(layer.radiusY) * space.long)
             let c = space.point(layer.center)
             let t = CGAffineTransform(scaleX: rx, y: ry)
-                .concatenating(CGAffineTransform(rotationAngle: -CGFloat(layer.rotation * .pi / 180)))
                 .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
             base = (f.outputImage ?? black).transformed(by: t).cropped(to: ext)
         case .brush:

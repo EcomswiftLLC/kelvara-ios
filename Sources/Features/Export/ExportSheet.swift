@@ -92,7 +92,6 @@ struct ExportSheet: View {
                 .padding(KV.Space.l)
                 .readableWidth(640)
             }
-            .kvSliderScrollHost()
             .accessibilityIdentifier("export.scroll")
             .safeAreaInset(edge: .bottom) { actions }
             .background(KV.Palette.slate.ignoresSafeArea())
@@ -154,9 +153,11 @@ struct ExportSheet: View {
                 Button { start(.files) } label: { Label("Save to Files", systemImage: "folder") }
                     .buttonStyle(.kvSecondaryWide)
             }
-            Text("Free. One short ad, when one is available, covers this whole export.")
+            Text(projects.count == 1 ? AdDisclosure.export : AdDisclosure.export + " One ad covers the whole batch.")
                 .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("export.adNote")
         }
         .disabled(working)
         .padding(.horizontal, KV.Space.l)

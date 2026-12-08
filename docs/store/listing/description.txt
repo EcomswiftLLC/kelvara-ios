@@ -29,20 +29,20 @@ EFFECTS AND LOOKS
 NON-DESTRUCTIVE
 - Full undo and redo history and named versions
 - Histogram with clipping warnings
-- Split before and after view, or touch and hold to see the original
+- Split before and after view, or hold the eye button to see the original
 - Crop with aspect ratios, rotate, flip and straighten
 
 EXPORT
 JPEG, HEIC, 16-bit PNG or 16-bit TIFF, with quality control. Full size or 4096, 2048 or 1080 px on the long edge, in sRGB or Display P3. Keep the camera EXIF data, with an option to remove the location. Save to Photos, save to Files or share, one photo or a batch.
 
 MADE FOR IPAD TOO
-A sidebar library and an inspector beside your photo. With a keyboard: Command-Z to undo, Shift-Command-Z to redo, Command-E to export, and Command-backslash for before and after.
+A sidebar library and an inspector beside your photo. With a keyboard: Command-Z to undo, Shift-Command-Z to redo, Command-E to export, Command-J for clipping warnings, and Command-backslash for before and after.
 
 PRIVATE BY DESIGN
 No account and no sign-in. Photos you import are copied into the app's own storage on your device, and deleting them in Kelvara never touches your Photos library. Saving to Photos uses add-only access.
 
 FREE, WITH ADS
-Kelvara is free, with no in-app purchases and no subscription. Ads pay for it: a banner in the library, and one short rewarded ad before each export. A batch export needs one ad, and if no ad is available the export goes ahead for free. Editing never needs an ad.
+Kelvara is free, with no in-app purchases and no subscription. Ads pay for it: a banner in the library, and saving or sharing may ask you to watch a short ad first, when one is available. A whole batch needs only one ad, and if no ad is available the export goes ahead. Exporting a LUT and editing never need an ad.
 
 Includes seven sample photos from Pexels so you can try every tool right away.
 

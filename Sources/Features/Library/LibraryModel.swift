@@ -107,15 +107,6 @@ final class LibraryModel: ObservableObject {
         reload()
     }
 
-    /// Loads the library off the main thread (many projects with long histories decode in the background).
-    func reloadInBackground() {
-        let store = self.store
-        Task {
-            let list = await Task.detached(priority: .userInitiated) { store.loadAll() }.value
-            projects = list
-        }
-    }
-
     var visible: [Project] { projects.filter { filter.includes($0) } }
 
     func reload() {

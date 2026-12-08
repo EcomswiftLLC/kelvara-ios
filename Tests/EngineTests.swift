@@ -284,7 +284,7 @@ final class RecipeTests: XCTestCase {
     }
 
     func testHistoryUndoRedoAndBranching() {
-        var p = Project(originalFileName: "original.jpg", displayName: "x", pixelWidth: 10, pixelHeight: 10, isRAW: false, cameraSummary: nil)
+        var p = Project(originalFileName: "original.jpg", displayName: "x", pixelWidth: 10, pixelHeight: 10, isRAW: false)
         var r = EditRecipe()
         r.light.exposure = 1
         p.commit(r, label: "Exposure")
@@ -311,7 +311,7 @@ final class RecipeTests: XCTestCase {
     }
 
     func testRepairFixesABrokenIndex() {
-        var p = Project(originalFileName: "o.jpg", displayName: "x", pixelWidth: 1, pixelHeight: 1, isRAW: false, cameraSummary: nil)
+        var p = Project(originalFileName: "o.jpg", displayName: "x", pixelWidth: 1, pixelHeight: 1, isRAW: false)
         p.historyIndex = 40
         p.recipe.light.exposure = 2
         p.repair()

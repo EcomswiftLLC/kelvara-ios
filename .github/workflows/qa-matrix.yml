@@ -11,7 +11,7 @@ on:
         default: "small-iphone,large-iphone,ipad-mini,ipad-13"
       ui_classes:
         description: "UI test classes"
-        default: "PortraitFeatureTests LandscapeFeatureTests DeviceStateUITests"
+        default: "PortraitFeatureTests LandscapeFeatureTests DeviceStateUITests MenuUITests"
       unit:
         description: "Run the unit and integration job"
         default: "yes"

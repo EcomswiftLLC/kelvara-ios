@@ -28,11 +28,22 @@ enum DebugScreens {
             UserDefaults.standard.removeObject(forKey: key)
         }
         UserDefaults.standard.set(false, forKey: "kv.hasOnboarded")
+        if UserDefaults.standard.bool(forKey: "kvSeedLUTs") { seedLUTs() }
         guard UserDefaults.standard.bool(forKey: "kvSeedSamples") else { return }
         UserDefaults.standard.set(true, forKey: "kv.hasOnboarded")
         for sample in SamplePhotos.all.reversed() {
             guard let url = SamplePhotos.url(sample) else { continue }
             _ = try? ProjectStore.shared.importFile(at: url, displayName: sample.title)
+        }
+    }
+
+    /// `-kvSeedLUTs YES`: two LUTs written by the app's own LUT writer, so a UI test can reach "Delete a LUT".
+    private static func seedLUTs() {
+        let data = ColorMath.cubeData(CubeSettings(recipe: EditRecipe(), isRAW: false), dimension: 2)
+        for name in ["Test LUT one", "Test LUT two"] {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".cube")
+            try? CubeLUT.serialize(title: name, dimension: 2, data: data).write(to: url, atomically: true, encoding: .utf8)
+            _ = try? LUTLibrary.shared.importLUT(from: url)
         }
     }
 

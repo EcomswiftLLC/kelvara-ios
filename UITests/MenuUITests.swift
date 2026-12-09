@@ -8,7 +8,7 @@ final class MenuUITests: KVUITestCase {
         let original = libraryCell("Tabby cat")
         XCTAssertTrue(wait(original, 30), "seeded library is empty")
         revealLibraryCell(original)
-        openMenu(app.buttons["Actions for Tabby cat"], expecting: "Duplicate")
+        openMenu("Actions for Tabby cat", expecting: "Duplicate")
         for item in ["Edit", "Export", "Copy edits", "Paste edits", "Delete"] {
             XCTAssertTrue(app.buttons[item].exists, "\(item) is missing from the thumbnail menu")
         }
@@ -20,7 +20,7 @@ final class MenuUITests: KVUITestCase {
         shot("menu-thumbnail-duplicated")
 
         revealLibraryCell(copy)
-        openMenu(app.buttons["Actions for Tabby cat copy"], expecting: "Delete")
+        openMenu("Actions for Tabby cat copy", expecting: "Delete")
         shot("menu-thumbnail-copy")
         app.buttons["Delete"].tap()
         let alert = app.alerts["Delete this photo?"]
@@ -34,6 +34,7 @@ final class MenuUITests: KVUITestCase {
     func testHistoryVersionMenuDeletesThatVersionOnly() {
         launch()
         guard openPhoto("Tabby cat") else { return }
+        let control = olderMenuIsHittable()
         app.buttons["editor.history"].tap()
         XCTAssertTrue(wait(app.navigationBars["History"], 10), "history sheet did not open")
         for name in ["Draft one", "Draft two"] {
@@ -42,7 +43,7 @@ final class MenuUITests: KVUITestCase {
             XCTAssertTrue(wait(app.staticTexts[name], 10), "version \(name) not listed")
         }
         pause(1)
-        openMenu(app.buttons["Actions for Draft one"], expecting: "Delete version")
+        openMenu("Actions for Draft one", expecting: "Delete version", olderMenuHittable: control)
         XCTAssertTrue(app.navigationBars["History"].exists, "opening the menu closed the sheet")
         shot("menu-history-version")
         app.buttons["Delete version"].tap()
@@ -55,10 +56,7 @@ final class MenuUITests: KVUITestCase {
     func testDeleteAPresetMenu() {
         launch()
         guard openPhoto("Tabby cat") else { return }
-        // For comparison in the log: a menu in the same panel that this change did not touch.
-        tool("curves")
-        let shapes = app.buttons["Shapes"]
-        if wait(shapes, 5), reveal(shapes) { print("HITTABLE control Shapes = \(shapes.isHittable)") }
+        let control = olderMenuIsHittable()
         tool("looks")
         pause(3)
         XCTAssertFalse(app.buttons["Delete a preset"].exists, "delete menu shown with no saved preset")
@@ -75,7 +73,7 @@ final class MenuUITests: KVUITestCase {
             XCTFail("no Delete a preset menu after saving presets")
             return
         }
-        openMenu(menu, expecting: "Delete Draft one")
+        openMenu("Delete a preset", expecting: "Delete Draft one", olderMenuHittable: control)
         XCTAssertTrue(app.buttons["Delete Draft two"].exists, "second preset missing from the menu")
         shot("menu-delete-preset")
         app.buttons["Delete Draft one"].tap()
@@ -89,6 +87,7 @@ final class MenuUITests: KVUITestCase {
     func testDeleteALUTMenu() {
         launch(extra: ["-kvSeedLUTs", "YES"])
         guard openPhoto("Tabby cat") else { return }
+        let control = olderMenuIsHittable()
         tool("looks")
         pause(3)
         let menu = app.buttons["Delete a LUT"]
@@ -96,7 +95,7 @@ final class MenuUITests: KVUITestCase {
             XCTFail("no Delete a LUT menu with two LUTs imported")
             return
         }
-        openMenu(menu, expecting: "Delete Test LUT one")
+        openMenu("Delete a LUT", expecting: "Delete Test LUT one", olderMenuHittable: control)
         XCTAssertTrue(app.buttons["Delete Test LUT two"].exists, "second LUT missing from the menu")
         shot("menu-delete-lut")
         app.buttons["Delete Test LUT one"].tap()
@@ -112,17 +111,45 @@ final class MenuUITests: KVUITestCase {
         app.buttons.matching(identifier: "library.cell").matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
     }
 
-    /// Opens a menu with a real touch in the middle of its button, which opens nothing if something covers it.
-    /// `isHittable` is only printed: on the iOS 16 simulator XCUITest computes no hit point for some SwiftUI menus
-    /// that a touch opens normally.
-    private func openMenu(_ button: XCUIElement, expecting item: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// An older menu in the editor panel that the visible delete controls did not touch ("Shapes" under Curves),
+    /// measured in the same run: its `isHittable`, and the hit point XCUITest logs when it taps it. Picks "Linear",
+    /// which a new photo already has.
+    private func olderMenuIsHittable(file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        tool("curves")
+        let shapes = app.buttons["Shapes"]
+        guard wait(shapes, 5), reveal(shapes) else {
+            XCTFail("curves Shapes menu missing", file: file, line: line)
+            return true
+        }
+        let hittable = shapes.isHittable
+        print("HITTABLE control Shapes = \(hittable) frame \(shapes.frame)")
+        shapes.tap()
+        let linear = app.buttons["Linear"]
+        XCTAssertTrue(wait(linear, 10), "the Shapes menu did not open", file: file, line: line)
+        linear.tap()
+        pause(1)
+        return hittable
+    }
+
+    /// Checks what the accessibility tree says about the menu button (a button, with this label, 44 pt tall), then
+    /// opens it. `isHittable` is required unless `olderMenuHittable` is false: on the iOS 16 simulator XCUITest
+    /// computes the hit point {-1, -1} for the untouched "Shapes" menu as well, although tapping it opens it.
+    private func openMenu(_ label: String, expecting item: String, olderMenuHittable: Bool = true,
+                          file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons[label]
         XCTAssertTrue(wait(button, 10), "menu button missing", file: file, line: line)
+        XCTAssertEqual(button.elementType, .button, "\(label) is not exposed as a button", file: file, line: line)
+        XCTAssertEqual(button.label, label, "the menu button has another label", file: file, line: line)
+        XCTAssertTrue(button.isEnabled, "\(label) is disabled", file: file, line: line)
         XCTAssertGreaterThanOrEqual(button.frame.height, 43.5, "menu button is under 44 pt tall", file: file, line: line)
-        let middle = CGPoint(x: button.frame.midX, y: button.frame.midY)
-        XCTAssertTrue(app.windows.firstMatch.frame.contains(middle), "menu button is off screen", file: file, line: line)
-        print("HITTABLE \(button.label) = \(button.isHittable)")
+        let hittable = button.isHittable
+        print("ACCESSIBILITY \(label): button = \(button.elementType == .button), label = '\(button.label)', "
+              + "hittable = \(hittable), frame \(button.frame)")
+        if olderMenuHittable {
+            XCTAssertTrue(hittable, "menu button cannot be tapped", file: file, line: line)
+        }
         XCTAssertFalse(app.buttons[item].exists, "\(item) was on screen before the menu opened", file: file, line: line)
-        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        button.tap()
         XCTAssertTrue(wait(app.buttons[item], 10), "the menu did not open with \(item)", file: file, line: line)
         pause(1)
     }

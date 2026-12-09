@@ -9,19 +9,11 @@ enum AdsLog {
     )
 }
 
-/// The one sentence that tells people about the ad, shown wherever they can save or share (and in onboarding and
-/// Settings). It matches `RewardedGate`: with no ad ready, the export simply goes ahead.
-enum AdDisclosure {
-    static let export = "Saving or sharing may ask you to watch a short ad first, when one is available."
-}
-
 /// Reads ad configuration from Info.plist (filled from Config/*.xcconfig). Ids are never hardcoded in Swift.
 enum AdsConfiguration {
     static let bannerKey = "KVBannerAdUnitID"
-    static let rewardedKey = "KVRewardedAdUnitID"
 
     static var bannerUnitID: String? { unitID(forKey: bannerKey) }
-    static var rewardedUnitID: String? { unitID(forKey: rewardedKey) }
 
     static func unitID(forKey key: String, bundle: Bundle = .main) -> String? {
         normalizedUnitID(bundle.object(forInfoDictionaryKey: key))
@@ -59,7 +51,7 @@ enum AdsConfiguration {
     }
 }
 
-/// Finds the view controller that ads, consent forms and share sheets should be presented from.
+/// Finds the view controller that consent forms and share sheets should be presented from.
 @MainActor
 enum AdsPresenter {
     /// Returns nil (never crashes) when the app has no window yet, for example very early in launch.

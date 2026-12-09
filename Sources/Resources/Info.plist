@@ -59,8 +59,6 @@
 	<string>$(ADMOB_APP_ID)</string>
 	<key>KVBannerAdUnitID</key>
 	<string>$(ADMOB_BANNER_UNIT_ID)</string>
-	<key>KVRewardedAdUnitID</key>
-	<string>$(ADMOB_REWARDED_UNIT_ID)</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict>

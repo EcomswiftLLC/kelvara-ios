@@ -835,7 +835,7 @@ final class LandscapeFeatureTests: FeatureFlows {
 }
 
 /// Things that only show up across states: rotation with dialogs open, the first run, large text, accessibility audit,
-/// and the consent and rewarded ad flow with Google's test ads.
+/// and the consent flow with Google's test ads followed by an export that runs with no ad step.
 final class DeviceStateUITests: KVUITestCase {
     func testFirstRunOnboardingAndEmptyLibrary() {
         launch(seed: false)
@@ -1002,9 +1002,9 @@ final class DeviceStateUITests: KVUITestCase {
         print("ACCESSIBILITY AUDIT\n" + text)
     }
 
-    /// The real consent and rewarded-ad flow with Google's test ad units (Debug build). With an ad: "Not now" exports
-    /// nothing, "Watch ad" exports after the ad. Without an ad (no fill on CI): the export goes ahead free.
-    func testConsentAndRewardedExportGate() {
+    /// The real consent flow with Google's test ad units (Debug build), then an export with ads switched on: Save to
+    /// Photos runs straight away, with no ad and no question in between.
+    func testConsentThenExportRunsWithNoAdStep() {
         launch(seed: false, ads: true)
         let start = app.buttons["onboarding.start"]
         XCTAssertTrue(wait(start, 30))
@@ -1037,62 +1037,21 @@ final class DeviceStateUITests: KVUITestCase {
         XCTAssertTrue(wait(app.buttons["library.samples"], 20))
         app.buttons["library.samples"].tap()
         guard openPhoto("Autumn lake") else { return }
-        pause(8) // let the rewarded ad load
         app.buttons["editor.export"].tap()
         let photos = app.buttons["export.photos"]
         XCTAssertTrue(wait(photos, 10))
         photos.tap()
-        pause(2)
-        let offer = app.alerts["Watch a short ad to export"]
         let probe = app.staticTexts["export.probe"]
-        if offer.exists {
-            shot("ad-offer")
-            offer.buttons["Not now"].tap()
-            pause(3)
-            XCTAssertFalse(probe.exists, "Not now exported anyway")
-            photos.tap()
-            XCTAssertTrue(wait(offer, 5))
-            offer.buttons["Watch ad"].tap()
-            // Google's test ad: wait for its close button, then the export runs.
-            // The close button can have twins (the countdown and the end card), so every hittable one is tried, by its
-            // own frame; once the reward is granted, the X next to "Reward granted" is tapped by position as well.
-            let adDeadline = Date().addingTimeInterval(90)
-            var attempts = 0
-            var described = false
-            while Date() < adDeadline && !probe.exists {
-                handleSystemAlerts()
-                let closers = app.buttons.matching(NSPredicate(format: "label IN %@",
-                    // Not plain "Close": that is the export sheet's own button once the ad has gone.
-                    ["Close Advertisement", "Skip Video", "Close ad"])).allElementsBoundByIndex
-                for b in closers.reversed() where b.exists && !b.frame.isEmpty && b.isHittable {
-                    b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                    attempts += 1
-                    pause(1)
-                    if probe.exists || !b.exists { break }
-                }
-                let granted = app.staticTexts["Reward granted"].firstMatch
-                if !probe.exists && granted.exists && attempts >= 2 {
-                    // Read everything before tapping: the ad and its elements are gone once the X works.
-                    let g = granted.frame
-                    if !described {
-                        described = true
-                        let note = XCTAttachment(string: "close taps by frame: \(attempts); Reward granted at \(g)")
-                        note.name = "ad-close"
-                        note.lifetime = .keepAlways
-                        add(note)
-                    }
-                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: g.maxX + 18, dy: g.midY)).tap()
-                }
-                pause(1.5)
-            }
-            shot("after-ad")
-            add(XCTAttachment(string: "rewarded ad was offered and watched"))
-        } else {
-            add(XCTAttachment(string: "no rewarded ad was ready: export went ahead free"))
+        let deadline2 = Date().addingTimeInterval(60)
+        while Date() < deadline2 && !probe.exists {
+            let asks = app.alerts.matching(NSPredicate(format: "label CONTAINS[c] 'watch' OR label CONTAINS[c] 'advert'"))
+            XCTAssertEqual(asks.count, 0, "an ad question appeared before the export")
+            handleSystemAlerts()
+            pause(0.5)
         }
-        XCTAssertTrue(wait(probe, 120), "the export never ran (with or without an ad)")
+        XCTAssertTrue(probe.exists, "the export did not run on its own")
         handleSystemAlerts()
-        shot("ad-gate-export-done")
+        shot("export-done-with-ads-on")
     }
 }
 

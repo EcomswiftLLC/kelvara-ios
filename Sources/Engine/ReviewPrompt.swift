@@ -1,16 +1,15 @@
 import Foundation
 
-/// When Kelvara may ask for an App Store rating (Apple's `requestReview` only, no custom star screens, no rewards).
+/// When Kelvara may ask for an App Store rating (Apple's `requestReview` only, no custom star screens, nothing offered in return).
 ///
 /// Asked right after a successful export, once the person has made at least 3, and only if all of these hold:
-/// (a) the export really saved or shared a result, (b) at least 2 days or 3 sessions since install, (c) no ad shown in the
-/// last 60 seconds and no ad or share sheet on screen, (d) not yet asked in this app version and not in the last 120 days,
-/// (e) never after an error or a cancel.
+/// (a) the export really saved or shared a result, (b) at least 2 days or 3 sessions since install, (c) no share sheet or
+/// Files picker on screen, (d) not yet asked in this app version and not in the last 120 days, (e) never after an error
+/// or a cancel.
 struct ReviewPromptPolicy: Equatable {
     static let minimumExports = 3
     static let minimumDaysSinceInstall: Double = 2
     static let minimumSessions = 3
-    static let adQuietSeconds: TimeInterval = 60
     static let minimumDaysBetweenPrompts: Double = 120
 
     enum Outcome: Equatable { case saved, shared, failed, cancelled }
@@ -21,10 +20,9 @@ struct ReviewPromptPolicy: Equatable {
         var installDate: Date
         var lastPromptDate: Date?
         var lastPromptVersion: String?
-        var lastAdShownAt: Date?
     }
 
-    static func shouldPrompt(state: State, outcome: Outcome, now: Date, currentVersion: String, adOrShareSheetOnScreen: Bool) -> Bool {
+    static func shouldPrompt(state: State, outcome: Outcome, now: Date, currentVersion: String, shareSheetOnScreen: Bool) -> Bool {
         // (a) and (e): only right after a real save or share.
         guard outcome == .saved || outcome == .shared else { return false }
         guard state.successfulExports >= minimumExports else { return false }
@@ -32,8 +30,7 @@ struct ReviewPromptPolicy: Equatable {
         let days = now.timeIntervalSince(state.installDate) / 86_400
         guard days >= minimumDaysSinceInstall || state.sessions >= minimumSessions else { return false }
         // (c)
-        if adOrShareSheetOnScreen { return false }
-        if let ad = state.lastAdShownAt, now.timeIntervalSince(ad) < adQuietSeconds { return false }
+        if shareSheetOnScreen { return false }
         // (d)
         if state.lastPromptVersion == currentVersion { return false }
         if let last = state.lastPromptDate, now.timeIntervalSince(last) / 86_400 < minimumDaysBetweenPrompts { return false }
@@ -54,7 +51,6 @@ final class ReviewPromptTracker {
         static let install = "kv.review.installDate"
         static let lastPrompt = "kv.review.lastPromptDate"
         static let lastVersion = "kv.review.lastPromptVersion"
-        static let lastAd = "kv.review.lastAdShownAt"
     }
 
     init(defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init) {
@@ -75,8 +71,7 @@ final class ReviewPromptTracker {
             sessions: defaults.integer(forKey: Key.sessions),
             installDate: date(Key.install) ?? clock(),
             lastPromptDate: date(Key.lastPrompt),
-            lastPromptVersion: defaults.string(forKey: Key.lastVersion),
-            lastAdShownAt: date(Key.lastAd)
+            lastPromptVersion: defaults.string(forKey: Key.lastVersion)
         )
     }
 
@@ -84,18 +79,14 @@ final class ReviewPromptTracker {
         defaults.set(defaults.integer(forKey: Key.sessions) + 1, forKey: Key.sessions)
     }
 
-    func recordAdShown() {
-        defaults.set(clock().timeIntervalSince1970, forKey: Key.lastAd)
-    }
-
     /// Records the outcome of an export and returns true when the rating prompt should be shown now.
     /// The caller shows it with `requestReview` and then calls `recordPromptShown`.
     @discardableResult
-    func recordExport(_ outcome: ReviewPromptPolicy.Outcome, adOrShareSheetOnScreen: Bool, version: String = AppInfo.version) -> Bool {
+    func recordExport(_ outcome: ReviewPromptPolicy.Outcome, shareSheetOnScreen: Bool, version: String = AppInfo.version) -> Bool {
         if outcome == .saved || outcome == .shared {
             defaults.set(defaults.integer(forKey: Key.exports) + 1, forKey: Key.exports)
         }
-        return ReviewPromptPolicy.shouldPrompt(state: state, outcome: outcome, now: clock(), currentVersion: version, adOrShareSheetOnScreen: adOrShareSheetOnScreen)
+        return ReviewPromptPolicy.shouldPrompt(state: state, outcome: outcome, now: clock(), currentVersion: version, shareSheetOnScreen: shareSheetOnScreen)
     }
 
     func recordPromptShown(version: String = AppInfo.version) {

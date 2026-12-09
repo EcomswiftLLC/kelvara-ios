@@ -18,7 +18,7 @@ struct OnboardingView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(alignment: .leading, spacing: KV.Space.s) {
-                        Text("Kelvara is free, with ads. \(AdDisclosure.export) Editing never needs an ad.")
+                        Text("Kelvara is free. A small banner ad appears at the end of your photo library, and it is the only ad.")
                             .font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("onboarding.adNote")

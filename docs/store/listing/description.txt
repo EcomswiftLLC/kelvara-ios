@@ -42,7 +42,7 @@ PRIVATE BY DESIGN
 No account and no sign-in. Photos you import are copied into the app's own storage on your device, and deleting them in Kelvara never touches your Photos library. Saving to Photos uses add-only access.
 
 FREE, WITH ADS
-Kelvara is free, with no in-app purchases and no subscription. Ads pay for it: a banner in the library, and saving or sharing may ask you to watch a short ad first, when one is available. A whole batch needs only one ad, and if no ad is available the export goes ahead. Exporting a LUT and editing never need an ad.
+Kelvara is free, with no in-app purchases and no subscription. Ads pay for it: the only ad is a banner at the end of the photo library, shown by Google AdMob. Saving, sharing and exporting always run straight away, and the editor never shows an ad.
 
 Includes seven sample photos from Pexels so you can try every tool right away.
 

@@ -7,14 +7,14 @@ final class ReviewPromptPolicyTests: XCTestCase {
 
     /// A state that passes every rule, to be broken one rule at a time.
     private func eligible() -> ReviewPromptPolicy.State {
-        ReviewPromptPolicy.State(successfulExports: 3, sessions: 1, installDate: install, lastPromptDate: nil, lastPromptVersion: nil, lastAdShownAt: nil)
+        ReviewPromptPolicy.State(successfulExports: 3, sessions: 1, installDate: install, lastPromptDate: nil, lastPromptVersion: nil)
     }
 
     private var now: Date { install.addingTimeInterval(3 * day) }
 
     private func ask(_ state: ReviewPromptPolicy.State, _ outcome: ReviewPromptPolicy.Outcome = .saved, at time: Date? = nil,
                      version: String = "1.0.0", onScreen: Bool = false) -> Bool {
-        ReviewPromptPolicy.shouldPrompt(state: state, outcome: outcome, now: time ?? now, currentVersion: version, adOrShareSheetOnScreen: onScreen)
+        ReviewPromptPolicy.shouldPrompt(state: state, outcome: outcome, now: time ?? now, currentVersion: version, shareSheetOnScreen: onScreen)
     }
 
     func testEligibleAfterTheThirdExport() {
@@ -41,14 +41,10 @@ final class ReviewPromptPolicyTests: XCTestCase {
         XCTAssertTrue(ask(state, at: install.addingTimeInterval(60)), "3 sessions are enough on day one")
     }
 
-    /// (c) not within 60 s of an ad, never while an ad or a share sheet is on screen.
-    func testRuleCAdQuietTime() {
-        var state = eligible()
-        state.lastAdShownAt = now.addingTimeInterval(-59)
-        XCTAssertFalse(ask(state))
-        state.lastAdShownAt = now.addingTimeInterval(-60)
-        XCTAssertTrue(ask(state))
+    /// (c) never while a share sheet or the Files picker is on screen.
+    func testRuleCNotOverAShareSheet() {
         XCTAssertFalse(ask(eligible(), onScreen: true))
+        XCTAssertTrue(ask(eligible(), onScreen: false))
     }
 
     /// (d) once per version and at most every 120 days.
@@ -70,18 +66,15 @@ final class ReviewPromptPolicyTests: XCTestCase {
         var clock = install
         let tracker = ReviewPromptTracker(defaults: defaults, clock: { clock })
         tracker.recordSession()
-        XCTAssertFalse(tracker.recordExport(.saved, adOrShareSheetOnScreen: false, version: "1.0.0"))
-        XCTAssertFalse(tracker.recordExport(.failed, adOrShareSheetOnScreen: false, version: "1.0.0"))
-        XCTAssertFalse(tracker.recordExport(.shared, adOrShareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertFalse(tracker.recordExport(.saved, shareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertFalse(tracker.recordExport(.failed, shareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertFalse(tracker.recordExport(.shared, shareSheetOnScreen: false, version: "1.0.0"))
         XCTAssertEqual(tracker.state.successfulExports, 2, "failures are not counted")
         clock = install.addingTimeInterval(3 * day)
-        XCTAssertFalse(tracker.recordExport(.cancelled, adOrShareSheetOnScreen: false, version: "1.0.0"))
-        tracker.recordAdShown()
-        XCTAssertFalse(tracker.recordExport(.saved, adOrShareSheetOnScreen: false, version: "1.0.0"), "an ad was just shown")
-        clock = clock.addingTimeInterval(61)
-        XCTAssertTrue(tracker.recordExport(.saved, adOrShareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertFalse(tracker.recordExport(.cancelled, shareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertTrue(tracker.recordExport(.saved, shareSheetOnScreen: false, version: "1.0.0"))
         tracker.recordPromptShown(version: "1.0.0")
-        XCTAssertFalse(tracker.recordExport(.saved, adOrShareSheetOnScreen: false, version: "1.0.0"))
+        XCTAssertFalse(tracker.recordExport(.saved, shareSheetOnScreen: false, version: "1.0.0"))
         XCTAssertEqual(tracker.state.lastPromptVersion, "1.0.0")
         defaults.removePersistentDomain(forName: suite)
     }
@@ -96,24 +89,22 @@ final class ReviewPromptPolicyTests: XCTestCase {
 }
 
 final class AdsPolicyTests: XCTestCase {
-    func testRewardedGraceCountsFromTheEndOfTheExport() {
-        var policy = RewardedPolicy()
-        let start = Date()
-        policy.didEarnReward(now: start)
-        // A long batch: ten minutes later it is still the export the ad paid for.
-        XCTAssertFalse(policy.shouldOffer(adReady: true, now: start.addingTimeInterval(600)))
-        let end = start.addingTimeInterval(660)
-        policy.exportDidEnd(now: end)
-        XCTAssertFalse(policy.shouldOffer(adReady: true, now: end.addingTimeInterval(119)))
-        XCTAssertTrue(policy.shouldOffer(adReady: true, now: end.addingTimeInterval(121)))
-    }
-
-    func testNoAdMeansExportNow() {
-        let policy = RewardedPolicy()
-        XCTAssertEqual(policy.decision(adsReady: false, adReady: true, reloadInFlightAfterEarlyClose: false), .exportNow)
-        XCTAssertEqual(policy.decision(adsReady: true, adReady: false, reloadInFlightAfterEarlyClose: false), .exportNow)
-        XCTAssertEqual(policy.decision(adsReady: true, adReady: true, reloadInFlightAfterEarlyClose: false), .offerAd)
-        XCTAssertEqual(policy.decision(adsReady: true, adReady: false, reloadInFlightAfterEarlyClose: true), .waitForAd)
+    /// The only ad is the banner: no full-screen ad type and no second ad unit may come back into the app.
+    func testOnlyTheBannerAdIsBuilt() throws {
+        let folder = Repo.root.appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        var swiftCount = 0
+        for case let url as URL in files where url.pathExtension == "swift" {
+            swiftCount += 1
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for banned in ["RewardedAd", "InterstitialAd", "AppOpenAd", "FullScreenContentDelegate"] {
+                XCTAssertFalse(text.contains(banned), "\(url.lastPathComponent) uses \(banned)")
+            }
+        }
+        XCTAssertGreaterThan(swiftCount, 10, "Sources not readable from \(Repo.root.path)")
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        let adKeys = info.keys.filter { $0.hasSuffix("AdUnitID") }
+        XCTAssertEqual(adKeys, ["KVBannerAdUnitID"])
     }
 
     func testUnitIDNormalisation() {
@@ -127,9 +118,7 @@ final class AdsPolicyTests: XCTestCase {
 
     func testDebugBuildUsesGoogleTestIDs() {
         XCTAssertEqual(AdsConfiguration.bannerKey, "KVBannerAdUnitID")
-        XCTAssertEqual(AdsConfiguration.rewardedKey, "KVRewardedAdUnitID")
         XCTAssertEqual(AdsConfiguration.bannerUnitID, "ca-app-pub-3940256099942544/2435281174")
-        XCTAssertEqual(AdsConfiguration.rewardedUnitID, "ca-app-pub-3940256099942544/1712485313")
         XCTAssertTrue(AdsConfiguration.testDeviceIdentifiers.isEmpty, "never commit a test device id")
         XCTAssertEqual(AdsRequestPolicy.maxContentRating, .general)
     }
@@ -146,16 +135,14 @@ final class AdsPolicyTests: XCTestCase {
         }
         let app = try XCTUnwrap(value("ADMOB_APP_ID"))
         let banner = try XCTUnwrap(value("ADMOB_BANNER_UNIT_ID"))
-        let rewarded = try XCTUnwrap(value("ADMOB_REWARDED_UNIT_ID"))
-        for id in [app, banner, rewarded] {
+        for id in [app, banner] {
             XCTAssertFalse(id.contains("3940256099942544"), "Google test id in Release: \(id)")
         }
         XCTAssertNotNil(app.range(of: #"^ca-app-pub-\d{16}~\d{10}$"#, options: .regularExpression), app)
         XCTAssertNotNil(banner.range(of: #"^ca-app-pub-\d{16}/\d{10}$"#, options: .regularExpression), banner)
-        XCTAssertNotNil(rewarded.range(of: #"^ca-app-pub-\d{16}/\d{10}$"#, options: .regularExpression), rewarded)
-        XCTAssertNotEqual(banner, rewarded)
-        // Not Clarivo's ids (the shell was copied from it).
-        XCTAssertFalse(app.contains("9170509399"), "Release still has Clarivo's AdMob app id")
+        XCTAssertNil(value("ADMOB_REWARDED_UNIT_ID"), "the banner is the only ad unit")
+        // Not the app id of another app in the account.
+        XCTAssertFalse(app.contains("9170509399"), "Release has another app's AdMob app id")
     }
 
     func testDebugConfigKeepsTestIDs() throws {

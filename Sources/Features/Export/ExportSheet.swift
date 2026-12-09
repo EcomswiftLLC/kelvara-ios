@@ -2,8 +2,7 @@ import SwiftUI
 import StoreKit
 import UIKit
 
-/// Export for one photo or a batch. One rewarded ad (if one is ready) covers the whole export; with no ad the export
-/// simply goes ahead. Editing never needs an ad.
+/// Export for one photo or a batch. Save to Photos, Share and Save to Files start the export as soon as they are tapped.
 struct ExportSheet: View {
     let projects: [Project]
     @State private var settings = ExportSettings.load()
@@ -153,11 +152,6 @@ struct ExportSheet: View {
                 Button { start(.files) } label: { Label("Save to Files", systemImage: "folder") }
                     .buttonStyle(.kvSecondaryWide)
             }
-            Text(projects.count == 1 ? AdDisclosure.export : AdDisclosure.export + " One ad covers the whole batch.")
-                .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("export.adNote")
         }
         .disabled(working)
         .padding(.horizontal, KV.Space.l)
@@ -172,9 +166,7 @@ struct ExportSheet: View {
         #if DEBUG
         probe = ""
         #endif
-        RewardedGate.shared.requestExport {
-            run(destination)
-        }
+        run(destination)
     }
 
     private func run(_ destination: Destination) {
@@ -209,26 +201,20 @@ struct ExportSheet: View {
             if UserDefaults.standard.bool(forKey: "kvExportProbe") { probe = ExportProbe.describe(urls, failure: failure) }
             #endif
             if cancelled && urls.isEmpty {
-                RewardedGate.shared.exportEnded()
                 errorText = Exporter.ExportError.cancelled.localizedDescription
                 return
             }
             if let failure { errorText = failure }
-            guard !urls.isEmpty else {
-                RewardedGate.shared.exportEnded()
-                return
-            }
+            guard !urls.isEmpty else { return }
             switch destination {
             case .photos:
                 do {
                     try await Exporter.saveToPhotos(urls)
                     doneText = urls.count == 1 ? "Saved to Photos" : "Saved \(urls.count) photos to Photos"
                     KVHaptics.success()
-                    RewardedGate.shared.exportEnded()
                     askForReviewIfDue(.saved)
                 } catch {
                     errorText = error.localizedDescription
-                    RewardedGate.shared.exportEnded()
                 }
             case .share:
                 shareItems = ShareBatch(urls: urls)
@@ -245,12 +231,11 @@ struct ExportSheet: View {
     }
 
     private func finishedSharing() {
-        RewardedGate.shared.exportEnded()
         if doneText != nil { askForReviewIfDue(.shared) }
     }
 
     private func askForReviewIfDue(_ outcome: ReviewPromptPolicy.Outcome) {
-        let due = ReviewPromptTracker.shared.recordExport(outcome, adOrShareSheetOnScreen: RewardedGate.shared.isPresentingAd)
+        let due = ReviewPromptTracker.shared.recordExport(outcome, shareSheetOnScreen: shareItems != nil || filesItems != nil)
         guard due else { return }
         Task {
             try? await Task.sleep(nanoseconds: 1_200_000_000)

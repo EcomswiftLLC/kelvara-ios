@@ -7,7 +7,7 @@
 **App:** RAW Photo Editor: Kelvara ("Kelvara")
 **Company:** Ecom Swift LLC, 30 N Gould St #37906, Sheridan, WY 82801, United States
 **Contact:** support@ecomswiftllc.com
-**Last updated:** November 29, 2026
+**Last updated:** December 9, 2026
 
 This policy explains what Kelvara does with information. The short version: your photos are edited on your device and are never uploaded, and the only outside party that receives any data is the advertising service that pays for the app.
 
@@ -42,7 +42,7 @@ When you save a photo to your photo library, Kelvara asks for add-only permissio
 
 ## 4. Advertising (Google AdMob)
 
-Kelvara is free and supported by ads shown through Google AdMob, a service of Google LLC. The app shows a banner ad in the photo library and, before you export, offers one rewarded ad. A batch export needs one ad. If no ad is available, the export goes ahead without one. Editing never shows an ad: the rewarded ad appears only after you choose to export.
+Kelvara is free and supported by ads shown through Google AdMob, a service of Google LLC. The app shows one banner ad at the end of the photo library. There are no other ads: the editor never shows an ad, and exporting never depends on one.
 
 To show and measure ads, the Google Mobile Ads SDK in the app may collect and use, according to Google:
 
@@ -60,7 +60,7 @@ Some US state privacy laws treat advertising of this kind as "sharing" or "targe
 - **Consent form (EEA, UK and other regions where required).** On first launch a consent form from Google's User Messaging Platform may appear. You can accept, decline or manage your choices, and reopen the form later in the app's Settings under Ad privacy choices.
 - **Tracking prompt.** After the consent step, iOS may ask whether Kelvara may track you across apps and websites owned by other companies (App Tracking Transparency). Only if you allow it can the advertising identifier be used for ads. If you tap "Ask App Not to Track", it is not shared and ads are less personalised. The app works the same either way.
 - **iOS settings.** You can change the tracking choice at any time in Settings > Privacy & Security > Tracking.
-- **Ads cannot be switched off inside the app**, because ads are how Kelvara is paid for. If ads cannot load for you (for example offline, or because of your consent choice), no banner appears and exports go ahead without an ad.
+- **Ads cannot be switched off inside the app**, because ads are how Kelvara is paid for. If ads cannot load for you (for example offline, or because of your consent choice), no banner appears. Editing and exporting work the same either way.
 - **Report an ad.** If you see an ad that is offensive or misleading, write to support@ecomswiftllc.com with roughly when you saw it and what it showed. We block ad categories and advertisers through Google AdMob where we can.
 
 ## 6. Deleting your data

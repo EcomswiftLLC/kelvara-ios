@@ -73,9 +73,6 @@ struct RootView: View {
         }
         .kvScreen()
         .task(id: appState.hasOnboarded) { await startAdsWhenReady() }
-        .onChangeCompat(of: ads.adsReady) { _, ready in
-            if ready { RewardedGate.shared.preloadIfPossible() }
-        }
     }
 
     @ViewBuilder

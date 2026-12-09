@@ -22,7 +22,7 @@ OUT = ROOT / "website" / "kelvara"
 LEGAL = ROOT / "website" / "legal"
 
 BASE = "https://ecomswiftllc.github.io/kelvara/"
-UPDATED = "2026-11-29"
+UPDATED = "2026-12-09"
 SITE_NAME = "RAW Photo Editor: Kelvara"
 SUPPORT_EMAIL = "support@ecomswiftllc.com"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -147,7 +147,7 @@ def dial_svg():
 # ----------------------------------------------------------------------------- home
 FAQ = [
     ("Is Kelvara free?",
-     "<p>Yes. There is no subscription, no in-app purchase, no account and no watermark. Ads from Google AdMob pay for the app: a banner in the photo library, and one short rewarded ad before you export. A batch export needs one ad. If no ad is available, the export goes ahead for free. Editing never needs an ad.</p>"),
+     "<p>Yes. There is no subscription, no in-app purchase, no account and no watermark. Ads from Google AdMob pay for the app: one banner at the end of the photo library. It is the only ad, and exporting never waits for it.</p>"),
     ("Which RAW files can it open?",
      "<p>Kelvara develops RAW files with Apple's own RAW decoder, so it opens Apple ProRAW, DNG and the camera RAW formats that iOS and iPadOS support on your device. It also edits HEIC, JPEG, PNG and TIFF photos.</p>"),
     ("Are my photos uploaded?",
@@ -338,20 +338,20 @@ def build_index():
     <div class="wrap">
       <h2 id="h-free">Free, paid for by ads</h2>
       <div class="section-body">
-        <p>Kelvara has no subscription and no in-app purchase. Ads from Google AdMob pay for it, and editing never needs an ad.</p>
+        <p>Kelvara has no subscription and no in-app purchase. Ads from Google AdMob pay for it.</p>
         <div class="split">
           <div>
             <h3>Where you see ads</h3>
             <ul class="plain">
-              <li>A banner in the photo library, never in the editor.</li>
-              <li>One short rewarded ad before you export. A batch export needs one ad.</li>
+              <li>One banner at the end of the photo library.</li>
+              <li>That banner is the only ad. The editor never shows one.</li>
             </ul>
           </div>
           <div>
-            <h3>When no ad is available</h3>
+            <h3>Saving and sharing</h3>
             <ul class="plain">
-              <li>The export goes ahead for free.</li>
-              <li>This happens, for example, when you are offline.</li>
+              <li>Save to Photos, Save to Files and Share run as soon as you tap them.</li>
+              <li>A batch export runs the same way.</li>
             </ul>
           </div>
         </div>
@@ -381,7 +381,7 @@ SUPPORT = [
     ("Where are my photos and edits stored?",
      "<p>When you import a photo, Kelvara copies it into the app's own private storage on your device. Your edits, history, versions and masks are saved next to that copy. Your original in Photos or Files is never changed, and nothing is uploaded. Presets and imported LUTs are stored in the same place.</p>"),
     ("How do I export, and why is there an ad?",
-     "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara. Before an export, the app offers one short rewarded ad; a batch export from the library needs one ad. If no ad is available, for example when you are offline, the export goes ahead for free. Editing never needs an ad.</p>"),
+     "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara: one banner at the end of the photo library is the only ad. Exports run as soon as you tap them.</p>"),
     ("Which keyboard shortcuts work on iPad?",
      "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
     ("How do I apply one edit to many photos?",

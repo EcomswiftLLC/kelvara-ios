@@ -20,13 +20,13 @@ KEYBOARD (editor)
 Cmd-Z undo, Shift-Cmd-Z redo, Cmd-E export, Cmd-J clipping, Cmd-\ before/after. No drag and drop.
 
 ADS (Google AdMob)
-Banner only at the end of the library grid. In Export, tapping Save to Photos, Share or Save to Files shows "Watch a short ad to export" if a rewarded ad is loaded. "Watch ad": the export runs after the ad is watched. "Not now": nothing happens. Closed early: nothing is exported; the next tap waits up to 6 s for another ad. One ad covers a whole batch, and exports for 2 minutes after the one it unlocked. With no ad available (offline, no fill, no consent) the export just runs. Editing and LUT export never show ads.
+The only ad in the app is one banner at the end of the library grid (the photo library screen), shown once it has loaded. No other screen shows an ad: not the editor, not Export, not Settings. Saving, sharing and exporting are never gated: in Export (editor Export button, Cmd-E, a photo's ... > Export, or Select > Export for a batch), Save to Photos, Share and Save to Files run as soon as they are tapped, online or offline, and nothing is asked or shown first. LUT export (Looks) runs the same way.
 
 PRIVACY PROMPTS
 After the welcome screen: Google's consent form (UMP) where required, then, if ads are allowed, Apple's tracking prompt. Any answer works. "Ad privacy choices" appears in Settings where required.
 
 RATING
-Only Apple's requestReview, after a successful save or share: from the 3rd, after 2 days or 3 sessions, not within 60 s of an ad, once per version, 120 days apart. Apple decides whether it shows. Settings "Rate Kelvara" opens the App Store review page.
+Only Apple's requestReview, after a successful save or share: from the 3rd, after 2 days or 3 sessions, never over a share sheet, once per version, 120 days apart. Apple decides whether it shows. Settings "Rate Kelvara" opens the App Store review page.
 
 Privacy: https://ecomswiftllc.github.io/kelvara/privacy/
 Support: https://ecomswiftllc.github.io/kelvara/support/

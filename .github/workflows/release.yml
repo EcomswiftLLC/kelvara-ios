@@ -56,26 +56,33 @@ jobs:
       - name: Validate privacy manifests (ITMS-91064)
         run: |
           # App Store Connect rejects any manifest with NSPrivacyTracking=true and no NSPrivacyTrackingDomains.
-          # We declare no tracking domains (iOS would block them for people who deny ATT), so every manifest must be false/absent.
+          # This step only reads the manifests: it fails the build and never changes a file.
           PB=/usr/libexec/PlistBuddy
-          LMP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
-          find "$LMP" -name PrivacyInfo.xcprivacy | while read -r f; do
+          APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
+          test -d "$APP" || { echo "No app bundle at $APP"; exit 1; }
+          test -f "$APP/PrivacyInfo.xcprivacy" || { echo "The app's own PrivacyInfo.xcprivacy is missing from $APP"; exit 1; }
+          bad=0
+          count=0
+          while IFS= read -r -d '' f; do
+            count=$((count + 1))
             tracking=$($PB -c "Print :NSPrivacyTracking" "$f" 2>/dev/null || echo missing)
-            domains=$($PB -c "Print :NSPrivacyTrackingDomains" "$f" 2>/dev/null | grep -c . || true)
-            echo "$f: NSPrivacyTracking=$tracking domains-lines=$domains"
-            if [ "$tracking" = "true" ] && [ "$domains" -le 2 ]; then
-              $PB -c "Set :NSPrivacyTracking false" "$f"
-              echo "  -> set NSPrivacyTracking false (no tracking domains declared)"
+            if $PB -c "Print :NSPrivacyTrackingDomains:0" "$f" >/dev/null 2>&1; then domains=yes; else domains=none; fi
+            echo "$f: NSPrivacyTracking=$tracking tracking-domains=$domains"
+            if [ "$tracking" = "true" ] && [ "$domains" = "none" ]; then
+              echo "::error::$f has NSPrivacyTracking=true and no NSPrivacyTrackingDomains"
+              bad=1
             fi
-          done
+          done < <(find "$APP" -name PrivacyInfo.xcprivacy -print0)
+          echo "$count privacy manifests checked"
+          [ "$bad" -eq 0 ]
 
       - name: Check production ad ids in the archive
         run: |
           LMP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
           /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$LMP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$LMP/Info.plist"
-          # The app id and both unit ids must be real: not Google's test id (3940256099942544) and not an unresolved $(...) setting.
-          for KEY in GADApplicationIdentifier KVBannerAdUnitID KVRewardedAdUnitID; do
+          # The app id and the banner unit id must be real: not Google's test id (3940256099942544) and not an unresolved $(...) setting.
+          for KEY in GADApplicationIdentifier KVBannerAdUnitID; do
             VALUE="$(/usr/libexec/PlistBuddy -c "Print :$KEY" "$LMP/Info.plist")"
             echo "$KEY = $VALUE"
             if [ -z "$VALUE" ]; then
@@ -86,6 +93,9 @@ jobs:
               '$('*) echo "$KEY was not filled in (still $VALUE)" && exit 1 ;;
             esac
           done
+
+      - name: Banner is the only ad (no rewarded step in the archive)
+        run: bash .github/scripts/check-ads.sh build/Kelvara.xcarchive/Products/Applications/Kelvara.app
 
       - name: Create distribution certificate and profile (short-lived)
         env:

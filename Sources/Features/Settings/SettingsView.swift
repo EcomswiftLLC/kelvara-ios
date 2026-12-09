@@ -34,7 +34,7 @@ struct SettingsView: View {
                 KVRow(title: "Version", symbol: "info.circle", value: "\(AppInfo.version) (\(AppInfo.build))", showsChevron: false)
                     .accessibilityElement(children: .combine)
             } footer: {
-                Text("Kelvara is made by Ecom Swift LLC. It is free, with ads. \(AdDisclosure.export) Editing never needs an ad.")
+                Text("Kelvara is made by Ecom Swift LLC. It is free. A banner ad from Google AdMob appears at the end of the photo library, and it is the only ad.")
             }
         }
         .scrollContentBackground(.hidden)

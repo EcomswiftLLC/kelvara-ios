@@ -55,6 +55,10 @@ final class MenuUITests: KVUITestCase {
     func testDeleteAPresetMenu() {
         launch()
         guard openPhoto("Tabby cat") else { return }
+        // For comparison in the log: a menu in the same panel that this change did not touch.
+        tool("curves")
+        let shapes = app.buttons["Shapes"]
+        if wait(shapes, 5), reveal(shapes) { print("HITTABLE control Shapes = \(shapes.isHittable)") }
         tool("looks")
         pause(3)
         XCTAssertFalse(app.buttons["Delete a preset"].exists, "delete menu shown with no saved preset")
@@ -108,11 +112,17 @@ final class MenuUITests: KVUITestCase {
         app.buttons.matching(identifier: "library.cell").matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
     }
 
+    /// Opens a menu with a real touch in the middle of its button, which opens nothing if something covers it.
+    /// `isHittable` is only printed: on the iOS 16 simulator XCUITest computes no hit point for some SwiftUI menus
+    /// that a touch opens normally.
     private func openMenu(_ button: XCUIElement, expecting item: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(wait(button, 10), "menu button missing", file: file, line: line)
-        XCTAssertTrue(button.isHittable, "menu button cannot be tapped", file: file, line: line)
         XCTAssertGreaterThanOrEqual(button.frame.height, 43.5, "menu button is under 44 pt tall", file: file, line: line)
-        button.tap()
+        let middle = CGPoint(x: button.frame.midX, y: button.frame.midY)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(middle), "menu button is off screen", file: file, line: line)
+        print("HITTABLE \(button.label) = \(button.isHittable)")
+        XCTAssertFalse(app.buttons[item].exists, "\(item) was on screen before the menu opened", file: file, line: line)
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(wait(app.buttons[item], 10), "the menu did not open with \(item)", file: file, line: line)
         pause(1)
     }

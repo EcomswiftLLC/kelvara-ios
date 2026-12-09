@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// The visible "..." and delete menus. Each one is opened by tapping its button (no touch and hold, no swipe),
 /// photographed while open, and then used.
@@ -66,7 +67,7 @@ final class MenuUITests: KVUITestCase {
             save.tap()
             enter(name, in: "Preset name")
             XCTAssertTrue(wait(app.buttons["Look \(name)"], 10), "preset \(name) not listed")
-            pause(2)
+            assertHasPreview(app.buttons["Look \(name)"])
         }
         let menu = app.buttons["Delete a preset"]
         guard wait(menu, 10), reveal(menu) else {
@@ -152,6 +153,34 @@ final class MenuUITests: KVUITestCase {
         button.tap()
         XCTAssertTrue(wait(app.buttons[item], 10), "the menu did not open with \(item)", file: file, line: line)
         pause(1)
+    }
+
+    /// A preset saved while the panel is open shows its picture, not an empty square: the middle of the tile must
+    /// not be one flat tone.
+    private func assertHasPreview(_ tile: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        guard reveal(tile, file: file, line: line) else { return }
+        let deadline = Date().addingTimeInterval(30)
+        var spread = 0
+        repeat {
+            pause(1)
+            spread = toneSpread(tile.screenshot().image)
+        } while spread < 24 && Date() < deadline
+        XCTAssertGreaterThanOrEqual(spread, 24, "\(tile.label) has no preview picture", file: file, line: line)
+    }
+
+    /// Lightest minus darkest grey (0-255) in the middle of the square picture at the top of a look tile.
+    private func toneSpread(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage else { return 0 }
+        let side = CGFloat(cg.width)
+        let middle = CGRect(x: side * 0.2, y: side * 0.2, width: side * 0.6, height: side * 0.6).integral
+        guard let crop = cg.cropping(to: middle) else { return 0 }
+        var pixels = [UInt8](repeating: 0, count: 256)
+        pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            context?.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        return Int(pixels.max() ?? 0) - Int(pixels.min() ?? 0)
     }
 
     private func enter(_ text: String, in field: String) {

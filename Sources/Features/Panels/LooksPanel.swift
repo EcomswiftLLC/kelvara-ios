@@ -5,14 +5,17 @@ import UniformTypeIdentifiers
 @MainActor
 final class LookThumbnailer: ObservableObject {
     @Published private(set) var images: [String: UIImage] = [:]
-    private var started = false
+    private var requested: Set<String> = []
+    private let queue = DispatchQueue(label: "kelvara.look-thumbnails", qos: .utility)
 
+    /// Renders the looks that have no preview yet, so a preset saved while the panel is open gets one too.
     func start(model: EditorModel, presets: [Preset]) {
-        guard !started else { return }
-        started = true
+        let missing = presets.filter { !requested.contains($0.id) }
+        guard !missing.isEmpty else { return }
+        requested.formUnion(missing.map(\.id))
         let project = model.project, source = model.source, base = model.recipe
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            for preset in presets {
+        queue.async { [weak self] in
+            for preset in missing {
                 let recipe = preset.apply(to: base)
                 let cg = autoreleasepool {
                     Renderer.shared.render(project: project, source: source, recipe: recipe, maxLongSide: 220, draft: true)
@@ -89,6 +92,7 @@ struct LooksPanel: View {
             }
         }
         .onAppear { thumbs.start(model: model, presets: userPresets.presets + BuiltInPresets.all) }
+        .onChangeCompat(of: userPresets.presets.map(\.id)) { thumbs.start(model: model, presets: userPresets.presets) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .plainText, .text], allowsMultipleSelection: true) { result in
             handleImport(result)
         }

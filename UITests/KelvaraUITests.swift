@@ -106,6 +106,9 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.buttons["library.choose"].exists, "Empty library has no Choose photos button")
         samples.tap()
 
+        // The header counts what is in the library. Wait for all seven: the grid moves while photos are still
+        // being added, and a tap on a moving cell is dropped.
+        XCTAssertTrue(app.staticTexts["7 photos"].waitForExistence(timeout: 90), "not all samples were imported")
         let cell = app.buttons.matching(identifier: "library.cell").firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 60), "samples did not import")
         cell.tap()

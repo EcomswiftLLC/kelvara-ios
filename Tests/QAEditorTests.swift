@@ -69,6 +69,23 @@ final class QAEditorTests: XCTestCase {
         }
     }
 
+    /// Regression: the histogram froze, or stayed empty, while a mask overlay was showing, which is on by default.
+    func testHistogramFollowsMaskEditsWithTheOverlayOn() async throws {
+        let model = try await openEditor(try sample("lake-autumn"))
+        model.tool = .masks
+        XCTAssertTrue(model.showMaskOverlay)
+        model.addMask(.linear)
+        try await settle(model)
+        let before = model.histogram
+        model.updateMask("Darken") {
+            $0.start = NormPoint(0.5, 0.9)
+            $0.end = NormPoint(0.5, 1.0)
+            $0.adjust.exposure = -3
+        }
+        try await settle(model)
+        XCTAssertNotEqual(model.histogram, before)
+    }
+
     // MARK: History and versions
 
     func testUndoRedoHistoryLimitAndVersions() async throws {

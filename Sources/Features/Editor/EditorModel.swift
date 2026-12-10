@@ -163,9 +163,17 @@ final class EditorModel: ObservableObject {
                 renderer.render(project: job.project, source: source, recipe: job.recipe, maxLongSide: long,
                                 options: job.options, draft: job.interactive)
             }
-            // The histogram reads the plain edited picture, never the clipping or mask overlays.
+            // The histogram reads the plain edited picture, never the clipping or mask overlays. While one is showing,
+            // that takes a second, small render without it.
             let plain = !job.options.clipping && job.options.showMask == nil
-            let hist = plain ? cg.flatMap { RGBAPixels($0, maxSide: 200) }.map(Histogram.init) : nil
+            let unmarked = plain ? cg : autoreleasepool { () -> CGImage? in
+                var options = job.options
+                options.clipping = false
+                options.showMask = nil
+                return renderer.render(project: job.project, source: source, recipe: job.recipe, maxLongSide: 400,
+                                       options: options, draft: true)
+            }
+            let hist = unmarked.flatMap { RGBAPixels($0, maxSide: 200) }.map(Histogram.init)
             DispatchQueue.main.async {
                 guard let self else { return }
                 if let cg { self.preview = UIImage(cgImage: cg) }

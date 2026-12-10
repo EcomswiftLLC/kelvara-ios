@@ -25,6 +25,7 @@ struct SettingsView: View {
             }
             Section("Support") {
                 Button { openURL(AppInfo.supportURL) } label: { KVRow(title: "Help and support", symbol: "questionmark.circle", external: true) }
+                ReportAdButton { KVRow(title: AdReport.title, symbol: "exclamationmark.bubble", external: true) }
                 Button {
                     if let url = AppInfo.writeReviewURL() { openURL(url) }
                 } label: { KVRow(title: "Rate Kelvara", symbol: "star", external: true) }

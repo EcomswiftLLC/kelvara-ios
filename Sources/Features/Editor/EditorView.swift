@@ -329,7 +329,8 @@ struct HistorySheet: View {
                             } label: {
                                 Image(systemName: "ellipsis")
                                     .foregroundStyle(KV.Palette.paper)
-                                    .frame(width: 44, height: 44)
+                                    // 48, not 44: iOS 26 draws a half-height sheet slightly smaller on iPhone.
+                                    .frame(width: 48, height: 48)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)

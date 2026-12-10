@@ -152,6 +152,9 @@ class KVUITestCase: XCTestCase {
             XCTFail("No library cell for \(name)", file: file, line: line)
             return false
         }
+        // Just after the editor closes, the sheet is still leaving and the library redraws the new thumbnail. Asking
+        // XCTest whether a cell can be tapped during that records a failure of its own.
+        pause(3)
         var tries = 0
         while !c.isHittable && tries < 8 {
             app.swipeUp(velocity: .slow)

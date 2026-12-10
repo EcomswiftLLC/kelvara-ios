@@ -137,9 +137,11 @@ struct DemoScreen: View {
         ZStack {
             if name == "library" || name == "home" {
                 if projects != nil { LibraryView() } else { ProgressView() }
-            } else if name == "export" || name == "batch", let projects {
-                Color.clear.sheet(isPresented: .constant(true)) {
-                    ExportSheet(projects: name == "batch" ? Array(projects.values) : [projects["lake-autumn"]].compactMap { $0 })
+            } else if name == "batch", let projects {
+                Color.clear.sheet(isPresented: .constant(true)) { ExportSheet(projects: Array(projects.values)) }
+            } else if name == "export", let model, let projects {
+                EditorView(model: model) {}.sheet(isPresented: .constant(true)) {
+                    ExportSheet(projects: [projects["lake-autumn"]].compactMap { $0 })
                 }
             } else if let model {
                 EditorView(model: model) {}
@@ -162,7 +164,7 @@ struct DemoScreen: View {
         let tool: EditorTool
         var file = "lake-autumn"
         switch name {
-        case "editor-light": tool = .light
+        case "editor-light", "export": tool = .light
         case "editor-color": tool = .color; file = "tabby-cat"
         case "editor-curves": tool = .curves
         case "editor-mixer": tool = .mixer; file = "kingfisher"

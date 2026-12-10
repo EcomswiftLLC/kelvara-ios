@@ -335,11 +335,12 @@ final class EditorModel: ObservableObject {
     private func scheduleThumbnail(after delay: Double) {
         thumbWork?.cancel()
         let snapshot = project, source = self.source, store = self.store
+        // Held directly: the editor is released as soon as it closes, often before the thumbnail has been drawn.
+        let showThumbnail = onThumbnail
         let thumb = DispatchWorkItem { [weak self] in
             let written = Renderer.shared.writeThumbnail(for: snapshot, source: source, store: store)
             DispatchQueue.main.async {
-                guard let self else { return }
-                if written { self.onThumbnail?() } else if AppActivity.isInBackground { self.thumbnailPending = true }
+                if written { showThumbnail?() } else if AppActivity.isInBackground { self?.thumbnailPending = true }
             }
         }
         thumbWork = thumb

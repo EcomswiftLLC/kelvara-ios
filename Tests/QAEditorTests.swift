@@ -323,6 +323,27 @@ final class QAEditorTests: XCTestCase {
         XCTAssertTrue(model.project.canUndo, "the change is one undo step")
     }
 
+    /// Regression: closing the editor releases it at once, and the library was then never told about the new thumbnail.
+    func testRegressionThumbnailUpdatesWhenTheEditorIsReleasedOnClose() async throws {
+        let p = try sample("tabby-cat")
+        let library = LibraryModel(store: store)
+        var model: EditorModel? = try await openEditor(p)
+        model?.onThumbnail = { [weak library] in library?.thumbnailsChanged() }
+        let revision = library.thumbRevision
+        model?.apply("Mono") { $0.color.saturation = -100 }
+        model?.flush()
+        model = nil
+        try await waitOnMain(30, "thumbnail written after the editor closed") { library.thumbRevision > revision }
+    }
+
+    /// Regression: the library's own Copy reused the groups ticked in the editor's last Copy sheet.
+    func testLibraryCopyUsesTheDefaultGroups() throws {
+        let p = try sample("tabby-cat")
+        EditClipboard.shared.groups = [.geometry]
+        LibraryModel(store: store).copyEdits(from: p)
+        XCTAssertEqual(EditClipboard.shared.groups, EditGroup.defaultSelection)
+    }
+
     /// Regression: the library re-read a photo's thumbnail before the editor had written the new one, so it kept
     /// showing the old picture after editing.
     func testRegressionLibraryShowsTheNewThumbnailAfterEditing() async throws {

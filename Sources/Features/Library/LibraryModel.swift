@@ -224,19 +224,24 @@ final class LibraryModel: ObservableObject {
 
     func copyEdits(from project: Project) {
         EditClipboard.shared.recipe = project.recipe
+        // The library offers no choice of groups, so it must not reuse what was ticked in the editor's last Copy sheet.
+        EditClipboard.shared.groups = EditGroup.defaultSelection
         noticeMessage = "Edits copied"
     }
 
-    /// Pastes the copied edits onto every selected photo (sync). Computed masks are not pasted from the library;
-    /// open a photo and paste there to have them made again for that photo.
+    /// Pastes the copied edits onto every selected photo (sync). Subject, Sky and Background masks are made from one
+    /// photo, so they are not pasted from the library; open a photo and paste there to have them made again for it.
     func pasteEdits(to ids: Set<UUID>) {
-        guard let copied = EditClipboard.shared.recipe else { return }
-        let groups = EditClipboard.shared.groups.subtracting([.masks])
+        guard var copied = EditClipboard.shared.recipe else { return }
+        var groups = EditClipboard.shared.groups
+        copied.masks.removeAll { $0.kind.isAutomatic }
+        if copied.masks.isEmpty { groups.remove(.masks) }
         var count = 0
         for id in ids {
             guard var p = projects.first(where: { $0.id == id }) else { continue }
             var r = p.recipe
             r.paste(copied, groups: groups)
+            if groups.contains(.masks) { r.masks += p.recipe.masks.filter { $0.kind.isAutomatic } }
             p.commit(r, label: "Pasted edits")
             do {
                 try store.save(p)

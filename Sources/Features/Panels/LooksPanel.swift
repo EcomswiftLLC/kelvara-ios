@@ -86,9 +86,6 @@ struct LooksPanel: View {
                         .buttonStyle(.kvSecondary)
                         .accessibilityHint(Text("Saves white balance, tone, curves, mixer and grading as a .cube file for other apps."))
                 }
-                Text("Exporting a LUT never shows an ad.")
-                    .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear { thumbs.start(model: model, presets: userPresets.presets + BuiltInPresets.all) }

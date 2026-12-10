@@ -14,7 +14,10 @@ Looks: 24 built-in; save your own preset; import .cube LUTs; export color as a L
 ONLY WITH CERTAIN CONTENT OR SYSTEMS
 - RAW/DNG files (import one; samples are not RAW): RAW decoder white balance in kelvin, decoder noise reduction, and "Camera lens profile" (off when iOS has no profile).
 - Quality: JPEG/HEIC. 16 bit: PNG/TIFF. Skin smoothing: detected faces.
-- Subject/Background masks use Apple Vision; on iOS 16 only people are detected.
+- Subject/Background masks use Apple Vision; on iOS 16 only people are detected. Sky masks need open sky along the top.
+- Pasting from the library skips Subject, Sky and Background masks; paste inside a photo to have them made for it.
+- A narrow iPad window (Split View) uses the iPhone layout, with the gear.
+- Settings also has Presets and LUTs, Storage, Help, sample photo credits and the version.
 
 KEYBOARD (editor)
 Cmd-Z undo, Shift-Cmd-Z redo, Cmd-E export, Cmd-J clipping, Cmd-\ before/after. No drag and drop.

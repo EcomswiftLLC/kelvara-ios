@@ -385,7 +385,7 @@ SUPPORT = [
     ("Which keyboard shortcuts work on iPad?",
      "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
     ("How do I apply one edit to many photos?",
-     "<p>In the editor, copy the edit. In the library, select the photos you want and paste. You can also save the edit as a preset and apply it from Looks.</p>"),
+     "<p>In the editor, copy the edit. In the library, select the photos you want and paste. Subject, Sky and Background masks are made from each photo, so paste those inside the photo. You can also save the edit as a preset and apply it from Looks.</p>"),
     ("How do I import a LUT?",
      "<p>Kelvara imports 3D LUTs in the .cube format from Files. Only import LUTs you have the right to use and that come from a source you trust. You can also export your own color adjustments as a .cube LUT.</p>"),
     ("How do I delete my data?",

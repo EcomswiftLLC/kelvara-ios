@@ -34,7 +34,7 @@ SLIDES = [
     ("editor-retouch", ["Heal, clone", "and remove spots."], "Patch-based retouching that blends into the colors around it."),
     ("editor-looks", ["24 original looks,", "plus your own."], "Save presets, import .cube LUTs, export your color as a LUT."),
     ("compare", ["Before and after,", "side by side."], "Drag the divider or hold to see the original."),
-    ("export", ["Export JPEG, HEIC,", "PNG or 16-bit TIFF."], "Full size or resized, with the camera data you choose."),
+    ("export", ["Export JPEG, HEIC,", "PNG or 16-bit TIFF."], "Full size or resized, in sRGB or Display P3."),
 ]
 
 

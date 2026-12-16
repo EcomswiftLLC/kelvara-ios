@@ -338,16 +338,17 @@ final class ToolsUITests: KVUITestCase {
             }
         }
         audit("tools")
-        press(id: "tools.compress")
-        press(id: "source.samples")
-        XCTAssertTrue(wait(element("output.library"), 60))
-        audit("compress")
-        press(id: "tool.close")
+        // From the top of the list downwards: on a small iPhone the rows above the screen are out of reach.
         press(id: "tools.enhance")
         press(id: "source.samples")
         press(app.buttons["Grainy cat"], "the grainy cat sample")
         XCTAssertTrue(wait(element("enhance.export"), 30))
         audit("enhance")
+        press(id: "tool.close")
+        press(id: "tools.compress")
+        press(id: "source.samples")
+        XCTAssertTrue(wait(element("output.library"), 60))
+        audit("compress")
         print("AUDIT-BEGIN\n" + report.joined(separator: "\n") + "\nAUDIT-END")
         let attachment = XCTAttachment(string: report.joined(separator: "\n"))
         attachment.name = "tools-accessibility-audit"

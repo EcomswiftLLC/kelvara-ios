@@ -44,7 +44,10 @@ enum AppTool: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .enhance: return "Upscale, unblur, remove noise, colorize and repair old photos"
+        case .enhance:
+            return ModelKind.supportedBySystem
+                ? "Upscale, unblur, remove noise, colorize and repair old photos"
+                : "Unblur, sharpen faces and repair old photos"
         case .cutout: return "Lift the subject onto a color, a blur or a clear background"
         case .design: return "Add words, stickers, drawings and frames, or blur a detail"
         case .collage: return "Two to nine photos in one layout"
@@ -52,7 +55,7 @@ enum AppTool: String, CaseIterable, Identifiable {
         case .watermark: return "Your name or logo on many photos at once"
         case .resize: return "Exact pixel sizes and social network presets"
         case .compress: return "Smaller files, by quality or by size"
-        case .convert: return "HEIC, JPG and PNG, or photos into one PDF"
+        case .convert: return "HEIC, JPEG and PNG, or photos into one PDF"
         case .details: return "See and remove location and camera details"
         }
     }

@@ -95,7 +95,18 @@ struct DesignHome: View {
             }
             model = DesignModel(photo: photo, tool: tool)
             #if DEBUG
-            if DebugScreens.autoSample && tool == .text { model?.addText() }
+            if DebugScreens.autoSample && tool == .text {
+                // A real caption for the captures: the sample is Lago di Tovel.
+                model?.addText()
+                if let id = model?.selectedOverlay {
+                    model?.updateOverlay(id) { overlay in
+                        if case .text(var style) = overlay.content {
+                            style.text = "Lago di Tovel"
+                            overlay.content = .text(style)
+                        }
+                    }
+                }
+            }
             #endif
         }
     }
@@ -170,6 +181,7 @@ struct DesignView: View {
                 showExport = true
             }
             .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: 18, minHeight: 44))
+            .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("design.export")
         }
         .padding(.horizontal, KV.Space.m)
@@ -263,7 +275,7 @@ struct DesignExportSheet: View {
     /// The editor opens photos at up to `PhotoLoader.editorMaxPixel` on the long side. For bigger photos the first
     /// choice says so instead of calling a scaled-down copy the full size.
     private var sizes: [(title: String, value: Int?)] {
-        [(model.photo.fullSizeChipTitle, nil), ("2048 px", 2048), ("1080 px", 1080)]
+        ExportSettings.sizeOptions.map { edge in (edge.map { "\($0) px" } ?? model.photo.fullSizeChipTitle, edge) }
     }
 
     var body: some View {
@@ -283,8 +295,8 @@ struct DesignExportSheet: View {
             .kvScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
                 }
             }
         }
@@ -310,7 +322,7 @@ struct DesignExportSheet: View {
             VStack(alignment: .leading, spacing: KV.Space.s) {
                 KVSectionTitle(text: "Format")
                 FlowLayout(spacing: KV.Space.s) {
-                    ForEach(OutputFormat.available) { format in
+                    ForEach(OutputFormat.exportFormats) { format in
                         KVChip(title: format.title, selected: options.format == format) { options.format = format }
                     }
                 }
@@ -326,7 +338,11 @@ struct DesignExportSheet: View {
             if options.format.usesQuality {
                 KVSlider(amount: "Quality",
                          value: Binding(get: { options.quality * 100 }, set: { options.quality = $0 / 100 }),
-                         range: 40...100, neutral: 92, unit: "%")
+                         range: 50...100, neutral: 92, unit: "%")
+            }
+            VStack(alignment: .leading, spacing: KV.Space.s) {
+                KVSectionTitle(text: "Photo details")
+                PhotoDetailSwitches(keepDetails: $options.keepDetails, removePrivate: $options.removePrivate)
             }
         }
     }

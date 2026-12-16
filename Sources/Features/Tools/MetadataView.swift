@@ -247,7 +247,7 @@ enum MtdReader {
         let lower = typeIdentifier.lowercased()
         if lower.contains("heic") || lower.contains("heif") { return "HEIC" }
         if lower.contains("png") { return "PNG" }
-        if lower.contains("jpeg") || lower.contains("jpg") { return "JPG" }
+        if lower.contains("jpeg") || lower.contains("jpg") { return "JPEG" }
         if lower.contains("tiff") { return "TIFF" }
         if lower.contains("dng") || lower.contains("raw") { return "RAW" }
         if lower.contains("webp") { return "WebP" }

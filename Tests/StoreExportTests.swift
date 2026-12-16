@@ -160,7 +160,7 @@ final class StoreExportTests: XCTestCase {
         let tiff = kept[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
         XCTAssertEqual(tiff?[kCGImagePropertyTIFFModel as String] as? String, "Camera")
         XCTAssertEqual(tiff?[kCGImagePropertyTIFFSoftware as String] as? String, "Kelvara")
-        s.removeLocation = false
+        s.removePrivate = false
         XCTAssertNotNil(Exporter.metadata(from: original, settings: s)[kCGImagePropertyGPSDictionary as String])
         s.keepMetadata = false
         let stripped = Exporter.metadata(from: original, settings: s)

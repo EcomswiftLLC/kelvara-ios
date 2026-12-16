@@ -27,7 +27,7 @@ CREATE
 FILES AND PRIVACY
 - Resize by pixels, percent or social sizes
 - Compress by quality or target file size
-- Convert to JPG, PNG or HEIC, or make a PDF
+- Convert to JPEG, PNG or HEIC, or make a PDF
 - See where and how a photo was taken, and save a copy without location or camera details
 
 Finish any tool by saving to Photos or Files, sharing, or keeping the result in your Kelvara library. Saving to Photos uses add-only access.
@@ -38,7 +38,7 @@ A sidebar library, an inspector beside your photo, and keyboard shortcuts in the
 NO ACCOUNT NEEDED
 One banner ad from Google AdMob sits at the end of the photo library. Saving and exporting never wait for an ad.
 
-Includes sample photos so you can try the tools right away.
+Includes sample photos, one of them a RAW file, so you can try the editor and the tools right away.
 
 Kelvara is made by Ecom Swift LLC.
 Privacy policy: https://ecomswiftllc.github.io/kelvara/privacy/

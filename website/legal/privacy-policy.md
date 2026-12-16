@@ -50,6 +50,8 @@ To show and measure ads, the Google Mobile Ads SDK in the app may collect and us
 - information about the ads you see and interact with
 - device, operating system and app information, and performance and diagnostic data such as crashes
 
+Google is the only third party that receives data through Kelvara. Every third party we share user data with provides the same or equal protection of that data as this policy describes and as Apple's App Store Review Guidelines require.
+
 Your photos are never shared with Google or with any advertiser. We do not receive this advertising data and we do not combine it with anything we hold. Google's use of the data is described in the Google Privacy Policy (https://policies.google.com/privacy) and on the page "How Google uses information from sites or apps that use our services" (https://policies.google.com/technologies/partner-sites).
 
 Some US state privacy laws treat advertising of this kind as "sharing" or "targeted advertising". Kelvara does not sell your photos. You can limit ad personalisation as described in the next section.

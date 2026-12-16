@@ -256,16 +256,15 @@ enum WmkRenderer {
 }
 
 enum WmkExporter {
-    static func build(photos: [LoadedPhoto], config: WmkConfig, format: OutputFormat, removePrivate: Bool) -> [ExportItem] {
+    static func build(photos: [LoadedPhoto], config: WmkConfig, format: OutputFormat, keepDetails: Bool = true,
+                      removePrivate: Bool = true) -> [ExportItem] {
         var items: [ExportItem] = []
         for (index, photo) in photos.enumerated() {
             let item: ExportItem? = autoreleasepool { () -> ExportItem? in
                 // A photo that cannot be decoded is left out and counted as failed, never exported as an empty picture.
                 guard let decoded = photo.decodedImage,
                       let rendered = WmkRenderer.render(photo: decoded, config: config) else { return nil }
-                let properties: [String: Any] = removePrivate
-                    ? ImageCodec.privacySafe(photo.properties)
-                    : ImageCodec.sanitized(photo.properties)
+                let properties = ImageCodec.outgoing(photo.properties, keepDetails: keepDetails, removePrivate: removePrivate)
                 guard let data = ImageCodec.encode(rendered, format: format, quality: 0.92, properties: properties) else {
                     return nil
                 }
@@ -291,6 +290,7 @@ private struct WmkPreviewKey: Equatable {
 private struct WmkExportKey: Equatable {
     let config: WmkConfig
     let format: OutputFormat
+    let keepDetails: Bool
     let removePrivate: Bool
     let photoIDs: [UUID]
 }
@@ -314,6 +314,7 @@ struct WatermarkView: View {
     @State private var ink: WmkInk = .white
     @State private var customColor: Color = Color(hex: 0x9FB7C9)
     @State private var outputFormat: OutputFormat = .jpeg
+    @State private var keepDetails: Bool = true
     @State private var removePrivate: Bool = true
     @State private var previewImage: CGImage?
     @State private var previewBase: WmkPreviewBase?
@@ -377,6 +378,7 @@ struct WatermarkView: View {
         WmkExportKey(
             config: renderConfig,
             format: outputFormat,
+            keepDetails: keepDetails,
             removePrivate: removePrivate,
             photoIDs: selection.photos.map { $0.id }
         )
@@ -734,19 +736,7 @@ struct WatermarkView: View {
                 }
             }
             .padding(.horizontal, -KV.Space.m)
-            Toggle(isOn: $removePrivate) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Remove location and identifying details")
-                        .font(KV.Font.body)
-                        .foregroundStyle(KV.Palette.paper)
-                    Text("Removes the GPS position and place names, serial numbers, owner and artist names and comments. Recommended for photos you post online.")
-                        .font(KV.Font.caption)
-                        .foregroundStyle(KV.Palette.ash)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .tint(KV.Palette.tungsten)
-            .frame(minHeight: 44)
+            PhotoDetailSwitches(keepDetails: $keepDetails, removePrivate: $removePrivate)
             saveAction
         }
     }
@@ -817,11 +807,12 @@ struct WatermarkView: View {
         guard !photos.isEmpty else { return }
         let config = renderConfig
         let format = outputFormat
+        let keep = keepDetails
         let strip = removePrivate
         isExporting = true
         exportFailed = false
         let items: [ExportItem] = await Task.detached(priority: .userInitiated) { () -> [ExportItem] in
-            WmkExporter.build(photos: photos, config: config, format: format, removePrivate: strip)
+            WmkExporter.build(photos: photos, config: config, format: format, keepDetails: keep, removePrivate: strip)
         }.value
         isExporting = false
         exportFailed = items.count < photos.count

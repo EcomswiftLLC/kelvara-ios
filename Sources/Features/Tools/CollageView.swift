@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
-/// Collage tool: pick 2 to 9 photos, choose a layout and shape, frame each photo, then save a 2160 px JPG.
+/// Collage tool: pick 2 to 9 photos, choose a layout and shape, frame each photo, then save a 2160 px JPEG.
 @MainActor
 struct CollageView: View {
     @StateObject private var model = ClgModel()
@@ -299,7 +299,7 @@ struct CollageView: View {
         VStack(alignment: .leading, spacing: KV.Space.m) {
             if model.exportItems.isEmpty {
                 createButton
-                Text("Saved as a JPG, \(exportSizeText) pixels.")
+                Text("Saved as a JPEG, \(exportSizeText) pixels.")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
             } else {
@@ -357,7 +357,7 @@ struct CollageView: View {
 
     private var readyDetail: String {
         let bytes = model.exportItems.first?.data.count ?? 0
-        return "JPG, \(exportSizeText) px, \(ByteText.string(bytes))"
+        return "JPEG, \(exportSizeText) px, \(ByteText.string(bytes))"
     }
 
     // MARK: - Actions

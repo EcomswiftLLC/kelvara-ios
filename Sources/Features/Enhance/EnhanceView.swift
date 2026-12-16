@@ -88,10 +88,12 @@ struct EnhanceView: View {
             .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: 18, minHeight: 44))
             .disabled(!model.canExport)
             .accessibilityHint(Text("Choose a format and size, then save or share"))
+            .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("enhance.export")
         }
         .padding(.horizontal, KV.Space.m)
         .padding(.vertical, KV.Space.s)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var compareArea: some View {
@@ -157,7 +159,7 @@ struct EnhanceView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: KV.Space.s) {
-                    ForEach(ToolKind.allCases) { tool in
+                    ForEach(ToolKind.offered) { tool in
                         toolButton(tool, compact: true).id(tool)
                     }
                 }
@@ -233,7 +235,7 @@ struct EnhanceView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: KV.Space.m) {
                     VStack(spacing: 2) {
-                        ForEach(ToolKind.allCases) { tool in toolButton(tool, compact: false) }
+                        ForEach(ToolKind.offered) { tool in toolButton(tool, compact: false) }
                     }
                     KVHairline()
                     controls

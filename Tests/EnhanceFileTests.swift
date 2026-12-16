@@ -73,7 +73,7 @@ final class EnhanceFileTests: XCTestCase {
         let written = try Data(contentsOf: result.item.url)
         XCTAssertNil(TestImages.properties(of: written)[kCGImagePropertyGPSDictionary as String])
 
-        options.keepMetadata = true
+        options.removePrivate = false
         let kept = try await EnhanceRenderer.render(asset, recipe: [], options: options, enhancer: noModels,
                                                     cancel: CancelToken(), progress: { _ in })
         let keptData = try Data(contentsOf: kept.item.url)

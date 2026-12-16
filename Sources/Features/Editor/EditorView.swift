@@ -153,10 +153,13 @@ struct EditorView: View {
             .buttonStyle(KVButtonStyle(kind: .primary, horizontalPadding: tight ? 14 : KV.Space.l, minHeight: tight ? 44 : 50))
             .layoutPriority(1)
             .keyboardShortcut("e", modifiers: .command)
+            .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("editor.export")
         }
         .padding(.horizontal, KV.Space.s)
         .padding(.vertical, 6)
+        // Like the system bars: the words stop growing here, and a long press shows them large.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     /// Writes the edits, develops the photo and hands it to the tool.
@@ -192,6 +195,8 @@ struct EditorView: View {
                     .frame(width: 148, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: KV.Radius.chip).fill(Color.black.opacity(0.62)))
                     .overlay(RoundedRectangle(cornerRadius: KV.Radius.chip).strokeBorder(KV.Palette.line))
+                    // It lies on the photo, so it stays small at every text size.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                 }
             }
             .padding(KV.Space.s)

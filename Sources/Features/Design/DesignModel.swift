@@ -7,6 +7,8 @@ struct DesignExportOptions: Equatable {
     /// Longest side in pixels. Nil keeps the full size.
     var maxLongSide: Int? = nil
     var quality: Double = 0.92
+    var keepDetails = true
+    var removePrivate = true
 }
 
 /// Why an export could not be made. Each case has wording the person can act on.
@@ -188,13 +190,11 @@ final class DesignModel: ObservableObject {
         add(Overlay(content: .text(TextStyle())))
     }
 
-    func addEmoji(_ emoji: String) {
+    /// A new sticker lands near the middle, a little off so that two in a row don't hide each other.
+    func addSticker(_ shape: StickerShape, colorHex: UInt32) {
         let jitter = CGFloat.random(in: -0.05...0.05)
-        add(Overlay(content: .emoji(emoji), center: CGPoint(x: 0.5 + jitter, y: 0.5 + jitter)))
-    }
-
-    func addSymbol(_ name: String, colorHex: UInt32) {
-        add(Overlay(content: .symbol(SymbolStyle(name: name, colorHex: colorHex))))
+        add(Overlay(content: .sticker(StickerStyle(shape: shape, colorHex: colorHex)),
+                    center: CGPoint(x: 0.5 + jitter, y: 0.5 + jitter)))
     }
 
     private func add(_ overlay: Overlay) {
@@ -289,7 +289,8 @@ final class DesignModel: ObservableObject {
             cg = composed
         }
 
-        let properties = ImageCodec.privacySafe(photo.properties)
+        let properties = ImageCodec.outgoing(photo.properties, keepDetails: options.keepDetails,
+                                             removePrivate: options.removePrivate)
         guard let data = ImageCodec.encode(cg, format: format, quality: options.quality, properties: properties) else {
             return .failure(.encodeFailed)
         }

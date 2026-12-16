@@ -1,7 +1,7 @@
 # Sample photo credits (Kelvara)
 
-The seven editor sample photos in `Sources/Resources/Samples/` are real, unedited photographs from Pexels, the same files
-used by Clarivo (retrieved 2026-11-25; byte sizes and pixel sizes verified identical on 2026-11-29). The app lists the
+The seven editor JPEG sample photos in `Sources/Resources/Samples/` are real, unedited photographs from Pexels, retrieved
+2026-11-25. The app lists the
 credits in Settings > Sample photo credits.
 
 Source and licence
@@ -18,6 +18,12 @@ Source and licence
 | tabby-cat.jpg | Original | Samuel Sweet, Pexels | https://www.pexels.com/photo/a-close-up-shot-of-a-cat-6145891/ | Pexels License | 2400x2125 | 711558 |
 | portrait-woman.jpg | Original | Pedro H. Novais, Pexels | https://www.pexels.com/photo/portrait-of-woman-with-braided-hair-outdoors-38866875/ | Pexels License | 2400x1600 | 373594 |
 | portrait-man.jpg | Original | Noorain Saleem, Pexels | https://www.pexels.com/photo/an-elderly-bearded-man-smiling-11905784/ | Pexels License | 1600x2400 | 802054 |
+
+## RAW sample
+
+`lake-autumn-raw.dng` is a LinearRaw DNG made by Ecom Swift LLC from `lake-autumn.jpg` above (scaled to 1500x1000,
+converted to linear light, 9000520 bytes) with `tools/make_test_dng.py`. It is listed in the app as "RAW sample (DNG)", so
+the RAW tools can be tried without a camera. Credit and licence are those of the source photo (Gio Spigo, Pexels License).
 
 ## Enhance samples
 

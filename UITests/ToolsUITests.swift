@@ -2,6 +2,30 @@ import XCTest
 
 /// Every tool outside the photo editor, opened from the Tools screen and taken to a finished file.
 final class ToolsUITests: KVUITestCase {
+    /// The RAW sample opens as a RAW file, with the controls only RAW files have.
+    func testRAWSampleShowsTheRAWControls() throws {
+        launch()
+        XCTAssertTrue(openPhoto("RAW sample"))
+        let badge = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "RAW, ")).firstMatch
+        if #unavailable(iOS 17.0), !badge.waitForExistence(timeout: 10) {
+            throw XCTSkip("This iOS 16 simulator has no RAW decoder; check RAW on a real device")
+        }
+        XCTAssertTrue(wait(badge, 20), "the sample did not open as RAW")
+        shot("raw-editor")
+        func words(_ start: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+        }
+        tool("color")
+        reveal(words("RAW white balance is set"))
+        shot("raw-color")
+        tool("detail")
+        reveal(words("RAW files use the RAW decoder"))
+        shot("raw-detail")
+        tool("lens")
+        reveal(words("Camera lens profile"))
+        shot("raw-lens")
+    }
+
     private var anything: XCUIElementQuery { app.descendants(matching: .any) }
 
     /// True when the middle of the element is inside the window. Asking XCTest whether something off screen can be
@@ -315,8 +339,29 @@ final class ToolsUITests: KVUITestCase {
             XCTAssertTrue(wait(element("output.photos"), 120), "\(tool) showed no result")
             expectFitsWidth("output.photos")
             shot("a11y-xxxl-\(tool)")
+            if tool == "resize" {
+                let width = app.textFields["Width in pixels"]
+                for _ in 0..<30 where !onScreen(width) { app.swipeDown() }
+                XCTAssertTrue(onScreen(width), "the width field was not found")
+                shot("a11y-xxxl-resize-fields")
+            }
             press(id: "tool.close")
         }
+        press(id: "tools.enhance", timeout: 120)
+        press(id: "source.samples", timeout: 120)
+        press(app.buttons["Grainy cat"], "the grainy cat sample", timeout: 120)
+        XCTAssertTrue(wait(element("enhance.export"), 60), "the workspace did not open")
+        shot("a11y-xxxl-enhance")
+        expectFitsWidth("enhance.export")
+        press(id: "tool.close")
+        press(id: "tools.design", timeout: 120)
+        press(id: "source.samples", timeout: 120)
+        press(app.buttons["Kingfisher"], "the kingfisher sample", timeout: 120)
+        XCTAssertTrue(wait(element("design.export"), 60), "the design editor did not open")
+        shot("a11y-xxxl-design")
+        press(id: "design.export")
+        XCTAssertTrue(wait(element("output.photos"), 120), "the design export showed no result")
+        shot("a11y-xxxl-design-export")
     }
 
     /// Apple's accessibility audit on the new screens. The findings are written to the test log.

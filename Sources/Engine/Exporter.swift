@@ -42,7 +42,7 @@ struct ExportSettings: Codable, Equatable {
     /// Long edge in pixels; nil keeps the full size.
     var longEdge: Int? = nil
     var keepMetadata = true
-    var removeLocation = true
+    var removePrivate = true
     var colorSpace: ExportColorSpace = .displayP3
     var sixteenBit = false
 
@@ -114,37 +114,16 @@ enum Exporter {
         return CGSize(width: (full.width * s).rounded(), height: (full.height * s).rounded())
     }
 
-    /// Metadata to write: the original's camera data without orientation, size or (optionally) location.
+    /// Metadata to write: the original's, as the two switches say, without what no longer describes the new pixels.
     static func metadata(from properties: [String: Any], settings: ExportSettings) -> [String: Any] {
         guard settings.keepMetadata else {
             return [kCGImagePropertyTIFFDictionary as String: [kCGImagePropertyTIFFSoftware as String: "Kelvara"]]
         }
-        var p = properties
-        for key in [kCGImagePropertyOrientation, kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight,
-                    kCGImagePropertyDepth, kCGImagePropertyColorModel, kCGImagePropertyProfileName,
-                    kCGImagePropertyDNGDictionary, kCGImagePropertyMakerAppleDictionary] {
-            p[key as String] = nil
-        }
-        if settings.removeLocation {
-            p[kCGImagePropertyGPSDictionary as String] = nil
-            // Place names written by photo software (IPTC) are location too.
-            if var iptc = p[kCGImagePropertyIPTCDictionary as String] as? [String: Any] {
-                for key in [kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
-                            kCGImagePropertyIPTCCountryPrimaryLocationName, kCGImagePropertyIPTCCountryPrimaryLocationCode] {
-                    iptc[key as String] = nil
-                }
-                p[kCGImagePropertyIPTCDictionary as String] = iptc
-            }
-        }
+        var p = ImageCodec.outgoing(properties, keepDetails: true, removePrivate: settings.removePrivate)
+        for key in [kCGImagePropertyDNGDictionary, kCGImagePropertyMakerAppleDictionary] { p[key as String] = nil }
         var tiff = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] ?? [:]
-        tiff[kCGImagePropertyTIFFOrientation as String] = nil
         tiff[kCGImagePropertyTIFFSoftware as String] = "Kelvara"
         p[kCGImagePropertyTIFFDictionary as String] = tiff
-        if var exif = p[kCGImagePropertyExifDictionary as String] as? [String: Any] {
-            exif[kCGImagePropertyExifPixelXDimension as String] = nil
-            exif[kCGImagePropertyExifPixelYDimension as String] = nil
-            p[kCGImagePropertyExifDictionary as String] = exif
-        }
         return p
     }
 

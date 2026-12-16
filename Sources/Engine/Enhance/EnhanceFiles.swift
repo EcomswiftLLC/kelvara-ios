@@ -54,8 +54,8 @@ enum ImageDecoder {
     }
 }
 
-/// Writes finished photos. Metadata is either kept (camera, date, location, with orientation reset because the
-/// pixels are already upright) or stripped completely, including GPS.
+/// Writes finished photos. Metadata follows the two photo-detail switches (with orientation reset because the pixels
+/// are already upright) or is stripped completely.
 enum ImageWriter {
     /// Top-level metadata dictionaries carried over when keeping metadata.
     static let keptDictionaries: [CFString] = [
@@ -64,12 +64,14 @@ enum ImageWriter {
     ]
 
     /// Properties for `CGImageDestinationAddImage`.
-    static func properties(format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool, size: PixelSize) -> [CFString: Any] {
+    static func properties(format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool, removePrivate: Bool = true,
+                           size: PixelSize) -> [CFString: Any] {
         var properties: [CFString: Any] = [kCGImagePropertyOrientation: 1]
         if format.usesQuality {
             properties[kCGImageDestinationLossyCompressionQuality] = min(max(quality, 0.05), 1)
         }
-        guard keepMetadata, let source = sourceMetadata else { return properties }
+        guard keepMetadata, let original = sourceMetadata else { return properties }
+        let source = ImageCodec.outgoing(original, keepDetails: true, removePrivate: removePrivate)
         for key in keptDictionaries {
             guard var dictionary = source[key as String] as? [String: Any] else { continue }
             if key == kCGImagePropertyTIFFDictionary {
@@ -84,21 +86,23 @@ enum ImageWriter {
         return properties
     }
 
-    static func data(_ image: CGImage, format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool) -> Data? {
+    static func data(_ image: CGImage, format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool,
+                     removePrivate: Bool = true) -> Data? {
         let output = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(output as CFMutableData, format.utType.identifier as CFString, 1, nil) else { return nil }
-        let props = properties(format: format, quality: quality, sourceMetadata: sourceMetadata, keepMetadata: keepMetadata,
+        let props = properties(format: format, quality: quality, sourceMetadata: sourceMetadata, keepMetadata: keepMetadata, removePrivate: removePrivate,
                                size: PixelSize(width: image.width, height: image.height))
         CGImageDestinationAddImage(destination, image, props as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return output as Data
     }
 
-    static func write(_ image: CGImage, to url: URL, format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool) throws {
+    static func write(_ image: CGImage, to url: URL, format: OutputFormat, quality: Double, sourceMetadata: [String: Any]?, keepMetadata: Bool,
+                      removePrivate: Bool = true) throws {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, format.utType.identifier as CFString, 1, nil) else {
             throw EnhanceError.writeFailed
         }
-        let props = properties(format: format, quality: quality, sourceMetadata: sourceMetadata, keepMetadata: keepMetadata,
+        let props = properties(format: format, quality: quality, sourceMetadata: sourceMetadata, keepMetadata: keepMetadata, removePrivate: removePrivate,
                                size: PixelSize(width: image.width, height: image.height))
         CGImageDestinationAddImage(destination, image, props as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw EnhanceError.writeFailed }

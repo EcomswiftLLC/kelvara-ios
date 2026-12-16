@@ -49,6 +49,36 @@ final class RAWTests: XCTestCase {
         XCTAssertEqual(out.extent.size, warm.extent.size)
     }
 
+    /// Mean red, green and blue of a picture, 0 to 255 each.
+    private func means(_ image: CIImage) -> (red: Double, green: Double, blue: Double) {
+        let average = image.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: image.extent)])
+        var pixel = [UInt8](repeating: 0, count: 4)
+        Renderer.shared.context.render(average, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                                       format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        return (Double(pixel[0]), Double(pixel[1]), Double(pixel[2]))
+    }
+
+    /// The RAW sample inside the app is developed by the RAW decoder, and the decoder's own controls change it.
+    func testBundledRAWSampleIsDevelopedAsRAW() throws {
+        try RAWDecoder.require()
+        let sample = try XCTUnwrap(SamplePhotos.all.first { $0.ext == "dng" }, "no RAW sample listed")
+        let source = try PhotoSource(url: try XCTUnwrap(SamplePhotos.url(sample), "the RAW sample is not in the app"))
+        XCTAssertTrue(source.isRAW)
+        XCTAssertEqual(source.size, CGSize(width: 1500, height: 1000))
+        XCTAssertNotNil(source.asShotTemperature)
+        func developed(_ change: (inout EditRecipe) -> Void) throws -> (red: Double, green: Double, blue: Double) {
+            var recipe = EditRecipe()
+            change(&recipe)
+            return means(try XCTUnwrap(source.image(maxLongSide: 300, recipe: recipe)))
+        }
+        let base = try developed { _ in }
+        let brighter = try developed { $0.light.exposure = 1 }
+        XCTAssertGreaterThan(brighter.green, base.green + 10, "exposure is applied in the decoder")
+        let warmer = try developed { $0.color.temperature = 80 }
+        XCTAssertGreaterThan(warmer.red - warmer.blue, base.red - base.blue + 5, "white balance is applied in the decoder")
+        _ = try developed { $0.detail.noiseLuminance = 80; $0.detail.noiseColor = 80 }
+    }
+
     func testRAWImportsAsARAWProjectAndExports() throws {
         try RAWDecoder.require()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("KelvaraRAW-\(UUID().uuidString)")

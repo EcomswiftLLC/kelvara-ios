@@ -103,6 +103,22 @@ final class EnhanceRecipeTests: XCTestCase {
         }
     }
 
+    /// On iOS 16 the models can't run: nothing that needs one may be offered or promised.
+    func testNothingThatCanOnlyFailIsOffered() {
+        XCTAssertEqual(ToolKind.offered(modelsSupported: false), [.unblur, .portrait, .restore])
+        XCTAssertEqual(ToolKind.offered(modelsSupported: true), ToolKind.allCases)
+        XCTAssertEqual(ToolSettings.Preset.available(modelsSupported: false), [.oldPhoto, .unblur, .portrait])
+        for preset in ToolSettings.Preset.available(modelsSupported: false) {
+            for tool in preset.settings(modelsSupported: false).enabled {
+                XCTAssertNil(tool.requiredModel, "\(preset.title) still needs a model for \(tool.title)")
+            }
+            XCTAssertFalse(preset.detail(modelsSupported: false).lowercased().contains("coloriz"), preset.title)
+        }
+        for tool in ToolKind.allCases {
+            XCTAssertEqual(tool.requiredModel, ToolSettings().operation(for: tool).requiredModel, "\(tool) and its step disagree")
+        }
+    }
+
     func testPresetSettingsMakeRecipes() {
         for preset in ToolSettings.Preset.available {
             XCTAssertFalse(preset.settings.recipe.isEmpty, preset.title)

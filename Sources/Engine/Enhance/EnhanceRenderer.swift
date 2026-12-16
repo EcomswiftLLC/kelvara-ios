@@ -49,12 +49,15 @@ enum ExportSize: Hashable {
     case factor(Int)
     /// A long side in pixels.
     case custom(Int)
+    /// One of the fixed sizes: at most this many pixels on the long side, never enlarged.
+    case longSide(Int)
 
     var title: String {
         switch self {
-        case .factor(1): return "Original"
+        case .factor(1): return "Full size"
         case .factor(let f): return "\(f)×"
         case .custom: return "Custom"
+        case .longSide(let long): return "\(long) px"
         }
     }
 }
@@ -64,8 +67,9 @@ struct EnhanceExportOptions: Hashable {
     var size: ExportSize = .factor(1)
     /// 0...1, for JPG and HEIC.
     var quality: Double = 0.92
-    /// Keep camera details and location. Off strips all metadata, including GPS.
-    var keepMetadata: Bool = false
+    /// Keep date, camera and exposure settings. Off strips all metadata.
+    var keepMetadata: Bool = true
+    var removePrivate: Bool = true
 }
 
 /// One finished file on disk.
@@ -88,6 +92,7 @@ enum EnhanceRenderer {
         switch size {
         case .factor(let f): factor = f
         case .custom(let long): factor = SizeCap.factor(toReach: SizeCap.size(for: source, longSide: long), from: source)
+        case .longSide: factor = 1
         }
         if factor > 1 { ops.append(.upscale(factor: factor)) }
         return Recipe.normalized(ops)
@@ -102,6 +107,8 @@ enum EnhanceRenderer {
         case .custom(let long):
             let target = SizeCap.size(for: source, longSide: long)
             return (target, target.longSide < long)
+        case .longSide(let long):
+            return (source.longSide > long ? SizeCap.size(for: source, longSide: long) : source, false)
         }
     }
 
@@ -123,7 +130,13 @@ enum EnhanceRenderer {
         let source = PixelSize(width: full.width, height: full.height)
         let ops = operations(recipe: recipe, size: options.size, source: source)
         var output = try await enhancer.run(ops, on: full, applyCap: true, cancel: cancel, progress: { progress($0 * 0.95) })
-        if case .custom(let long) = options.size {
+        var requestedLongSide: Int?
+        switch options.size {
+        case .custom(let long): requestedLongSide = long
+        case .longSide(let long) where source.longSide > long: requestedLongSide = long
+        default: break
+        }
+        if let long = requestedLongSide {
             let target = SizeCap.size(for: source, longSide: long)
             if output.image.width != target.width || output.image.height != target.height,
                let resized = Enhancer.resize(output.image, to: target) {
@@ -134,7 +147,8 @@ enum EnhanceRenderer {
         try FileManager.default.createDirectory(at: exportsFolder, withIntermediateDirectories: true)
         let url = exportsFolder.appendingPathComponent(fileName(for: asset.title, format: options.format))
         try ImageWriter.write(output.image, to: url, format: options.format, quality: options.quality,
-                              sourceMetadata: asset.metadata, keepMetadata: options.keepMetadata)
+                              sourceMetadata: asset.metadata, keepMetadata: options.keepMetadata,
+                              removePrivate: options.removePrivate)
         progress(1)
         let item = RenderedFile(url: url, format: options.format, pixelSize: PixelSize(width: output.image.width, height: output.image.height))
         return Result(item: item, image: output.image, notes: output.notes)

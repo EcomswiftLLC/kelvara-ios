@@ -149,7 +149,7 @@ final class DesignTests: XCTestCase {
         let data = try XCTUnwrap(ImageCodec.encode(makeCheckerSource(), format: .jpeg, quality: 0.9, properties: gps))
         let model = DesignModel(photo: try XCTUnwrap(PhotoLoader.load(data: data)))
         model.commit { $0.frame.fit = .square }
-        model.addSymbol("star.fill", colorHex: 0xE9B872)
+        model.addSticker(.star, colorHex: 0xE9B872)
         let item = try await model.renderExport(options: DesignExportOptions()).get()
         let decoded = try XCTUnwrap(PhotoLoader.decode(item.data, maxPixel: 1000))
         XCTAssertEqual(decoded.width, 200)
@@ -157,6 +157,31 @@ final class DesignTests: XCTestCase {
         let source = try XCTUnwrap(CGImageSourceCreateWithData(item.data as CFData, nil))
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
         XCTAssertNil(properties?[kCGImagePropertyGPSDictionary as String])
+    }
+
+    /// Every sticker is our own drawing: it has a name, stays on its board and belongs to one group.
+    func testStickerDrawings() {
+        XCTAssertEqual(Set(StickerShape.allCases.map(\.title)).count, StickerShape.allCases.count)
+        for shape in StickerShape.allCases {
+            let box = shape.drawing.boundingRect
+            XCTAssertFalse(box.isEmpty && !shape.isLine, "\(shape) draws nothing")
+            XCTAssertTrue(CGRect(x: 0, y: 0, width: 100, height: 100).contains(box), "\(shape) leaves the board: \(box)")
+            XCTAssertGreaterThan(max(box.width, box.height), 40, "\(shape) is too small")
+        }
+        for group in StickerShape.Category.allCases {
+            XCTAssertGreaterThanOrEqual(StickerShape.allCases.filter { $0.category == group }.count, 7, group.rawValue)
+        }
+    }
+
+    /// A sticker reaches the exported picture in its own color.
+    @MainActor
+    func testStickerIsDrawnIntoTheExport() async throws {
+        let data = try XCTUnwrap(ImageCodec.encode(makeCheckerSource(), format: .png, quality: 1, properties: [:]))
+        let model = DesignModel(photo: try XCTUnwrap(PhotoLoader.load(data: data)))
+        let plain = try await model.renderExport(options: DesignExportOptions()).get()
+        model.addSticker(.block, colorHex: 0xE9B872)
+        let stickered = try await model.renderExport(options: DesignExportOptions()).get()
+        XCTAssertNotEqual(plain.data, stickered.data)
     }
 
     func testEverySwatchHasASpokenName() {

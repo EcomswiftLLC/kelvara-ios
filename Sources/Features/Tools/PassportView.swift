@@ -714,7 +714,7 @@ struct PassportView: View {
             if output == .sheet {
                 sheetOptions
             } else {
-                Text("One JPG at \(Int(photoPixelSize.width)) \u{00D7} \(Int(photoPixelSize.height)) pixels, set to print at 300 dpi.")
+                Text("One JPEG at \(Int(photoPixelSize.width)) \u{00D7} \(Int(photoPixelSize.height)) pixels, set to print at 300 dpi.")
                     .font(KV.Font.callout)
                     .foregroundStyle(KV.Palette.ash)
                     .fixedSize(horizontal: false, vertical: true)

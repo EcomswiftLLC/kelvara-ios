@@ -405,8 +405,8 @@ def build_index():
 SUPPORT = [
     ("Where are the tools?",
      "<p>On iPhone, open the Tools tab. On iPad, choose All tools in the sidebar. A photo in the library can also go straight to Enhance, Remove background, or Text, stickers and blur from its ... button or the editor's More menu.</p>"),
-    ("Why do Upscale, Remove noise or Colorize say they need iOS 17?",
-     "<p>Those three tools run models built for iOS 17 and later. On iOS 16 the other tools work as usual.</p>"),
+    ("Why don't I see Upscale, Remove noise or Colorize?",
+     "<p>Those three tools run models built for iOS 17 and later, so on iOS 16 they are not shown. The other tools work as usual.</p>"),
     ("Remove background found no subject",
      "<p>Use a photo with a person or object clearly in front of its background. On iOS 16 only people are detected.</p>"),
     ("Which RAW files does Kelvara support?",

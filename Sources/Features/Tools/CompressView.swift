@@ -23,6 +23,7 @@ private struct CmpSettings: Equatable {
     var mode: CmpMode
     var quality: Int
     var targetKB: Int
+    var keepDetails: Bool
     var removePrivate: Bool
 }
 
@@ -116,9 +117,8 @@ private final class CmpModel: ObservableObject {
             let result: CmpResult? = await Task.detached(priority: .userInitiated) { () -> CmpResult? in
                 // Decoding happens here, off the main thread. A file that cannot be decoded is a failed photo, never an empty export.
                 guard let image = photo.decodedImage else { return nil }
-                let properties: [String: Any] = jobSettings.removePrivate
-                    ? ImageCodec.privacySafe(photo.properties)
-                    : photo.properties
+                let properties = ImageCodec.outgoing(photo.properties, keepDetails: jobSettings.keepDetails,
+                                                     removePrivate: jobSettings.removePrivate)
                 return CmpEngine.compress(image, properties: properties, settings: jobSettings, originalBytes: photo.originalBytes)
             }.value
             if Task.isCancelled { return }
@@ -161,6 +161,7 @@ struct CompressView: View {
     @State private var mode: CmpMode = .quality
     @State private var quality: Double = CompressView.defaultQuality
     @State private var targetKB: Double = 500
+    @State private var keepDetails: Bool = true
     @State private var removePrivate: Bool = true
 
     init() {}
@@ -178,6 +179,7 @@ struct CompressView: View {
             mode: mode,
             quality: Int(quality.rounded()),
             targetKB: Int((targetKB / 10).rounded()) * 10,
+            keepDetails: keepDetails,
             removePrivate: removePrivate
         )
     }
@@ -293,7 +295,7 @@ struct CompressView: View {
                 }
             }
             if format == .heic {
-                Text("HEIC files are about half the size of JPG at the same quality. Some older computers and websites cannot open them.")
+                Text("HEIC files are about half the size of JPEG at the same quality. Some older computers and websites cannot open them.")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
                     .fixedSize(horizontal: false, vertical: true)
@@ -338,19 +340,7 @@ struct CompressView: View {
     }
 
     private var privacyToggle: some View {
-        Toggle(isOn: $removePrivate) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Remove location and identifying details")
-                    .font(KV.Font.body)
-                    .foregroundStyle(KV.Palette.paper)
-                Text("Removes the GPS position and place names, camera and lens serial numbers, owner and artist names, comments and maker notes. The date and camera settings stay.")
-                    .font(KV.Font.caption)
-                    .foregroundStyle(KV.Palette.ash)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .tint(KV.Palette.tungsten)
-        .frame(minHeight: 44)
+        PhotoDetailSwitches(keepDetails: $keepDetails, removePrivate: $removePrivate)
     }
 
     // MARK: Results

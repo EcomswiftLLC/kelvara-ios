@@ -39,9 +39,13 @@ struct ToolSettings: Equatable {
             }
         }
 
-        var detail: String {
+        var detail: String { detail(modelsSupported: ModelKind.supportedBySystem) }
+
+        func detail(modelsSupported: Bool) -> String {
             switch self {
-            case .oldPhoto: return "Remove scratches, then colorize black-and-white prints."
+            case .oldPhoto:
+                return modelsSupported ? "Remove scratches, then colorize black-and-white prints."
+                                       : "Remove dust and thin scratches, and lift faded tones."
             case .upscale2x: return "Twice the pixels each way."
             case .upscale4x: return "Four times the pixels each way."
             case .unblur: return "Firm up slightly soft or shaken photos."
@@ -50,12 +54,17 @@ struct ToolSettings: Equatable {
             }
         }
 
-        /// The presets this device can run. A preset keeps the steps that work (Old photo still restores on iOS 16).
-        static var available: [Preset] {
-            allCases.filter { !$0.settings.enabled.isEmpty }
+        /// The presets this device can run. A preset keeps the steps that work (Old photo still restores on iOS 16),
+        /// and one with no step left is not offered.
+        static var available: [Preset] { available(modelsSupported: ModelKind.supportedBySystem) }
+
+        static func available(modelsSupported: Bool) -> [Preset] {
+            allCases.filter { !$0.settings(modelsSupported: modelsSupported).enabled.isEmpty }
         }
 
-        var settings: ToolSettings {
+        var settings: ToolSettings { settings(modelsSupported: ModelKind.supportedBySystem) }
+
+        func settings(modelsSupported: Bool) -> ToolSettings {
             var s = ToolSettings()
             switch self {
             case .oldPhoto: s.enabled = [.restore, .colorize]
@@ -65,7 +74,7 @@ struct ToolSettings: Equatable {
             case .lowLight: s.enabled = [.denoise]
             case .portrait: s.enabled = [.portrait]
             }
-            if !ModelKind.supportedBySystem { s.enabled = s.enabled.filter { $0.requiredModel == nil } }
+            if !modelsSupported { s.enabled = s.enabled.filter { $0.requiredModel == nil } }
             return s
         }
     }

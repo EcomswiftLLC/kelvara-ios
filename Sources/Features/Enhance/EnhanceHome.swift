@@ -47,7 +47,9 @@ struct EnhanceHome: View {
         NavigationStack {
             ToolScreen(
                 title: "Enhance",
-                subtitle: "Upscale, unblur, remove noise, sharpen faces, colorize and repair old photos. It all runs on your device."
+                subtitle: ModelKind.supportedBySystem
+                    ? "Upscale, unblur, remove noise, sharpen faces, colorize and repair old photos. It all runs on your device."
+                    : "Unblur, sharpen faces and repair old photos. It all runs on your device."
             ) {
                 if opening {
                     HStack(spacing: KV.Space.s) {

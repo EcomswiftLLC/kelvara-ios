@@ -94,7 +94,10 @@ enum ToolKind: String, CaseIterable, Identifiable, Codable {
         case .upscale: return "Adds pixels with an on-device AI model, for crisp prints and crops."
         case .unblur: return "Firms up slightly soft or shaken photos. It cannot undo heavy blur or bring back detail the camera never caught."
         case .denoise: return "Smooths the grain of low-light photos with an on-device AI model."
-        case .portrait: return "Finds faces and enhances them with the upscale model, blended softly into the photo."
+        case .portrait:
+            return ModelKind.supportedBySystem
+                ? "Finds faces and enhances them with the upscale model, blended softly into the photo."
+                : "Finds faces and sharpens them, blended softly into the photo."
         case .colorize: return "Adds natural color to black-and-white photos. The colors are a model's best guess."
         case .restore: return "Removes dust and thin scratches, and lifts faded, yellowed tones."
         }
@@ -102,17 +105,24 @@ enum ToolKind: String, CaseIterable, Identifiable, Codable {
 
     var requiredModel: ModelKind? {
         switch self {
-        case .upscale: return .superResolution
+        case .upscale, .denoise: return .superResolution
         case .colorize: return .colorize
-        default: return nil
+        case .unblur, .portrait, .restore: return nil
         }
+    }
+
+    /// The tools this system can run. Where the models can't run (iOS 16) their tools are not shown at all.
+    static var offered: [ToolKind] { offered(modelsSupported: ModelKind.supportedBySystem) }
+
+    static func offered(modelsSupported: Bool) -> [ToolKind] {
+        allCases.filter { modelsSupported || $0.requiredModel == nil }
     }
 }
 
 enum ModelKind: String, CaseIterable, Codable {
     case superResolution, colorize
 
-    /// The bundled models are built for iOS 17 and later. On iOS 16 the tools that need one say so instead.
+    /// The bundled models are built for iOS 17 and later. On iOS 16 the tools that need one are not offered.
     static var supportedBySystem: Bool {
         if #available(iOS 17.0, *) { return true }
         return false

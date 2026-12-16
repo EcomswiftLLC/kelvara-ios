@@ -168,64 +168,30 @@ struct TextPanel: View {
 
 struct StickerPanel: View {
     @ObservedObject var model: DesignModel
-    @State private var category: String = "Smiles"
-    @State private var symbolColor: UInt32 = 0xFFFFFF
-
-    private let emoji: [(name: String, items: [String])] = [
-        ("Smiles", ["😀", "😂", "😍", "🥰", "😎", "🤩", "😘", "😜", "🤔", "😴", "🥳", "😇", "🤗", "😭", "😡", "🙌"]),
-        ("Love", ["❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💖", "💕", "💞", "😻", "💋", "🌹", "💍", "🎁"]),
-        ("Sparkle", ["✨", "💫", "🌟", "⭐️", "🔥", "💥", "💯", "🎉", "🎊", "🏆", "👑", "💎", "🌈", "☀️", "🌙", "⚡️"]),
-        ("Nature", ["🌸", "🌺", "🌻", "🌿", "🍀", "🌴", "🌊", "🏔️", "🌅", "🦋", "🐶", "🐱", "🦁", "🐼", "🦄", "🌍"]),
-        ("Food", ["🍕", "🍔", "🍟", "🍣", "🍩", "🍰", "🍓", "🍉", "🥑", "☕️", "🍷", "🍹", "🥂", "🍿", "🌮", "🍦"]),
-        ("Travel", ["✈️", "🚗", "🏝️", "🗼", "🗽", "🏖️", "⛺️", "🎡", "📸", "🧳", "🗺️", "🚲", "⛵️", "🚀", "🏙️", "🎭"]),
-        ("Hands", ["👍", "👏", "🙏", "💪", "✌️", "🤞", "👌", "🤙", "👋", "🫶", "👀", "🧿", "💬", "💭", "✅", "❌"]),
-    ]
-
-    private let symbols: [(name: String, spoken: String)] = [
-        ("arrow.up.right", "Arrow up and right"), ("arrow.right", "Arrow right"), ("heart.fill", "Heart"),
-        ("star.fill", "Star"), ("sparkle", "Sparkle"), ("bolt.fill", "Lightning"), ("flame.fill", "Flame"),
-        ("crown.fill", "Crown"), ("sun.max.fill", "Sun"), ("moon.fill", "Moon"), ("leaf.fill", "Leaf"),
-        ("camera.fill", "Camera"), ("music.note", "Music note"), ("location.fill", "Location arrow"),
-        ("checkmark.circle.fill", "Check mark"), ("xmark.circle.fill", "Cross"),
-        ("exclamationmark.circle.fill", "Exclamation"), ("questionmark.circle.fill", "Question"), ("circle", "Circle"),
-        ("square", "Square"), ("triangle", "Triangle"), ("hexagon", "Hexagon"), ("diamond.fill", "Diamond"),
-        ("seal.fill", "Seal"),
-    ]
+    @State private var category: StickerShape.Category = .marks
+    @State private var color: UInt32 = 0xFFFFFF
 
     var body: some View {
         VStack(spacing: KV.Space.s) {
             DesignPanelHeader(title: "Stickers", onDone: { model.tool = nil })
             KVChipRow {
-                ForEach(emoji, id: \.name) { group in
-                    KVChip(title: group.name, selected: category == group.name) { category = group.name }
+                ForEach(StickerShape.Category.allCases) { group in
+                    KVChip(title: group.rawValue, selected: category == group) { category = group }
                 }
-                KVChip(title: "Shapes", selected: category == "Shapes") { category = "Shapes" }
             }
-            if category == "Shapes" {
-                SwatchRow(selected: symbolColor, allowsCustom: false) { hex in
-                    symbolColor = hex
-                    recolorSelected(hex)
-                }
-                KVChipRow {
-                    ForEach(symbols, id: \.name) { symbol in
-                        stickerButton(label: symbol.spoken) {
-                            model.addSymbol(symbol.name, colorHex: symbolColor)
-                        } content: {
-                            Image(systemName: symbol.name)
-                                .font(.system(size: 22, weight: .semibold))
-                                .foregroundStyle(Color(hex: symbolColor))
-                        }
+            SwatchRow(selected: color, allowsCustom: false) { hex in
+                color = hex
+                recolorSelected(hex)
+            }
+            KVChipRow {
+                ForEach(StickerShape.allCases.filter { $0.category == category }) { shape in
+                    stickerButton(label: shape.title) {
+                        model.addSticker(shape, colorHex: color)
+                    } content: {
+                        StickerArt(shape: shape, color: Color(hex: color))
+                            .frame(width: 30, height: 30)
                     }
-                }
-            } else {
-                KVChipRow {
-                    ForEach(emoji.first(where: { $0.name == category })?.items ?? [], id: \.self) { item in
-                        stickerButton(label: "Sticker \(item)") {
-                            model.addEmoji(item)
-                        } content: {
-                            Text(item).font(.system(size: 30))
-                        }
-                    }
+                    .accessibilityIdentifier("sticker.\(shape.rawValue)")
                 }
             }
             if model.selectedOverlay != nil, model.selectedTextStyle == nil {
@@ -251,7 +217,9 @@ struct StickerPanel: View {
         } label: {
             content()
                 .frame(width: 52, height: 52)
-                .background(KV.Palette.raised, in: RoundedRectangle(cornerRadius: KV.Radius.chip, style: .continuous))
+                // A dark sticker color needs a light tile to be seen.
+                .background(color.luminance < 0.2 ? KV.Palette.paper : KV.Palette.raised,
+                            in: RoundedRectangle(cornerRadius: KV.Radius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
@@ -261,9 +229,9 @@ struct StickerPanel: View {
         guard let id = model.selectedOverlay else { return }
         model.checkpoint()
         model.updateOverlay(id) { overlay in
-            if case .symbol(var style) = overlay.content {
+            if case .sticker(var style) = overlay.content {
                 style.colorHex = hex
-                overlay.content = .symbol(style)
+                overlay.content = .sticker(style)
             }
         }
     }

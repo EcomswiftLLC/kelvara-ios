@@ -156,7 +156,7 @@ enum TextBackground: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .none: return "No plate"
+        case .none: return "No backing"
         case .box: return "Box"
         case .pill: return "Pill"
         }
@@ -173,15 +173,14 @@ struct TextStyle: Equatable {
     var shadow: Bool = true
 }
 
-struct SymbolStyle: Equatable {
-    var name: String
+struct StickerStyle: Equatable {
+    var shape: StickerShape
     var colorHex: UInt32 = 0xFFFFFF
 }
 
 enum OverlayContent: Equatable {
     case text(TextStyle)
-    case emoji(String)
-    case symbol(SymbolStyle)
+    case sticker(StickerStyle)
 }
 
 struct Overlay: Identifiable, Equatable {
@@ -270,7 +269,7 @@ enum DesignTool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .text: return "textformat"
-        case .stickers: return "face.smiling"
+        case .stickers: return "star.circle"
         case .draw: return "pencil.tip"
         case .blur: return symbolCompat("circle.dotted.and.circle", else: "circle.dotted")
         case .cutout: return "person.crop.circle.dashed"

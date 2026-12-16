@@ -117,14 +117,9 @@ struct OverlayItemView: View {
         switch overlay.content {
         case .text(let style):
             OverlayTextView(style: style, canvasWidth: canvasSize.width)
-        case .emoji(let emoji):
-            Text(emoji)
-                .font(.system(size: canvasSize.width * 0.16))
-                .fixedSize()
-        case .symbol(let symbol):
-            Image(systemName: symbol.name)
-                .font(.system(size: canvasSize.width * 0.14, weight: .semibold))
-                .foregroundStyle(Color(hex: symbol.colorHex))
+        case .sticker(let sticker):
+            StickerArt(shape: sticker.shape, color: Color(hex: sticker.colorHex))
+                .frame(width: canvasSize.width * 0.16, height: canvasSize.width * 0.16)
                 .shadow(color: .black.opacity(0.35), radius: canvasSize.width * 0.004, x: 0, y: canvasSize.width * 0.002)
         }
     }

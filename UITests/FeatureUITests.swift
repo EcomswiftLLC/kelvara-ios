@@ -969,6 +969,12 @@ final class DeviceStateUITests: KVUITestCase {
         shot("a11y-xxxl-export")
         XCTAssertTrue(app.buttons["export.photos"].isHittable, "Save to Photos is off screen at the largest text size")
         closeExportSheet()
+        app.buttons["editor.back"].tap()
+        XCTAssertTrue(wait(app.buttons["library.select"], 20), "the library did not come back")
+        pause(2)
+        app.buttons["library.select"].tap()
+        pause(1)
+        shot("a11y-xxxl-selection")
     }
 
     /// Apple's accessibility audit on the main screens. Every issue is attached; contrast and hit-area issues fail.

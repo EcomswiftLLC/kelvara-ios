@@ -51,7 +51,8 @@ private enum CnvPageSize: String, CaseIterable, Identifiable {
 private struct CnvSettings: Equatable {
     var target: CnvTarget
     var quality: Int
-    var keepMetadata: Bool
+    var keepDetails: Bool
+    var removePrivate: Bool
     var pageSize: CnvPageSize
     var margin: Int
 }
@@ -74,7 +75,7 @@ private enum CnvEngine {
               let type = CGImageSourceGetType(source) else { return "Photo" }
         let identifier = type as String
         switch identifier {
-        case UTType.jpeg.identifier: return "JPG"
+        case UTType.jpeg.identifier: return "JPEG"
         case UTType.png.identifier: return "PNG"
         case UTType.heic.identifier: return "HEIC"
         case UTType.heif.identifier: return "HEIF"
@@ -244,11 +245,12 @@ private final class CnvModel: ObservableObject {
         var fresh: [UUID: CnvResult] = [:]
         for photo in photos {
             let quality: Int = settings.quality
-            let keepMetadata: Bool = settings.keepMetadata
+            let keepDetails: Bool = settings.keepDetails
+            let removePrivate: Bool = settings.removePrivate
             let result: CnvResult? = await Task.detached(priority: .userInitiated) { () -> CnvResult? in
                 // Decoding happens here, off the main thread. A file that cannot be decoded is a failed photo, never an empty export.
                 guard let image = photo.decodedImage else { return nil }
-                let properties: [String: Any]? = keepMetadata ? ImageCodec.privacySafe(photo.properties) : nil
+                let properties = ImageCodec.outgoing(photo.properties, keepDetails: keepDetails, removePrivate: removePrivate)
                 return CnvEngine.convert(image, format: format, quality: quality, properties: properties)
             }.value
             if Task.isCancelled { return }
@@ -286,7 +288,8 @@ struct ConvertView: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var target: CnvTarget = .image(.jpeg)
     @State private var quality: Double = 90
-    @State private var keepMetadata: Bool = false
+    @State private var keepDetails: Bool = true
+    @State private var removePrivate: Bool = true
     @State private var pageSize: CnvPageSize = .a4
     @State private var margin: Double = 24
 
@@ -298,7 +301,8 @@ struct ConvertView: View {
         CnvSettings(
             target: target,
             quality: Int(quality.rounded()),
-            keepMetadata: keepMetadata,
+            keepDetails: keepDetails,
+            removePrivate: removePrivate,
             pageSize: pageSize,
             margin: Int(margin.rounded())
         )
@@ -428,24 +432,12 @@ struct ConvertView: View {
             if let format = target.imageFormat, format.usesQuality {
                 KVSlider(amount: "Quality", value: $quality, range: 10...100, neutral: 90, unit: "%")
             } else {
-                Text("PNG does not lose quality when it is saved. Files are larger than JPG or HEIC.")
+                Text("PNG does not lose quality when it is saved. Files are larger than JPEG or HEIC.")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Toggle(isOn: $keepMetadata) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Keep camera details")
-                        .font(KV.Font.body)
-                        .foregroundStyle(KV.Palette.paper)
-                    Text("Date and camera settings. The GPS position and place names, serial numbers, owner and artist names and comments are always removed.")
-                        .font(KV.Font.caption)
-                        .foregroundStyle(KV.Palette.ash)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .tint(KV.Palette.tungsten)
-            .frame(minHeight: 44)
+            PhotoDetailSwitches(keepDetails: $keepDetails, removePrivate: $removePrivate)
         }
     }
 

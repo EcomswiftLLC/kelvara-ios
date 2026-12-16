@@ -29,6 +29,7 @@ enum SamplePhotos {
         let file: String
         let title: String
         let credit: String
+        var ext = "jpg"
     }
 
     static let all: [Sample] = [
@@ -39,11 +40,14 @@ enum SamplePhotos {
         Sample(file: "street-sign", title: "Street corner", credit: "Diogo Miranda, Pexels"),
         Sample(file: "tabby-cat", title: "Tabby cat", credit: "Samuel Sweet, Pexels"),
         Sample(file: "portrait-man", title: "Smiling man", credit: "Noorain Saleem, Pexels"),
+        // Last in the list, so "Try with sample photos" puts it at the top of the library.
+        Sample(file: "lake-autumn-raw", title: "RAW sample (DNG)",
+               credit: "A DNG made by Ecom Swift LLC from Gio Spigo's Pexels photo Autumn lake", ext: "dng"),
     ]
 
     static func url(_ sample: Sample) -> URL? {
-        Bundle.main.url(forResource: sample.file, withExtension: "jpg")
-            ?? Bundle.main.url(forResource: sample.file, withExtension: "jpg", subdirectory: "Samples")
+        Bundle.main.url(forResource: sample.file, withExtension: sample.ext)
+            ?? Bundle.main.url(forResource: sample.file, withExtension: sample.ext, subdirectory: "Samples")
     }
 }
 
@@ -217,7 +221,7 @@ final class LibraryModel: ObservableObject {
         return await Task.detached(priority: .userInitiated) { () -> ToolPhoto? in
             var settings = ExportSettings()
             settings.quality = 0.95
-            settings.removeLocation = false
+            settings.removePrivate = false
             guard let url = try? autoreleasepool(invoking: { try Exporter.export(project, settings: settings, store: store) }),
                   let data = try? Data(contentsOf: url) else { return nil }
             try? FileManager.default.removeItem(at: url.deletingLastPathComponent())

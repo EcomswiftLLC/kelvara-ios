@@ -6,6 +6,7 @@ struct EnhanceExportView: View {
     @StateObject private var model: EnhanceExportModel
     @Environment(\.dismiss) private var dismiss
     @State private var divider: Double = 0.5
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var customFocused: Bool
 
     init(model: EnhanceExportModel) {
@@ -40,8 +41,8 @@ struct EnhanceExportView: View {
             .navigationTitle(model.isBatch ? "Export \(model.assets.count) photos" : "Export")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
                         model.cancel()
                         dismiss()
                     }
@@ -85,7 +86,7 @@ struct EnhanceExportView: View {
         VStack(alignment: .leading, spacing: KV.Space.l) {
             group("Format") {
                 FlowLayout(spacing: KV.Space.s) {
-                    ForEach(OutputFormat.available) { format in
+                    ForEach(OutputFormat.exportFormats) { format in
                         KVChip(title: format.title, selected: model.options.format == format) { model.options.format = format }
                     }
                 }
@@ -97,22 +98,29 @@ struct EnhanceExportView: View {
                     ForEach(model.factors, id: \.self) { factor in
                         let size = ExportSize.factor(factor)
                         KVChip(title: size.title, selected: model.options.size == size) { model.selectSize(size) }
-                            .accessibilityLabel(Text(factor == 1 ? "Original size" : "Upscale \(factor) times"))
+                            .accessibilityLabel(Text(factor == 1 ? "Full size" : "Upscale \(factor) times"))
+                    }
+                    ForEach(ExportSettings.sizeOptions.compactMap { $0 }, id: \.self) { long in
+                        let size = ExportSize.longSide(long)
+                        KVChip(title: size.title, selected: model.options.size == size) { model.selectSize(size) }
                     }
                     if model.canUpscale {
                         KVChip(title: "Custom", selected: isCustom) { model.selectSize(.custom(model.customLongSide)) }
                     }
                 }
                 if isCustom {
-                    HStack {
+                    let row = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: KV.Space.s))
+                        : AnyLayout(HStackLayout())
+                    row {
                         Text("Long side").font(KV.Font.callout).foregroundStyle(KV.Palette.paper)
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         TextField("Pixels", value: $model.customLongSide, format: .number)
                             .keyboardType(.numberPad)
                             .focused($customFocused)
                             .multilineTextAlignment(.trailing)
                             .font(KV.Font.readout)
-                            .frame(maxWidth: 120, minHeight: 44)
+                            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 120, minHeight: 44)
                             .padding(.horizontal, KV.Space.s)
                             .background(KV.Palette.raised, in: RoundedRectangle(cornerRadius: KV.Radius.chip, style: .continuous))
                             .onSubmit { model.customChanged() }
@@ -140,18 +148,7 @@ struct EnhanceExportView: View {
             }
 
             group("Photo details") {
-                Toggle(isOn: $model.options.keepMetadata) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Keep camera details and location").font(KV.Font.body).foregroundStyle(KV.Palette.paper)
-                        Text(model.options.keepMetadata
-                             ? "Date, camera and location (if the photo has one) stay in the file."
-                             : "All details are removed, including location.")
-                            .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .tint(KV.Palette.tungsten)
-                .frame(minHeight: 44)
+                PhotoDetailSwitches(keepDetails: $model.options.keepMetadata, removePrivate: $model.options.removePrivate)
             }
 
             actions

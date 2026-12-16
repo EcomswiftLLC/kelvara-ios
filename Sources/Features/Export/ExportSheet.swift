@@ -66,12 +66,8 @@ struct ExportSheet: View {
                             .font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    group("Metadata") {
-                        Toggle("Keep camera data (EXIF)", isOn: $settings.keepMetadata)
-                            .tint(KV.Palette.tungsten).frame(minHeight: 44)
-                        Toggle("Remove location", isOn: $settings.removeLocation)
-                            .tint(KV.Palette.tungsten).frame(minHeight: 44)
-                            .disabled(!settings.keepMetadata)
+                    group("Photo details") {
+                        PhotoDetailSwitches(keepDetails: $settings.keepMetadata, removePrivate: $settings.removePrivate)
                     }
                     if let errorText {
                         Label(errorText, systemImage: "exclamationmark.triangle")

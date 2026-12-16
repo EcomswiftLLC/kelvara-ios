@@ -7,15 +7,16 @@ import PhotosUI
 // MARK: - Formats
 
 enum OutputFormat: String, CaseIterable, Identifiable {
-    case jpeg, png, heic
+    case jpeg, heic, png, tiff
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .jpeg: return "JPG"
+        case .jpeg: return "JPEG"
         case .png: return "PNG"
         case .heic: return "HEIC"
+        case .tiff: return "TIFF"
         }
     }
 
@@ -24,6 +25,7 @@ enum OutputFormat: String, CaseIterable, Identifiable {
         case .jpeg: return "jpg"
         case .png: return "png"
         case .heic: return "heic"
+        case .tiff: return "tif"
         }
     }
 
@@ -32,22 +34,27 @@ enum OutputFormat: String, CaseIterable, Identifiable {
         case .jpeg: return .jpeg
         case .png: return .png
         case .heic: return .heic
+        case .tiff: return .tiff
         }
     }
 
-    /// PNG is lossless, so a quality value does nothing for it.
-    var usesQuality: Bool { self != .png }
+    /// PNG and TIFF are lossless, so a quality value does nothing for them.
+    var usesQuality: Bool { self == .jpeg || self == .heic }
 
     var detail: String {
         switch self {
         case .jpeg: return "Opens everywhere."
         case .png: return "Lossless, larger files."
         case .heic: return "Small files with fine quality."
+        case .tiff: return "Lossless, for print and further editing."
         }
     }
 
     /// HEIC encoding is available on every supported device, but the check keeps the picker honest.
-    static var available: [OutputFormat] {
+    static var available: [OutputFormat] { exportFormats.filter { $0 != .tiff } }
+
+    /// The export sheets offer the same formats as the photo editor's, TIFF included.
+    static var exportFormats: [OutputFormat] {
         let supported = (CGImageDestinationCopyTypeIdentifiers() as? [String]) ?? []
         return allCases.filter { supported.contains($0.utType.identifier) }
     }
@@ -330,6 +337,12 @@ enum ImageCodec {
         ]
         return keys.map { $0 as String }
     }()
+
+    /// What travels with a saved file. Every save screen offers these two choices, both on to start with.
+    static func outgoing(_ properties: [String: Any], keepDetails: Bool, removePrivate: Bool) -> [String: Any] {
+        guard keepDetails else { return [:] }
+        return removePrivate ? privacySafe(properties) : sanitized(properties)
+    }
 
     /// Metadata without any place: the GPS dictionary and the place names inside IPTC. Everything else is kept.
     static func removingLocation(_ properties: [String: Any]) -> [String: Any] {

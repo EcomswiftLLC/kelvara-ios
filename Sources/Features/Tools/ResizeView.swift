@@ -59,6 +59,8 @@ private struct RszSettings: Equatable {
     var plan: RszPlan
     var format: OutputFormat
     var quality: Int
+    var keepDetails: Bool
+    var removePrivate: Bool
 }
 
 private struct RszJobKey: Equatable {
@@ -210,7 +212,8 @@ private final class RszModel: ObservableObject {
             let output: RszOutput? = await Task.detached(priority: .userInitiated) { () -> RszOutput? in
                 // Decoding happens here, off the main thread. A file that cannot be decoded is a failed photo, never an empty export.
                 guard let image = photo.decodedImage else { return nil }
-                let properties: [String: Any] = ImageCodec.privacySafe(photo.properties)
+                let properties = ImageCodec.outgoing(photo.properties, keepDetails: jobSettings.keepDetails,
+                                                     removePrivate: jobSettings.removePrivate)
                 return RszEngine.process(image, properties: properties, settings: jobSettings, makePreview: wantsPreview)
             }.value
             if Task.isCancelled { return }
@@ -254,7 +257,10 @@ struct ResizeView: View {
     @State private var keepProportions: Bool = true
     @State private var percent: Double = 50
     @State private var presetID: String = RszPreset.all[0].id
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var format: OutputFormat = .jpeg
+    @State private var keepDetails = true
+    @State private var removePrivate = true
     @State private var quality: Double = 90
     @FocusState private var focusedField: RszField?
 
@@ -291,7 +297,8 @@ struct ResizeView: View {
 
     private var settings: RszSettings? {
         guard let plan else { return nil }
-        return RszSettings(plan: plan, format: format, quality: Int(quality.rounded()))
+        return RszSettings(plan: plan, format: format, quality: Int(quality.rounded()),
+                           keepDetails: keepDetails, removePrivate: removePrivate)
     }
 
     var body: some View {
@@ -532,12 +539,18 @@ struct ResizeView: View {
 
     private var pixelControls: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
-            HStack(spacing: KV.Space.s) {
+            // Side by side, or one under the other when the text is too large for two fields in a row.
+            let pair = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: KV.Space.s))
+                : AnyLayout(HStackLayout(spacing: KV.Space.s))
+            pair {
                 numberField(title: "Width", text: $widthText, field: .width)
-                Text("×")
-                    .font(KV.Font.body)
-                    .foregroundStyle(KV.Palette.ash)
-                    .accessibilityHidden(true)
+                if !typeSize.isAccessibilitySize {
+                    Text("×")
+                        .font(KV.Font.body)
+                        .foregroundStyle(KV.Palette.ash)
+                        .accessibilityHidden(true)
+                }
                 numberField(title: "Height", text: $heightText, field: .height)
             }
             Toggle(isOn: $keepProportions) {
@@ -639,6 +652,7 @@ struct ResizeView: View {
                     .accessibilityLabel(Text("Save as \(option.title)"))
                 }
             }
+            PhotoDetailSwitches(keepDetails: $keepDetails, removePrivate: $removePrivate)
         }
     }
 
@@ -672,6 +686,12 @@ struct ResizeView: View {
         }
     }
 
+    private var detailsSentence: String {
+        if !keepDetails { return "No photo details are saved." }
+        return removePrivate ? "Location and identifying details are removed."
+                             : "Photo details are kept, including any location."
+    }
+
     private var summaryBlock: some View {
         let outputs: [RszOutput] = selection.photos.compactMap { model.outputs[$0.id] }
         let totalBytes: Int = outputs.reduce(0) { $0 + $1.data.count }
@@ -681,7 +701,7 @@ struct ResizeView: View {
             Text("\(PhotoListText.photoCount(outputs.count)), \(sizeText)")
                 .font(KV.Font.headline)
                 .foregroundStyle(KV.Palette.paper)
-            Text("About \(ByteText.string(totalBytes)) in total as \(format.title). The GPS position, place names, serial numbers and owner names are removed.")
+            Text("About \(ByteText.string(totalBytes)) in total as \(format.title). \(detailsSentence)")
                 .font(KV.Font.callout)
                 .foregroundStyle(KV.Palette.ash)
                 .fixedSize(horizontal: false, vertical: true)

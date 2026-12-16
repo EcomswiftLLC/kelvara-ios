@@ -307,12 +307,12 @@ final class ToolTests: XCTestCase {
     func testTheSampleListsNameOnlySamplePhotos() {
         let photos: Set<String> = ["lake-autumn", "kingfisher", "historic-building", "street-sign", "tabby-cat",
                                    "portrait-man", "portrait-woman", "old-portrait-1859", "tabby-cat-noisy",
-                                   "portrait-woman-lowres"]
+                                   "portrait-woman-lowres", "lake-autumn-raw"]
         let tools = ToolSample.scenes + ToolSample.subjects + ToolSample.portraits + ToolSample.repairs
         let listed = tools.map(\.file) + SamplePhotos.all.map(\.file)
         XCTAssertEqual(Set(listed).subtracting(photos), [])
         for sample in SamplePhotos.all {
-            XCTAssertNotNil(SamplePhotos.url(sample), "\(sample.file).jpg is not in the app")
+            XCTAssertNotNil(SamplePhotos.url(sample), "\(sample.file).\(sample.ext) is not in the app")
         }
     }
 

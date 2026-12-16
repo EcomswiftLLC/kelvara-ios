@@ -842,7 +842,7 @@ final class QAExportTests: QABase {
         XCTAssertNil(kept[kCGImagePropertyGPSDictionary as String], "location was not removed")
         let iptc = kept[kCGImagePropertyIPTCDictionary as String] as? [String: Any]
         XCTAssertNil(iptc?[kCGImagePropertyIPTCCity as String], "IPTC city was not removed with the location")
-        s.removeLocation = false
+        s.removePrivate = false
         let withGPS = QAFixtures.properties(of: try Exporter.export(p, settings: s, store: store))
         XCTAssertNotNil(withGPS[kCGImagePropertyGPSDictionary as String], "location was removed although asked to keep it")
         s.keepMetadata = false
@@ -858,16 +858,18 @@ final class QAExportTests: QABase {
                                                        kCGImagePropertyIPTCKeywords as String: ["holiday"]],
         ]
         let out = Exporter.metadata(from: original, settings: ExportSettings())
-        let iptc = out[kCGImagePropertyIPTCDictionary as String] as? [String: Any]
-        XCTAssertNil(iptc?[kCGImagePropertyIPTCCity as String])
-        XCTAssertNil(iptc?[kCGImagePropertyIPTCCountryPrimaryLocationName as String])
-        XCTAssertNotNil(iptc?[kCGImagePropertyIPTCKeywords as String], "keywords are not location")
+        XCTAssertNil(out[kCGImagePropertyIPTCDictionary as String], "IPTC can name places and people: not saved by default")
+        var keepAll = ExportSettings()
+        keepAll.removePrivate = false
+        let iptc = Exporter.metadata(from: original, settings: keepAll)[kCGImagePropertyIPTCDictionary as String] as? [String: Any]
+        XCTAssertNotNil(iptc?[kCGImagePropertyIPTCCity as String], "everything is kept when asked")
+        XCTAssertNotNil(iptc?[kCGImagePropertyIPTCKeywords as String])
     }
 
     /// A batch of 12 photos (every sample plus heavy files) exports with each photo's own edits.
     func testBatchExportOfTwelvePhotos() throws {
         var projects: [Project] = []
-        for s in SamplePhotos.all { projects.append(try importSample(s.file)) }
+        for s in SamplePhotos.all where s.ext == "jpg" { projects.append(try importSample(s.file)) }
         projects.append(try store.importFile(at: try QAFixtures.jpeg(width: 8064, height: 6048)))
         projects.append(try store.importFile(at: RAWDecoder.readsTestDNG ? QAFixtures.dng(width: 8064, height: 6048, layout: .linearRGB)
                                               : QAFixtures.jpeg(width: 8064, height: 6048, sample: "kingfisher")))

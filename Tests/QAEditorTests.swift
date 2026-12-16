@@ -131,7 +131,7 @@ final class QAEditorTests: XCTestCase {
         let a = try sample("lake-autumn")
         let library = LibraryModel(store: store)
         var targets: [Project] = []
-        for s in SamplePhotos.all where s.file != "lake-autumn" { targets.append(try sample(s.file)) }
+        for s in SamplePhotos.all where s.file != "lake-autumn" && s.ext == "jpg" { targets.append(try sample(s.file)) }
         for _ in 0..<5 { targets.append(try store.duplicate(targets[0])) }
         library.reload()
         XCTAssertEqual(library.projects.count, 12)

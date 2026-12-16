@@ -191,6 +191,8 @@ struct LibraryGrid: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .safeAreaInset(edge: .bottom) { if library.selecting { selectionBar } }
+        // While photos are being picked the selection bar takes the tab bar's place, which a landscape phone needs.
+        .toolbar(library.selecting ? .hidden : .automatic, for: .tabBar)
         .overlay(alignment: .top) {
             if let notice = library.noticeMessage {
                 Text(notice).font(KV.Font.label).foregroundStyle(KV.Palette.onTungsten)

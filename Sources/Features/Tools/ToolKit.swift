@@ -95,6 +95,7 @@ struct MoreSources: View {
     @EnvironmentObject private var library: LibraryModel
     @State private var showLibrary = false
     @State private var showFiles = false
+    @State private var showSamples = false
     @State private var note: String?
 
     var body: some View {
@@ -128,15 +129,15 @@ struct MoreSources: View {
     @ViewBuilder
     private var sampleControl: some View {
         if (limit == 1 || oneSample) && samples.count > 1 {
-            Menu {
-                ForEach(samples) { sample in
-                    Button(sample.title) { if let photo = sample.photo { onPick([photo]) } }
+            // A dialog rather than a menu: on iOS 16 a menu with a custom label is not reliably hittable.
+            Button("Try a sample photo") { showSamples = true }
+                .buttonStyle(.kvQuiet)
+                .accessibilityIdentifier("source.samples")
+                .confirmationDialog("Sample photos", isPresented: $showSamples, titleVisibility: .visible) {
+                    ForEach(samples) { sample in
+                        Button(sample.title) { if let photo = sample.photo { onPick([photo]) } }
+                    }
                 }
-            } label: {
-                Text("Try a sample photo").font(KV.Font.headline).foregroundStyle(KV.Palette.tungsten)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-            }
-            .accessibilityIdentifier("source.samples")
         } else {
             Button(sampleCount == 1 ? "Try a sample photo" : "Try sample photos") {
                 onPick(samples.prefix(sampleCount).compactMap(\.photo))

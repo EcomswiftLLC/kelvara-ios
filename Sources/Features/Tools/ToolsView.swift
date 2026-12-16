@@ -30,7 +30,7 @@ struct ToolsView: View {
 
     private func row(_ tool: AppTool) -> some View {
         Button { open(tool) } label: {
-            HStack(spacing: KV.Space.m) {
+            HStack(alignment: .top, spacing: KV.Space.m) {
                 Image(systemName: tool.symbol)
                     .font(.system(size: 20))
                     .foregroundStyle(KV.Palette.tungsten)
@@ -45,7 +45,8 @@ struct ToolsView: View {
                 Spacer(minLength: 0)
             }
             .padding(KV.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity)
+            // Titles line up across a row, whatever the length of the text under them.
+            .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
             .kvPanel(radius: KV.Radius.tile)
             .contentShape(Rectangle())
         }

@@ -206,13 +206,18 @@ struct DesignView: View {
         }
     }
 
+    private var trayRow: some View {
+        HStack(spacing: 4) {
+            ForEach(DesignTool.allCases) { trayButton($0) }
+        }
+        .padding(.horizontal, KV.Space.s)
+    }
+
     private var toolTray: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(DesignTool.allCases) { trayButton($0) }
-            }
-            .padding(.horizontal, KV.Space.s)
-            .frame(maxWidth: .infinity)
+        // Centered when every tool fits, scrolling when the window or the text size does not allow it.
+        ViewThatFits(in: .horizontal) {
+            trayRow.frame(maxWidth: .infinity)
+            ScrollView(.horizontal, showsIndicators: false) { trayRow }
         }
         // Grows with the text size up to a limit, instead of clipping the tool names.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

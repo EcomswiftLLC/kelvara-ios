@@ -44,7 +44,10 @@ struct EnhanceView: View {
             await model.load()
             #if DEBUG
             // Captures show a result, not an untouched photo.
-            if DebugScreens.autoSample { model.setEnabled(.restore, true) }
+            if DebugScreens.autoSample {
+                model.selectedTool = .restore
+                model.setEnabled(.restore, true)
+            }
             #endif
         }
         .sheet(item: $exportModel) { export in

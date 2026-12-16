@@ -41,9 +41,13 @@ final class LandscapeUITests: XCTestCase {
         }
         RunLoop.current.run(until: Date().addingTimeInterval(settle))
         for id in expect {
-            let element = app.descendants(matching: .any)[id]
-            XCTAssertTrue(element.waitForExistence(timeout: 10), "\(screen): \(id) missing in landscape", file: file, line: line)
-            XCTAssertTrue(element.isHittable, "\(screen): \(id) not tappable in landscape", file: file, line: line)
+            // A toolbar button can appear twice in the tree (the button and its wrapper): one of them must take a tap.
+            let matches = app.descendants(matching: .any).matching(identifier: id)
+            XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 10), "\(screen): \(id) missing in landscape", file: file, line: line)
+            let all = matches.allElementsBoundByIndex
+            XCTAssertTrue(all.contains { !$0.frame.isEmpty && $0.isHittable },
+                          "\(screen): \(id) not tappable in landscape: \(all.map { "type \($0.elementType.rawValue) \($0.frame)" })",
+                          file: file, line: line)
         }
         let shot = XCTAttachment(image: uprightScreenshot())
         shot.name = "landscape-\(screen)"

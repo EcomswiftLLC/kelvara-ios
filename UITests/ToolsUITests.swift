@@ -4,7 +4,26 @@ import XCTest
 final class ToolsUITests: KVUITestCase {
     private var anything: XCUIElementQuery { app.descendants(matching: .any) }
 
-    private func element(_ id: String) -> XCUIElement { anything.matching(identifier: id).firstMatch }
+    /// True when the middle of the element is inside the window. Asking XCTest whether something off screen can be
+    /// tapped records a failure of its own, so this is asked first.
+    private func onScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
+    /// A control can appear twice in the tree (a toolbar button and its wrapper): take the one that can be tapped.
+    private func element(_ id: String) -> XCUIElement {
+        let matches = anything.matching(identifier: id)
+        let count = matches.count
+        if count > 1 {
+            for index in 0..<min(count, 6) {
+                let match = matches.element(boundBy: index)
+                if onScreen(match) && match.isHittable { return match }
+            }
+        }
+        return matches.firstMatch
+    }
 
     /// iPhone has a Tools tab; iPad has an "All tools" row in the sidebar.
     private func openTools() {
@@ -12,7 +31,8 @@ final class ToolsUITests: KVUITestCase {
         if tab.exists {
             tab.tap()
         } else {
-            let row = element("sidebar.tools")
+            // The row's icon carries the same identifier as its title; the title is what a finger hits.
+            let row = app.staticTexts.matching(identifier: "sidebar.tools").firstMatch
             if !row.exists || !row.isHittable {
                 for name in ["Show Sidebar", "ToggleSidebar"] where app.buttons[name].exists {
                     app.buttons[name].tap()
@@ -28,21 +48,40 @@ final class ToolsUITests: KVUITestCase {
 
     /// Scrolls until the element is on screen and can be tapped, then taps it.
     @discardableResult
-    private func press(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 30,
+    private func press(_ find: @autoclosure () -> XCUIElement, _ what: String, timeout: TimeInterval = 30,
                        file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let started = Date()
         var swipes = 0
-        while Date() < deadline {
-            if element.exists && !element.frame.isEmpty && element.isHittable && element.isEnabled {
-                element.tap()
-                pause(0.8)
-                return true
-            }
-            handleSystemAlerts()
-            if swipes < 8 && !(element.exists && element.isHittable) {
+        var blocked = 0
+        while Date().timeIntervalSince(started) < timeout {
+            let element = find()
+            let window = app.windows.firstMatch.frame
+            if onScreen(element) {
+                if element.isHittable {
+                    if element.isEnabled {
+                        element.tap()
+                        pause(0.8)
+                        return true
+                    }
+                } else {
+                    // Under a bar, perhaps: move it towards the middle.
+                    blocked += 1
+                    if blocked % 4 == 0 {
+                        if element.frame.midY > window.midY { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+                    }
+                }
+            } else if element.exists && !element.frame.isEmpty {
+                // Scroll towards it, whichever way it is.
+                if swipes < 12 {
+                    if element.frame.midY < window.minY { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                    swipes += 1
+                }
+            } else if Date().timeIntervalSince(started) > 4 && swipes < 8 {
+                // Lazy lists only build what is near the screen.
                 app.swipeUp(velocity: .slow)
                 swipes += 1
             }
+            handleSystemAlerts()
             pause(0.5)
         }
         XCTFail("\(what) cannot be tapped", file: file, line: line)
@@ -71,7 +110,9 @@ final class ToolsUITests: KVUITestCase {
         press(id: "tool.close")
         let discard = app.buttons["Close without saving"]
         if discard.exists { discard.tap() }
-        XCTAssertTrue(wait(element("tools.enhance"), 10), "did not return to the Tools screen")
+        // Any row will do: the list is lazy, and it may still be scrolled down to where the tool was.
+        let row = anything.matching(NSPredicate(format: "identifier BEGINSWITH 'tools.'")).firstMatch
+        XCTAssertTrue(wait(row, 10) && !app.buttons["tool.close"].exists, "did not return to the Tools screen")
     }
 
     func testToolsScreenListsEveryTool() {
@@ -168,7 +209,15 @@ final class ToolsUITests: KVUITestCase {
         press(id: "source.samples")
         press(app.buttons["Grainy cat"], "the grainy cat sample")
         XCTAssertTrue(wait(element("enhance.export"), 30), "the workspace did not open")
-        press(id: "enhance.tool.restore")
+        // Restore is the last tool: in the iPhone's strip it starts off screen.
+        let restore = app.buttons["enhance.tool.restore"]
+        XCTAssertTrue(wait(restore, 10), "no Restore tool")
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<4 where restore.frame.maxX > window.maxX {
+            let y = restore.frame.midY
+            dragScreen(from: CGPoint(x: window.width * 0.85, y: y), to: CGPoint(x: window.width * 0.15, y: y))
+        }
+        press(restore, "the Restore tool")
         // A SwiftUI Toggle is a switch holding the knob; the knob is what a finger hits.
         let row = app.switches.matching(identifier: "enhance.on").firstMatch
         let knob = row.switches.firstMatch

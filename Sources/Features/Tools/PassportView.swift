@@ -329,7 +329,7 @@ struct PassportView: View {
 
     var body: some View {
         ToolScreen(
-            title: "ID and passport photos",
+            title: "ID photo",
             subtitle: "Make a photo with a plain background at the right size, ready to print or upload. Photo rules differ by country, and Kelvara does not check a photo against them."
         ) {
             content
@@ -362,7 +362,7 @@ struct PassportView: View {
             )
         case .noPerson:
             problemPanel(
-                message: "We could not find a clear subject in this photo. Try a well lit photo of your face and shoulders against a plain background.",
+                message: "No person was found in this photo. Try a well-lit photo of your face and shoulders against a plain background.",
                 showRetry: true
             )
         case .ready:
@@ -437,7 +437,7 @@ struct PassportView: View {
             PhotosPicker(selection: $pickerItem, matching: .images) {
                 PickPhotosPrompt(
                     title: "Choose a portrait",
-                    detail: "Use a well lit photo of your face and shoulders, looking straight at the camera.",
+                    detail: "Use a well-lit photo of your face and shoulders, looking straight at the camera.",
                     systemImage: "person.crop.square"
                 )
             }

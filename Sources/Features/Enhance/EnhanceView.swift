@@ -122,10 +122,11 @@ struct EnhanceView: View {
                     .foregroundStyle(KV.Palette.ash)
                     .accessibilityAddTraits(.updatesFrequently)
                 Spacer(minLength: 0)
-                Button("Cancel") { model.cancel() }
-                    .font(KV.Font.label)
-                    .foregroundStyle(KV.Palette.tungsten)
-                    .frame(minWidth: 44, minHeight: 44)
+                Button { model.cancel() } label: {
+                    Text("Cancel").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .font(KV.Font.label)
+                .foregroundStyle(KV.Palette.tungsten)
             } else if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(KV.Font.caption)

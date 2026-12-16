@@ -286,6 +286,57 @@ final class ToolsUITests: KVUITestCase {
         shot("cutout")
     }
 
+    /// The tool screens at the largest text size: the Tools list still scrolls to every tool and a tool still finishes.
+    func testLargestTextSizeOnTheToolScreens() {
+        launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(wait(cell("Autumn lake"), 30), "seeded library is empty")
+        openTools()
+        shot("a11y-xxxl-tools")
+        press(id: "tools.compress")
+        shot("a11y-xxxl-compress-start")
+        press(id: "source.samples")
+        press(id: "output.library", timeout: 90)
+        expectDone("Added")
+        shot("a11y-xxxl-compress-done")
+        press(id: "tool.close")
+    }
+
+    /// Apple's accessibility audit on the new screens. The findings are written to the test log.
+    func testToolScreensAccessibilityAudit() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("The accessibility audit needs iOS 17") }
+        launch()
+        XCTAssertTrue(wait(cell("Autumn lake"), 30), "seeded library is empty")
+        openTools()
+        var report: [String] = []
+        func audit(_ screen: String) {
+            do {
+                try app.performAccessibilityAudit(for: .all) { issue in
+                    let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id=\($0.identifier) \($0.frame)" } ?? "-"
+                    report.append("\(screen): \(issue.compactDescription) | \(element)")
+                    return true
+                }
+            } catch {
+                report.append("\(screen): audit error \(error)")
+            }
+        }
+        audit("tools")
+        press(id: "tools.compress")
+        press(id: "source.samples")
+        XCTAssertTrue(wait(element("output.library"), 60))
+        audit("compress")
+        press(id: "tool.close")
+        press(id: "tools.enhance")
+        press(id: "source.samples")
+        press(app.buttons["Grainy cat"], "the grainy cat sample")
+        XCTAssertTrue(wait(element("enhance.export"), 30))
+        audit("enhance")
+        print("AUDIT-BEGIN\n" + report.joined(separator: "\n") + "\nAUDIT-END")
+        let attachment = XCTAttachment(string: report.joined(separator: "\n"))
+        attachment.name = "tools-accessibility-audit"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testTheEditorMenuSendsThePhotoToATool() {
         launch()
         guard openPhoto("Kingfisher") else { return }

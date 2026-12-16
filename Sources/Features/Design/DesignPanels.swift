@@ -49,10 +49,11 @@ struct DesignPanelHeader: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if let onReset {
-                Button("Reset", action: onReset)
-                    .font(KV.Font.label)
-                    .foregroundStyle(KV.Palette.ash)
-                    .frame(minWidth: 44, minHeight: 44)
+                Button(action: onReset) {
+                    Text("Reset").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .font(KV.Font.label)
+                .foregroundStyle(KV.Palette.ash)
             }
             Button(action: onDone) {
                 Image(systemName: "checkmark")

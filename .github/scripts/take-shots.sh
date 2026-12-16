@@ -16,7 +16,7 @@ for SHOT in $STORE_SHOTS; do
   # Editor captures are `shot-<name>`; the tool screens are opened by their own names.
   case "$SHOT" in tool*) NAME="$SHOT" ;; *) NAME="shot-$SHOT" ;; esac
   xcrun simctl launch "$DEST" "$BUNDLE_ID" -kvNoAds YES -kvScreen "$NAME" || true
-  if [ "$FIRST" = "1" ]; then sleep 45; FIRST=0; else sleep 18; fi
+  if [ "$FIRST" = "1" ]; then sleep 90; FIRST=0; else sleep 18; fi
   xcrun simctl io "$DEST" screenshot "store/$SHOT.png" || true
 done
 for SCREEN in $SCREENS; do

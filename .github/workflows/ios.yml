@@ -41,6 +41,8 @@ jobs:
       - name: Fetch the on-device models
         run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
+      - name: Sample photos give a result in the cut-out tools
+        run: swift .github/scripts/check-samples.swift Sources/Resources/Samples
       - name: Unit tests
         run: |
           set -o pipefail

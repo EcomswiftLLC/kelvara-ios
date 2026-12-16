@@ -30,6 +30,7 @@ struct OutputBar: View {
 
     @EnvironmentObject private var library: LibraryModel
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var status: Status = .idle
     @State private var share: ShareBatch?
     @State private var files: ShareBatch?
@@ -50,7 +51,11 @@ struct OutputBar: View {
                 .buttonStyle(.kvPrimaryWide)
                 .accessibilityIdentifier("output.photos")
             }
-            HStack(spacing: KV.Space.s) {
+            // One above the other at the largest text sizes, where side by side would break the words.
+            let pair = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: KV.Space.s))
+                : AnyLayout(HStackLayout(spacing: KV.Space.s))
+            pair {
                 Button { prepare { share = $0 } } label: { Label("Share", systemImage: "square.and.arrow.up") }
                     .buttonStyle(.kvSecondaryWide)
                     .accessibilityIdentifier("output.share")

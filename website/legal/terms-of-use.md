@@ -7,7 +7,7 @@
 **App:** Kelvara: RAW Photo Studio ("Kelvara", "the app")
 **Provider:** Ecom Swift LLC, 30 N Gould St #37906, Sheridan, WY 82801, United States ("we", "us")
 **Contact:** support@ecomswiftllc.com
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 By downloading or using Kelvara you agree to these terms. If you do not agree, do not use the app.
 
@@ -21,7 +21,7 @@ We give you a personal, non-exclusive, non-transferable, revocable licence to in
 
 ## 3. Free to use, paid by ads
 
-Kelvara is free. There is no subscription and no in-app purchase, and exports carry no watermark. The app is supported by advertising from Google AdMob:
+Kelvara is free. Exports carry no watermark. The app is supported by advertising from Google AdMob:
 
 - one banner ad can appear at the end of the photo library; it is the only ad in the app, and there are no ads in the editor;
 - saving, sharing and exporting never depend on an ad.

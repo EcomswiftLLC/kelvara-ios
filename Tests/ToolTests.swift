@@ -303,6 +303,28 @@ final class ToolTests: XCTestCase {
         }
     }
 
+    /// Samples are named one by one, so the app icon or another bundled picture can never turn up as a sample photo.
+    func testTheSampleListsNameOnlySamplePhotos() {
+        let photos: Set<String> = ["lake-autumn", "kingfisher", "historic-building", "street-sign", "tabby-cat",
+                                   "portrait-man", "portrait-woman", "old-portrait-1859", "tabby-cat-noisy",
+                                   "portrait-woman-lowres"]
+        let tools = ToolSample.scenes + ToolSample.subjects + ToolSample.portraits + ToolSample.repairs
+        let listed = tools.map(\.file) + SamplePhotos.all.map(\.file)
+        XCTAssertEqual(Set(listed).subtracting(photos), [])
+        for sample in SamplePhotos.all {
+            XCTAssertNotNil(SamplePhotos.url(sample), "\(sample.file).jpg is not in the app")
+        }
+    }
+
+    func testBackgroundRemovalOffersSamplesThisSystemCanLift() {
+        let files = ToolSample.subjects.map(\.file)
+        if #available(iOS 17.0, *) {
+            XCTAssertEqual(files, ["portrait-man", "kingfisher", "tabby-cat"])
+        } else {
+            XCTAssertEqual(files, ["portrait-man", "portrait-woman"], "only people can be lifted before iOS 17")
+        }
+    }
+
     @MainActor
     func testPhotosFromOtherPlacesFillASelection() throws {
         let data = try XCTUnwrap(ImageCodec.encode(makeImage(width: 90, height: 60), format: .jpeg))

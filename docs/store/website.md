@@ -22,4 +22,4 @@ Live at https://ecomswiftllc.github.io/kelvara/ (home, support/, privacy/, terms
 - App Store URLs: support https://ecomswiftllc.github.io/kelvara/support/, privacy
   https://ecomswiftllc.github.io/kelvara/privacy/, marketing https://ecomswiftllc.github.io/kelvara/
   (the app's `AppInfo` uses the same privacy, terms and support URLs).
-- When the App Store id exists, replace "Coming to the App Store" (hero, footer, FAQ, support page) with the store link.
+- The pages carry no store link and announce no date. Add the link when the App Store id exists.

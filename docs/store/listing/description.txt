@@ -35,8 +35,8 @@ Finish any tool by saving to Photos or Files, sharing, or keeping the result in 
 MADE FOR IPAD TOO
 A sidebar library, an inspector beside your photo, and keyboard shortcuts in the editor.
 
-FREE, WITH ADS
-No in-app purchases, no subscription and no account. The only ad is a Google AdMob banner at the end of the photo library. Saving and exporting never wait for an ad.
+NO ACCOUNT NEEDED
+One banner ad from Google AdMob sits at the end of the photo library. Saving and exporting never wait for an ad.
 
 Includes sample photos so you can try the tools right away.
 

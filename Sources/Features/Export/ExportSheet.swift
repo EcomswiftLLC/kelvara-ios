@@ -19,6 +19,7 @@ struct ExportSheet: View {
     #endif
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Destination { case photos, share, files }
 
@@ -146,7 +147,10 @@ struct ExportSheet: View {
             Button { start(.photos) } label: { Label("Save to Photos", systemImage: "photo.on.rectangle") }
                 .buttonStyle(.kvPrimaryWide)
                 .accessibilityIdentifier("export.photos")
-            HStack(spacing: KV.Space.s) {
+            let pair = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: KV.Space.s))
+                : AnyLayout(HStackLayout(spacing: KV.Space.s))
+            pair {
                 Button { start(.share) } label: { Label("Share", systemImage: "square.and.arrow.up") }
                     .buttonStyle(.kvSecondaryWide)
                 Button { start(.files) } label: { Label("Save to Files", systemImage: "folder") }

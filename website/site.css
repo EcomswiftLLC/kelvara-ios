@@ -51,8 +51,6 @@ p { margin: 0; }
 .hero .facts svg { color: var(--tungsten); flex: none; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 32px; }
 .textlink { display: inline-flex; align-items: center; min-height: 44px; }
-.status { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .95rem; color: var(--paper); }
-.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tungsten); }
 
 /* the Kelvin dial: brand mark with a temperature scale around it */
 .dial { position: relative; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto; }

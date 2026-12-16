@@ -25,15 +25,15 @@ PLUM = (143, 184, 232)        # daylight, the cool end of the Kelvin gradient
 
 # (capture name, headline lines, supporting line). Copy is limited to what the app does (docs/store/listing).
 SLIDES = [
-    ("library", ["Develop RAW photos", "on iPhone and iPad."], "RAW, ProRAW, HEIC and JPEG. Your originals are never changed."),
+    ("library", ["Your photo library,", "ready to develop."], "Opens RAW, ProRAW, HEIC and JPEG. Originals are never changed."),
     ("editor-light", ["Light and tone,", "with a live histogram."], "Exposure, highlights, shadows, whites, blacks and clipping warnings."),
     ("editor-masks", ["Masks for", "local edits."], "Brush, linear and radial gradients, subject, sky and background."),
-    ("editor-grading", ["Color grading for", "shadows to highlights."], "Three color wheels with blending and balance."),
-    ("editor-looks", ["24 original looks,", "plus your own."], "Save presets, import .cube LUTs, export your color as a LUT."),
+    ("editor-grading", ["Color grading for", "shadows to highlights."], "Shadows, midtones and highlights, each with its own color."),
+    ("editor-looks", ["24 original looks,", "plus your own."], "Tap a look, adjust it, then keep your own as a preset."),
     ("tool-enhance", ["Repair and", "enhance photos."], "Upscale, unblur, remove noise, colorize and restore old prints."),
-    ("tool-design", ["Add words,", "or blur a detail."], "Text, stickers, drawings, frames and background removal."),
+    ("tool-design", ["Add words", "to a photo."], "Choose the font, color, backing and size."),
     ("tool-collage", ["Collages in", "a few taps."], "Two to nine photos in one frame, ready to save or share."),
-    ("tools", ["Every tool", "in one place."], "Collage, ID photo, watermark, resize, compress, convert and photo details."),
+    ("tools", ["Every tool", "in one place."], "Enhance, remove a background, make collages and ID photos, and more."),
     ("export", ["Export JPEG, HEIC,", "PNG or 16-bit TIFF."], "Full size or resized, in sRGB or Display P3."),
 ]
 

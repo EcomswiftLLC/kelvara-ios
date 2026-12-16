@@ -7,7 +7,7 @@
 **App:** Kelvara: RAW Photo Studio ("Kelvara")
 **Company:** Ecom Swift LLC, 30 N Gould St #37906, Sheridan, WY 82801, United States
 **Contact:** support@ecomswiftllc.com
-**Last updated:** December 15, 2026
+**Last updated:** December 16, 2026
 
 This policy explains what Kelvara does with information. The short version: your photos are edited on your device and are never uploaded, and the only outside party that receives any data is the advertising service that pays for the app.
 
@@ -17,7 +17,6 @@ This policy explains what Kelvara does with information. The short version: your
 - Your photos are developed, edited and exported on your device. We do not upload them and we cannot see them.
 - Kelvara is free and shows ads from Google AdMob. AdMob collects some device and ad data to show and measure ads. You are asked for your consent where the law requires it.
 - Kelvara contains no analytics or tracking SDK of its own. The only third-party SDKs are Google's advertising SDK and Google's consent SDK.
-- There are no in-app purchases and no subscriptions.
 - Tracking can happen only through the ads, and only if you allow it when iOS asks. If you tap "Ask App Not to Track", it does not. See sections 4 and 5.
 
 ## 2. Photos that stay on your device

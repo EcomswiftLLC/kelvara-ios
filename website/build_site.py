@@ -22,7 +22,7 @@ OUT = ROOT / "website" / "kelvara"
 LEGAL = ROOT / "website" / "legal"
 
 BASE = "https://ecomswiftllc.github.io/kelvara/"
-UPDATED = "2026-12-15"
+UPDATED = "2026-12-16"
 SITE_NAME = "Kelvara: RAW Photo Studio"
 SUPPORT_EMAIL = "support@ecomswiftllc.com"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -98,7 +98,7 @@ def footer(root):
   <div class="wrap">
     <div>
       <h2>Kelvara: RAW Photo Studio</h2>
-      <p>A free RAW photo editor and photo toolbox for iPhone and iPad. Photos are edited on your device and never uploaded. Coming to the App Store.</p>
+      <p>A free RAW photo editor and photo toolbox for iPhone and iPad. Photos are edited on your device and never uploaded.</p>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
@@ -147,7 +147,7 @@ def dial_svg():
 # ----------------------------------------------------------------------------- home
 FAQ = [
     ("Is Kelvara free?",
-     "<p>Yes. There is no subscription, no in-app purchase, no account and no watermark. Ads from Google AdMob pay for the app: one banner at the end of the photo library. It is the only ad, and exporting never waits for it.</p>"),
+     "<p>Yes. There is no account and no watermark. Ads from Google AdMob pay for the app: one banner at the end of the photo library. It is the only ad, and exporting never waits for it.</p>"),
     ("Which RAW files can it open?",
      "<p>Kelvara develops RAW files with Apple's own RAW decoder, so it opens Apple ProRAW, DNG and the camera RAW formats that iOS and iPadOS support on your device. It also edits HEIC, JPEG, PNG and TIFF photos.</p>"),
     ("Are my photos uploaded?",
@@ -158,8 +158,6 @@ FAQ = [
      "<p>No. Heal, Clone and Remove are classical retouching tools: they copy the best matching patch from a nearby part of your own photo. Subject and Background masks use Apple's Vision framework for on-device subject detection.</p>"),
     ("Which tools use AI models?",
      "<p>Upscale, Remove noise and Colorize run small open-source models that are built into the app (Real-ESRGAN and DDColor) and need iOS 17 or later. They estimate detail and color, so check the result. Portrait enhancement uses the upscale model where it can. Background removal uses Apple's Vision framework. Nothing is sent to a server.</p>"),
-    ("When can I download it?",
-     "<p>Kelvara is coming to the App Store. There is no download link yet; this page will link to the App Store when the app is available.</p>"),
 ]
 
 PANELS = [
@@ -235,7 +233,7 @@ def build_index():
           <li>{LAYERS}Non-destructive, with full history</li>
           <li>{DEVICE}iOS 16 and iPadOS 16 or later</li>
         </ul>
-        <div class="hero-actions"><p class="status">Coming to the App Store</p><a class="textlink" href="#panels">See all the tools</a></div>
+        <div class="hero-actions"><a class="textlink" href="#panels">See all the tools</a></div>
       </div>
       <div class="dial">
         {dial_svg()}
@@ -367,7 +365,7 @@ def build_index():
     <div class="wrap">
       <h2 id="h-free">Free, paid for by ads</h2>
       <div class="section-body">
-        <p>Kelvara has no subscription and no in-app purchase. Ads from Google AdMob pay for it.</p>
+        <p>Ads from Google AdMob pay for Kelvara.</p>
         <div class="split">
           <div>
             <h3>Where you see ads</h3>
@@ -445,7 +443,6 @@ def build_support():
         <p>Email us and a person will read your message and reply.</p>
         <p class="contact-line"><a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p>
         <p>For a faster answer, include your iPhone or iPad model, your iOS version, the camera that made the file, and what happened. Please do not attach private photos unless we ask for one.</p>
-        <p>Kelvara is coming to the App Store. Until it is available, we are happy to answer questions about the app.</p>
         <h2>Common questions</h2>
         <div>
 {faq}

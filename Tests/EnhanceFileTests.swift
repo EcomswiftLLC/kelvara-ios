@@ -103,6 +103,7 @@ final class EnhanceFileTests: XCTestCase {
         await model.load()
         XCTAssertTrue(model.canExport)
         XCTAssertFalse(model.isAvailable(.upscale))
+        XCTAssertEqual(model.selectedTool, .unblur, "the workspace opens on a tool this device can run")
         model.setEnabled(.unblur, true)
         XCTAssertFalse(model.canExport, "still processing")
         for _ in 0..<200 where model.isProcessing {

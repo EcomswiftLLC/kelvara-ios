@@ -107,6 +107,8 @@ final class EnhanceModel: ObservableObject {
     init(asset: PhotoAsset, enhancer: Enhancer = .shared) {
         self.asset = asset
         self.enhancer = enhancer
+        // Open on a tool this device can run: upscaling needs a model that iOS 16 cannot use.
+        if !isAvailable(.upscale) { selectedTool = .unblur }
     }
 
     /// Loads the working copy and shows the photo. Call once when the screen appears.

@@ -9,11 +9,11 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: KV.Space.xl) {
                     KelvaraMark(lineWidth: 4).frame(width: 64, height: 64)
                     VStack(alignment: .leading, spacing: KV.Space.m) {
-                        Text("A darkroom for your RAW photos.")
+                        Text("A darkroom and toolbox for your photos.")
                             .kvDisplay(40)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        Text("Develop RAW, ProRAW, HEIC and JPEG with curves, color grading, masks and retouching. Everything runs on your device and your originals are never changed.")
+                        Text("Develop RAW, ProRAW, HEIC and JPEG with curves, masks and retouching. Enhance old or blurry photos, remove backgrounds, make collages, and resize or convert files. Photos are processed on your device and your originals are never changed.")
                             .font(KV.Font.body).foregroundStyle(KV.Palette.ash)
                             .fixedSize(horizontal: false, vertical: true)
                     }

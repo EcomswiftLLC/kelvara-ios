@@ -10,6 +10,9 @@ struct EditorView: View {
     @State private var showHistory = false
     @State private var showCopy = false
     @State private var showExport = false
+    /// A tool opened from here, with this photo and its current edits.
+    @State private var tool: ToolRequest?
+    @EnvironmentObject private var library: LibraryModel
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(\.scenePhase) private var scenePhase
@@ -58,6 +61,10 @@ struct EditorView: View {
         .sheet(isPresented: $showCopy) { CopyEditsSheet(model: model) }
         .sheet(isPresented: $showExport) {
             ExportSheet(projects: [model.project])
+        }
+        .fullScreenCover(item: $tool) { request in
+            ToolHost(request: request) { tool = nil }
+                .environmentObject(library)
         }
         .alert("Couldn't finish that", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -122,6 +129,10 @@ struct EditorView: View {
                     .disabled(EditClipboard.shared.recipe == nil)
                 Divider()
                 Button(role: .destructive) { model.resetAll() } label: { Label("Reset all edits", systemImage: "arrow.counterclockwise") }
+                Divider()
+                ForEach([AppTool.enhance, .cutout, .design]) { kind in
+                    Button { open(kind) } label: { Label(kind.title, systemImage: kind.symbol) }
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 17, weight: .medium))
@@ -146,6 +157,24 @@ struct EditorView: View {
         }
         .padding(.horizontal, KV.Space.s)
         .padding(.vertical, 6)
+    }
+
+    /// Writes the edits, develops the photo and hands it to the tool.
+    private func open(_ kind: AppTool) {
+        guard model.busyMessage == nil else { return }
+        model.flush()
+        model.busyMessage = "Preparing the photo"
+        let project = model.project
+        let store = model.store
+        Task {
+            let photo = await LibraryModel.developed(project, store: store)
+            model.busyMessage = nil
+            if let photo {
+                tool = ToolRequest(tool: kind, photos: [photo])
+            } else {
+                model.errorMessage = "The photo couldn't be prepared. Its original file may be damaged."
+            }
+        }
     }
 
     private var canvasArea: some View {

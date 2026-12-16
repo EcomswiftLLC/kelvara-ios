@@ -16,10 +16,10 @@ on:
 
 env:
   # Every screen the debug build can open directly with `-kvScreen <name>` (see Sources/App/DebugScreens.swift).
-  SCREENS: "onboarding settings shot-editor-color shot-editor-detail shot-editor-lens shot-editor-effects shot-editor-crop shot-batch"
+  SCREENS: "onboarding settings shot-editor-color shot-editor-detail shot-editor-lens shot-editor-effects shot-editor-crop shot-batch tool-cutout tool-idPhoto tool-watermark tool-resize tool-compress tool-convert tool-details"
   # The store captures (`-kvScreen shot-<name>`, see Sources/App/DebugScreens.swift): bundled sample photos edited in the
   # real editor model and rendered by the real pipeline. Saved under these names in the store-iphone/store-ipad artifacts.
-  STORE_SHOTS: "library editor-light editor-curves editor-masks editor-grading editor-mixer editor-retouch editor-looks compare export"
+  STORE_SHOTS: "library editor-light editor-curves editor-masks editor-grading editor-mixer editor-retouch editor-looks compare export tools tool-enhance tool-design tool-collage"
   BUNDLE_ID: com.ecomswift.kelvara
 
 concurrency:
@@ -38,6 +38,8 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
       - name: Unit tests
         run: |
@@ -88,6 +90,8 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$XC"
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
       - name: Build for simulator
         run: |
@@ -123,6 +127,8 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$XC"
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
       - name: Build for simulator
         run: |
@@ -150,7 +156,7 @@ jobs:
 
   ipad-landscape:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -158,8 +164,10 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$XC"
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
-      - name: UI tests on iPad (landscape screens and first-run flow)
+      - name: UI tests on iPad (landscape screens, first-run flow, tools)
         run: |
           set -o pipefail
           mkdir -p build
@@ -169,7 +177,7 @@ jobs:
           xcrun simctl boot "$DEST" || true
           xcrun simctl bootstatus "$DEST" -b || true
           rm -rf build/ui.xcresult
-          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -only-testing:KelvaraUITests/ToolsUITests -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
       - name: Export screenshots
         if: always()
         run: |
@@ -205,7 +213,7 @@ jobs:
 
   iphone-landscape:
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -213,8 +221,10 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$XC"
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
-      - name: UI tests on iPhone (landscape screens and first-run flow)
+      - name: UI tests on iPhone (landscape screens, first-run flow, tools)
         run: |
           set -o pipefail
           mkdir -p build
@@ -224,7 +234,7 @@ jobs:
           xcrun simctl boot "$DEST" || true
           xcrun simctl bootstatus "$DEST" -b || true
           rm -rf build/ui-iphone.xcresult
-          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -resultBundlePath build/ui-iphone.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test-iphone.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
+          xcodebuild test -project Kelvara.xcodeproj -scheme Kelvara -destination "id=$DEST" -only-testing:KelvaraUITests/LandscapeUITests -only-testing:KelvaraUITests/FirstRunUITests -only-testing:KelvaraUITests/ToolsUITests -resultBundlePath build/ui-iphone.xcresult CODE_SIGNING_ALLOWED=NO | tee build/ui-test-iphone.log | grep -E "error:|Test Case|Executed|TEST " | tail -n 80
       - name: Export screenshots
         if: always()
         run: |

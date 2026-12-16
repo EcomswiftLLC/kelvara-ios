@@ -163,6 +163,9 @@ final class AdsPolicyTests: XCTestCase {
         let manifest = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: Any])
         XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, false)
         XCTAssertTrue((manifest["NSPrivacyTrackingDomains"] as? [Any] ?? []).isEmpty)
+        // The app's own code collects nothing (the ad SDKs declare theirs in their own manifests), so nothing here may
+        // be marked as used for tracking while NSPrivacyTracking is false.
+        XCTAssertEqual((manifest["NSPrivacyCollectedDataTypes"] as? [Any])?.count, 0)
     }
 }
 

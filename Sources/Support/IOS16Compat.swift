@@ -40,6 +40,18 @@ private struct InitialChangeAction: ViewModifier {
     }
 }
 
+extension View {
+    /// Bounces only when the content is larger than the screen, where the system can do that (iOS 16.4 and later).
+    @ViewBuilder
+    func scrollBounceBasedOnSizeCompat() -> some View {
+        if #available(iOS 16.4, *) {
+            scrollBounceBehavior(.basedOnSize)
+        } else {
+            self
+        }
+    }
+}
+
 /// Picks the icon that exists on this system: some symbol names first shipped with iOS 17.
 func symbolCompat(_ name: String, else older: String) -> String {
     if #available(iOS 17.0, *) { return name }

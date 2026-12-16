@@ -55,6 +55,7 @@ struct KVButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == KVButtonStyle {
+    static var kvPrimary: KVButtonStyle { KVButtonStyle(kind: .primary) }
     static var kvPrimaryWide: KVButtonStyle { KVButtonStyle(kind: .primary, fullWidth: true) }
     static var kvSecondary: KVButtonStyle { KVButtonStyle(kind: .secondary) }
     static var kvSecondaryWide: KVButtonStyle { KVButtonStyle(kind: .secondary, fullWidth: true) }
@@ -156,6 +157,24 @@ struct FlowLayout: Layout {
             }
             y += lineHeight + spacing
         }
+    }
+}
+
+/// A row of chips that scrolls sideways.
+struct KVChipRow<Content: View>: View {
+    var inset: CGFloat = KV.Space.m
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: KV.Space.s) { content() }
+                .padding(.horizontal, inset)
+        }
+    }
+}
+
+struct KVHairline: View {
+    var body: some View {
+        Rectangle().fill(KV.Palette.line).frame(height: 1)
     }
 }
 
@@ -395,6 +414,17 @@ struct KelvaraMark: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+}
+
+extension KVSlider {
+    /// A plain amount with a unit ("75%", "500 KB") for the tools. `neutral` is where a double tap returns to.
+    init(amount title: String, value: Binding<Double>, range: ClosedRange<Double>, neutral: Double, unit: String = "",
+         decimals: Int = 0, onEditingChanged: @escaping (Bool) -> Void = { _ in }) {
+        self.init(title: title, value: value, range: range, neutral: neutral,
+                  step: pow(10, -Double(decimals)),
+                  format: { String(format: "%.\(decimals)f", $0) + unit },
+                  onEditingChanged: onEditingChanged)
     }
 }
 

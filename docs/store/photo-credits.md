@@ -1,6 +1,6 @@
 # Sample photo credits (Kelvara)
 
-All seven sample photos in `Sources/Resources/Samples/` are real, unedited photographs from Pexels, the same files
+The seven editor sample photos in `Sources/Resources/Samples/` are real, unedited photographs from Pexels, the same files
 used by Clarivo (retrieved 2026-11-25; byte sizes and pixel sizes verified identical on 2026-11-29). The app lists the
 credits in Settings > Sample photo credits.
 
@@ -18,6 +18,19 @@ Source and licence
 | tabby-cat.jpg | Original | Samuel Sweet, Pexels | https://www.pexels.com/photo/a-close-up-shot-of-a-cat-6145891/ | Pexels License | 2400x2125 | 711558 |
 | portrait-woman.jpg | Original | Pedro H. Novais, Pexels | https://www.pexels.com/photo/portrait-of-woman-with-braided-hair-outdoors-38866875/ | Pexels License | 2400x1600 | 373594 |
 | portrait-man.jpg | Original | Noorain Saleem, Pexels | https://www.pexels.com/photo/an-elderly-bearded-man-smiling-11905784/ | Pexels License | 1600x2400 | 802054 |
+
+## Enhance samples
+
+Three more files show what the Enhance tools do (retrieved 2026-11-25).
+
+| File | What it is | Credit | Source page | Licence | Pixels | Bytes |
+|---|---|---|---|---|---|---|
+| old-portrait-1859.jpg | Original | Horatio Ross (about 1859), via The Metropolitan Museum of Art, object 288085 | https://www.metmuseum.org/art/collection/search/288085 | Public domain (CC0), The Met Open Access | 1636x2093 | 600595 |
+| tabby-cat-noisy.jpg | Degraded copy of tabby-cat.jpg: scaled to 1600 px, exposure x0.8, Gaussian luminance noise (sigma 14) and colour noise (sigma 7) | Samuel Sweet, Pexels (copy made by Ecom Swift LLC) | https://www.pexels.com/photo/a-close-up-shot-of-a-cat-6145891/ | Pexels License | 1600x1417 | 859371 |
+| portrait-woman-lowres.jpg | Degraded copy of portrait-woman.jpg: downscaled to 800 px, 1.2 px Gaussian blur, JPEG quality 55 | Pedro H. Novais, Pexels (copy made by Ecom Swift LLC) | https://www.pexels.com/photo/portrait-of-woman-with-braided-hair-outdoors-38866875/ | Pexels License | 800x533 | 31681 |
+
+The on-device models are listed with their licences in `Sources/Resources/Licenses.json`, which the app shows in
+Settings > Open-source licenses.
 
 ## Caveats
 - People: `portrait-woman.jpg` and `portrait-man.jpg` show identifiable adults. The Pexels License allows commercial

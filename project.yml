@@ -32,6 +32,10 @@ targets:
       - path: Sources
         excludes:
           - "**/.gitkeep"
+      # Compiled Core ML models, put there by .github/scripts/fetch-models.sh.
+      - path: Models
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: GoogleMobileAds
         product: GoogleMobileAds

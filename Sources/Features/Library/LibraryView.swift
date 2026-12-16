@@ -13,6 +13,7 @@ struct LibraryView: View {
 
     enum SidebarPage: Hashable {
         case photos(LibraryFilter)
+        case tools
         case looks
         case settings
     }
@@ -32,6 +33,11 @@ struct LibraryView: View {
                                     .frame(minHeight: 36)
                             }
                         }
+                        Section("Tools") {
+                            Label("All tools", systemImage: "square.grid.2x2").tag(SidebarPage.tools)
+                                .frame(minHeight: 36)
+                                .accessibilityIdentifier("sidebar.tools")
+                        }
                         Section("Kelvara") {
                             Label("Presets and LUTs", systemImage: "camera.filters").tag(SidebarPage.looks)
                             Label("Settings", systemImage: "gearshape").tag(SidebarPage.settings)
@@ -50,6 +56,9 @@ struct LibraryView: View {
                                 .onChangeCompat(of: sidebarPage) { _, page in
                                     if case .photos(let nf) = page { library.filter = nf }
                                 }
+                        case .tools:
+                            ToolsView { library.tool = ToolRequest(tool: $0) }
+                                .navigationBarTitleDisplayMode(.inline)
                         case .looks:
                             LooksManagerView()
                         case .settings:
@@ -59,21 +68,34 @@ struct LibraryView: View {
                 }
                 .navigationSplitViewStyle(.balanced)
             } else {
-                NavigationStack {
-                    LibraryGrid(library: library, bannerSlot: bannerSlot, wideLayout: false)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button { library.showSettings = true } label: {
-                                    Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44)
-                                }
-                                .accessibilityLabel(Text("Settings"))
-                                .accessibilityIdentifier("library.settings")
-                            }
-                        }
+                TabView {
+                    NavigationStack {
+                        LibraryGrid(library: library, bannerSlot: bannerSlot, wideLayout: false)
+                            .toolbar { settingsButton }
+                    }
+                    .tabItem { Label("Library", systemImage: "photo.on.rectangle") }
+                    NavigationStack {
+                        ToolsView { library.tool = ToolRequest(tool: $0) }
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { settingsButton }
+                    }
+                    .tabItem { Label("Tools", systemImage: "square.grid.2x2") }
                 }
             }
         }
+        .environmentObject(library)
         .tint(KV.Palette.tungsten)
+        .overlay {
+            if library.preparingTool {
+                HStack(spacing: KV.Space.s) {
+                    ProgressView().tint(KV.Palette.paper)
+                    Text("Preparing the photo").font(KV.Font.callout).foregroundStyle(KV.Palette.paper)
+                }
+                .padding(.horizontal, KV.Space.l).padding(.vertical, KV.Space.m)
+                .kvPanel(radius: KV.Radius.tile)
+                .accessibilityElement(children: .combine)
+            }
+        }
         // Everything below is attached above both layouts, so rotating or resizing the window never closes it.
         .sheet(isPresented: $library.showSettings) {
             NavigationStack {
@@ -114,10 +136,28 @@ struct LibraryView: View {
         // Presented here, above both layouts, so rotating or resizing the window never closes the editor or an export.
         .fullScreenCover(item: $library.editor) { model in
             EditorView(model: model) { library.editor = nil }
+                .environmentObject(library)
                 .preferredColorScheme(.dark)
+        }
+        .background {
+            // On its own view, so it does not compete with the editor's cover.
+            Color.clear.fullScreenCover(item: $library.tool) { request in
+                ToolHost(request: request) { library.tool = nil }
+                    .environmentObject(library)
+            }
         }
         .sheet(item: $library.exportBatch) { batch in
             ExportSheet(projects: batch.projects)
+        }
+    }
+
+    private var settingsButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button { library.showSettings = true } label: {
+                Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel(Text("Settings"))
+            .accessibilityIdentifier("library.settings")
         }
     }
 }
@@ -182,7 +222,7 @@ struct LibraryGrid: View {
     private var subtitle: String {
         if let p = library.importProgress { return "Importing \(p.done) of \(p.total)" }
         let n = library.projects.count
-        return n == 0 ? "RAW photo editor" : (n == 1 ? "1 photo" : "\(n) photos")
+        return n == 0 ? "Photo editor and tools" : (n == 1 ? "1 photo" : "\(n) photos")
     }
 
     private var emptyState: some View {
@@ -192,9 +232,9 @@ struct LibraryGrid: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: KV.Space.m) {
                 feature("camera.aperture", "RAW and ProRAW", "Developed from the raw data, with white balance and exposure in the RAW decoder.")
-                feature("circle.lefthalf.filled", "Masks and local edits", "Brush, gradients and on-device subject and sky masks.")
-                feature(symbolCompat("point.topleft.down.to.point.bottomright.curvepath", else: "point.topleft.down.curvedto.point.bottomright.up"), "Curves, mixer and grading", "Per-channel curves, HSL and three-way color grading.")
-                feature("clock.arrow.circlepath", "Non-destructive", "Your original is never changed. Undo anything, save versions.")
+                feature("circle.lefthalf.filled", "Masks, curves and grading", "Local edits, per-channel curves and three-way color grading.")
+                feature("wand.and.stars", "Enhance and repair", "Upscale, unblur, colorize and restore with on-device models.")
+                feature("square.grid.2x2", "Tools for finished photos", "Cut-outs, collages, ID photos, resize, convert and more.")
             }
             VStack(spacing: KV.Space.s) {
                 Button { library.showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
@@ -309,6 +349,9 @@ struct LibraryGrid: View {
     private func cellActions(_ project: Project) -> some View {
         Button { open(project) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
         Button { library.exportBatch = ExportBatch(projects: [project]) } label: { Label("Export", systemImage: "square.and.arrow.up") }
+        ForEach([AppTool.enhance, .cutout, .design]) { tool in
+            Button { library.open(tool, with: project) } label: { Label(tool.title, systemImage: tool.symbol) }
+        }
         Button { library.copyEdits(from: project) } label: { Label("Copy edits", systemImage: "doc.on.doc") }
         Button { library.pasteEdits(to: [project.id]) } label: { Label("Paste edits", systemImage: "doc.on.clipboard") }
             .disabled(EditClipboard.shared.recipe == nil)

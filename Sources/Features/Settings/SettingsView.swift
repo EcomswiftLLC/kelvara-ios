@@ -30,6 +30,7 @@ struct SettingsView: View {
                     if let url = AppInfo.writeReviewURL() { openURL(url) }
                 } label: { KVRow(title: "Rate Kelvara", symbol: "star", external: true) }
                 NavigationLink { CreditsView() } label: { KVRow(title: "Sample photo credits", symbol: "photo.artframe", showsChevron: false) }
+                NavigationLink { LicensesView() } label: { KVRow(title: "Open-source licenses", symbol: "doc.plaintext", showsChevron: false) }
             }
             Section {
                 KVRow(title: "Version", symbol: "info.circle", value: "\(AppInfo.version) (\(AppInfo.build))", showsChevron: false)
@@ -54,21 +55,89 @@ struct CreditsView: View {
     var body: some View {
         List {
             Section {
-                ForEach(SamplePhotos.all, id: \.file) { s in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.title).foregroundStyle(KV.Palette.paper)
-                        Text(s.credit).font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
+                ForEach(SamplePhotos.all, id: \.file) { row($0.title, $0.credit) }
+            } header: {
+                Text("Editor samples")
+            }
+            Section {
+                row("Portrait, about 1859", "Horatio Ross, The Metropolitan Museum of Art Open Access (public domain, CC0)")
+                row("Grainy cat", "Samuel Sweet, Pexels. A copy with noise added by Ecom Swift LLC")
+                row("Small portrait", "Pedro H. Novais, Pexels. A low-resolution copy made by Ecom Swift LLC")
+            } header: {
+                Text("Enhance samples")
             } footer: {
-                Text("Sample photos are from Pexels and used under the Pexels License (pexels.com/license). Presets, textures and the app's artwork are original work by Ecom Swift LLC.")
+                Text("Pexels photos are used under the Pexels License (pexels.com/license). Presets, textures and the app's artwork are original work by Ecom Swift LLC.")
             }
         }
         .scrollContentBackground(.hidden)
         .background(KV.Palette.graphite)
         .navigationTitle("Credits")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ title: String, _ credit: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).foregroundStyle(KV.Palette.paper)
+            Text(credit).font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+        }
+        .frame(minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Every model and SDK licence and attribution, from the bundled Licenses.json.
+struct LicensesView: View {
+    struct Entry: Decodable, Identifiable {
+        var name: String
+        var use: String
+        var license: String
+        var copyright: String
+        var source: String
+        var text: String
+        var id: String { name }
+    }
+
+    private struct File: Decodable { var entries: [Entry] }
+
+    static func load(bundle: Bundle = .main) -> [Entry] {
+        guard let url = bundle.url(forResource: "Licenses", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else { return [] }
+        return file.entries
+    }
+
+    private let entries = LicensesView.load()
+
+    var body: some View {
+        List(entries) { entry in
+            NavigationLink {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: KV.Space.s) {
+                        Text(entry.copyright).font(KV.Font.callout).foregroundStyle(KV.Palette.paper)
+                        if let url = URL(string: entry.source) {
+                            Link(entry.source, destination: url).font(KV.Font.caption)
+                        }
+                        Text(entry.text).font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(KV.Space.m)
+                    .readableWidth(KV.Layout.readable)
+                }
+                .kvScreen()
+                .navigationTitle(entry.name)
+                .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.name).foregroundStyle(KV.Palette.paper)
+                    Text("\(entry.use). \(entry.license).").font(KV.Font.caption).foregroundStyle(KV.Palette.ash)
+                }
+                .frame(minHeight: 44, alignment: .leading)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(KV.Palette.graphite)
+        .navigationTitle("Open-source licenses")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -266,7 +266,7 @@ struct CanvasView: View {
                 .frame(width: rx * 2, height: ry * 2)
                 .position(c)
                 .allowsHitTesting(false)
-            handle("Radial centre")
+            handle("Radial center")
                 .position(c)
                 .gesture(DragGesture()
                     .onChanged { g in model.updateMask("", live: true) { $0.center = viewToSource(g.location, rect: rect) } }

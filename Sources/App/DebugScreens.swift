@@ -7,6 +7,39 @@ import ImageIO
 /// `xcrun simctl launch <device> com.ecomswift.kelvara -kvNoAds YES -kvScreen shot-editor-curves`.
 /// Every capture shows the real app working on the bundled sample photos. None of this exists in Release builds.
 enum DebugScreens {
+    /// Set by the `tool-<name>` screens: the tool's empty state fills itself with the bundled samples.
+    static var autoSample = false
+
+    /// A sample with camera, date and location tags written into it, so Photo details has something to show.
+    static var taggedSample: [ToolPhoto] {
+        guard let photo = ToolSample.scenes.first?.photo,
+              let source = CGImageSourceCreateWithData(photo.data as CFData, nil),
+              let type = CGImageSourceGetType(source) else { return [] }
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out, type, 1, nil) else { return [] }
+        let tags: [String: Any] = [
+            kCGImagePropertyTIFFDictionary as String: [
+                kCGImagePropertyTIFFMake as String: "Apple",
+                kCGImagePropertyTIFFModel as String: "iPhone 16 Pro",
+            ],
+            kCGImagePropertyExifDictionary as String: [
+                kCGImagePropertyExifDateTimeOriginal as String: "2026:11:02 18:41:07",
+                kCGImagePropertyExifFNumber as String: 1.8,
+                kCGImagePropertyExifISOSpeedRatings as String: [64],
+                kCGImagePropertyExifFocalLength as String: 6.9,
+            ],
+            kCGImagePropertyGPSDictionary as String: [
+                kCGImagePropertyGPSLatitude as String: 51.5007,
+                kCGImagePropertyGPSLatitudeRef as String: "N",
+                kCGImagePropertyGPSLongitude as String: 0.1246,
+                kCGImagePropertyGPSLongitudeRef as String: "W",
+            ],
+        ]
+        CGImageDestinationAddImageFromSource(destination, source, 0, tags as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return [] }
+        return [ToolPhoto(data: out as Data, name: "Tagged sample")]
+    }
+
     static var requested: String? {
         guard let value = UserDefaults.standard.string(forKey: "kvScreen"), !value.isEmpty else { return nil }
         return value
@@ -54,9 +87,39 @@ enum DebugScreens {
             OnboardingView().environmentObject(AppState())
         case "settings":
             NavigationStack { SettingsView() }
+        case "tools":
+            ToolsDemo()
+        case _ where screen.hasPrefix("tool-"):
+            ToolsDemo(tool: AppTool(rawValue: String(screen.dropFirst(5))))
         default:
             DemoScreen(name: screen.hasPrefix("shot-") ? String(screen.dropFirst(5)) : screen)
         }
+    }
+}
+
+/// The Tools screen, or one tool filled with the samples.
+struct ToolsDemo: View {
+    var tool: AppTool?
+    @StateObject private var library = LibraryModel()
+
+    var body: some View {
+        Group {
+            if let tool {
+                ToolHost(request: ToolRequest(tool: tool)) {}
+            } else {
+                NavigationStack {
+                    ToolsView { _ in }.navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        }
+        .environmentObject(library)
+        .preferredColorScheme(.dark)
+        .tint(KV.Palette.tungsten)
+    }
+
+    init(tool: AppTool? = nil) {
+        self.tool = tool
+        DebugScreens.autoSample = tool != nil
     }
 }
 

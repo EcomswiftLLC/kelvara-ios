@@ -76,6 +76,11 @@ final class LandscapeUITests: XCTestCase {
     func testCompare() { check("shot-compare", settle: 12, expect: ["editor.compare"]) }
     func testExport() { check("shot-export", settle: 10, expect: ["export.photos"]) }
     func testSettings() { check("settings") }
+    func testTools() { check("tools", expect: ["tools.enhance"]) }
+    func testToolEnhance() { check("tool-enhance", settle: 14, expect: ["enhance.export", "tool.close"]) }
+    func testToolDesign() { check("tool-design", settle: 12, expect: ["design.export", "design.close"]) }
+    func testToolCompress() { check("tool-compress", settle: 12, expect: ["tool.close"]) }
+    func testToolCollage() { check("tool-collage", settle: 12, expect: ["tool.close"]) }
 }
 
 /// The real first-run path in portrait: welcome, samples, editor tools, export sheet, back to the library.

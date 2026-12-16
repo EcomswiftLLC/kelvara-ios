@@ -105,7 +105,7 @@ struct MasksPanel: View {
         switch kind {
         case .brush: return "Paint on the photo where the adjustments should go."
         case .linear: return "Drag the two handles. The effect is full at the solid handle and fades out by the hollow one."
-        case .radial: return "Drag the centre to move it and the hollow handles to resize. Invert it to adjust the outside."
+        case .radial: return "Drag the center to move it and the hollow handles to resize. Invert it to adjust the outside."
         case .subject: return "Found on your device with Apple's Vision framework. Refine the edges with the brush."
         case .sky: return "Open sky found from the top of the frame by color and brightness. Refine it with the brush."
         case .background: return "Everything except the subject. Refine the edges with the brush."

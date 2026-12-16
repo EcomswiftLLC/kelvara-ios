@@ -4,10 +4,10 @@
 > **DRAFT FOR LEGAL REVIEW.** This text was written to match how the app is built (on-device editing, no account, Google AdMob with consent). It is not legal advice and has not been reviewed by a lawyer. Have a qualified lawyer review it before relying on it. The website build script removes this notice.
 <!-- DRAFT-NOTICE-END -->
 
-**App:** RAW Photo Editor: Kelvara ("Kelvara")
+**App:** Kelvara: RAW Photo Studio ("Kelvara")
 **Company:** Ecom Swift LLC, 30 N Gould St #37906, Sheridan, WY 82801, United States
 **Contact:** support@ecomswiftllc.com
-**Last updated:** December 9, 2026
+**Last updated:** December 15, 2026
 
 This policy explains what Kelvara does with information. The short version: your photos are edited on your device and are never uploaded, and the only outside party that receives any data is the advertising service that pays for the app.
 
@@ -22,13 +22,13 @@ This policy explains what Kelvara does with information. The short version: your
 
 ## 2. Photos that stay on your device
 
-You choose which photos to open. Kelvara reads them through the iOS photo picker or the Files app, so it does not need access to your photo library. You can also start with the sample photos built into the app.
+You choose which photos and logo files to open. Kelvara reads them through the iOS photo picker or the Files app, so it does not need access to your photo library. You can also start with the sample photos built into the app.
 
 When you import a photo, Kelvara copies it into the app's own storage on your device (the app's private container). Your edits are saved next to that copy as a small settings file, together with a thumbnail, any masks you paint, your edit history and named versions. The original file is never changed: not the copy inside Kelvara, and not the photo in your library or in Files. Presets you save and LUT files you import are stored in the same private app storage.
 
-All processing happens on your device: RAW development with Apple's Core Image RAW decoder, light and color adjustments, curves, color mixing and grading, masks, retouching, sharpening, noise reduction, lens corrections, effects, looks, LUTs, crop and export. Subject and Background masks and the face area used for skin smoothing are found with Apple's Vision framework on your device. Your photos are not sent to Ecom Swift LLC, to Google, or to any server, and they are not used to train any model.
+All processing happens on your device: RAW development with Apple's Core Image RAW decoder, light and color adjustments, curves, color mixing and grading, masks, retouching, sharpening, noise reduction, lens corrections, effects, looks, LUTs, crop and export, and the tools: enhancement, background removal, text and stickers, collages, ID photos, watermarks, resizing, compressing, converting and photo details. Upscaling, noise removal and colorizing use open-source models that are built into the app. Subjects and faces are found with Apple's Vision framework on your device. Your photos are not sent to Ecom Swift LLC, to Google, or to any server, and they are not used to train any model.
 
-Photo metadata (such as the date, camera settings and location stored in a photo) is read only to show it, to develop the RAW file, and to keep it in or remove it from the file you export, as you choose in the export options. It is never sent anywhere.
+Photo metadata (such as the date, camera settings and location stored in a photo) is read only to show it, to develop the RAW file, and to keep it in or remove it from the files you save. We never send it anywhere. In Photo details, if you tap Open in Maps, iOS opens Apple Maps with the coordinates stored in that photo, and Apple handles them under its own privacy policy.
 
 When you save a photo to your photo library, Kelvara asks for add-only permission, which lets it add new photos and does not let it read the rest of your library. When you save to Files or share, Kelvara hands the file to the Files app or the iOS share sheet. Where it goes after that is your choice. We do not receive it.
 

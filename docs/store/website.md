@@ -3,7 +3,7 @@
 Live at https://ecomswiftllc.github.io/kelvara/ (home, support/, privacy/, terms/, sitemap.xml, robots.txt).
 
 - Sources: `website/build_site.py` (pages), `website/make_site_assets.py` (brand mark SVG, favicons, og image, web
-  copies of the five sample photos without people), `website/site.css`, `website/legal/*.md` (privacy policy and terms;
+  copies of the sample photos without people), `website/site.css`, `website/legal/*.md` (privacy policy and terms;
   DRAFT notice stripped on build; lawyer review open).
 - Build: `python tools/make_icon.py && python website/make_site_assets.py && python website/build_site.py`
   -> `website/kelvara/`.
@@ -14,8 +14,9 @@ Live at https://ecomswiftllc.github.io/kelvara/ (home, support/, privacy/, terms
   tungsten #E9B872). The Kelvin gradient (#F0A45A -> #EDE6D6 -> #8FB8E8) appears only in the brand mark and its dial.
   Type: Newsreader (display) and Hanken Grotesk (body) from Google Fonts. Dark only, on purpose.
 - Honesty rules: list only shipped features; no before/after unless it is a real Kelvara export, labelled; no ratings,
-  reviews or user counts; no "AI" claims (Subject/Background masks are "on-device subject detection" with Apple Vision;
-  Heal/Clone/Remove are classical patch-based tools). Sample photos are shown unedited and credited.
+  reviews or user counts; say "AI" only for Upscale, Remove noise and Colorize, which run bundled on-device models
+  (Subject/Background masks are "on-device subject detection" with Apple Vision; Heal/Clone/Remove are classical
+  patch-based tools). Sample photos are shown unedited and credited.
 - Ads wording: banner ads only. One banner at the end of the photo library is the only ad; saving, sharing and
   exporting run as soon as they are tapped. `.github/scripts/check-ads.sh` fails CI if any other ad comes back.
 - App Store URLs: support https://ecomswiftllc.github.io/kelvara/support/, privacy

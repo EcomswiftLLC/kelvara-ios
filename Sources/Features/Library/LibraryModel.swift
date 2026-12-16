@@ -94,6 +94,10 @@ final class LibraryModel: ObservableObject {
     @Published var showFiles = false
     @Published var showSettings = false
     @Published var confirmDelete: Set<UUID>?
+    /// The tool on screen (from the Tools list, a photo's menu or the sidebar).
+    @Published var tool: ToolRequest?
+    /// A photo is being developed before a tool opens with it.
+    @Published var preparingTool = false
     private let thumbCache: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
         c.countLimit = 200
@@ -203,6 +207,50 @@ final class LibraryModel: ObservableObject {
             }
             importProgress = nil
         }
+    }
+
+    // MARK: Tools
+
+    /// The photo with its edits applied, at full size, ready for a tool.
+    static func developed(_ project: Project, store: ProjectStore = .shared) async -> ToolPhoto? {
+        await AppActivity.waitUntilForeground()
+        return await Task.detached(priority: .userInitiated) { () -> ToolPhoto? in
+            var settings = ExportSettings()
+            settings.quality = 0.95
+            settings.removeLocation = false
+            guard let url = try? autoreleasepool(invoking: { try Exporter.export(project, settings: settings, store: store) }),
+                  let data = try? Data(contentsOf: url) else { return nil }
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+            return ToolPhoto(data: data, name: project.displayName)
+        }.value
+    }
+
+    /// Opens a tool with a library photo already in it.
+    func open(_ kind: AppTool, with project: Project) {
+        guard !preparingTool else { return }
+        preparingTool = true
+        Task {
+            let photo = await Self.developed(project, store: store)
+            preparingTool = false
+            if let photo {
+                tool = ToolRequest(tool: kind, photos: [photo])
+            } else {
+                errorMessage = "This photo can't be opened. Its original file may be damaged."
+            }
+        }
+    }
+
+    /// Keeps finished tool results in the library. Returns how many were added.
+    func add(_ urls: [URL]) async -> Int {
+        var count = 0
+        for url in urls {
+            let store = self.store
+            if let project = try? await Task.detached(operation: { try store.importFile(at: url) }).value {
+                projects.insert(project, at: 0)
+                count += 1
+            }
+        }
+        return count
     }
 
     // MARK: Actions

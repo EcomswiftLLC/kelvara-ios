@@ -1,0 +1,250 @@
+import XCTest
+
+/// Every tool outside the photo editor, opened from the Tools screen and taken to a finished file.
+final class ToolsUITests: KVUITestCase {
+    private var anything: XCUIElementQuery { app.descendants(matching: .any) }
+
+    private func element(_ id: String) -> XCUIElement { anything.matching(identifier: id).firstMatch }
+
+    /// iPhone has a Tools tab; iPad has an "All tools" row in the sidebar.
+    private func openTools() {
+        let tab = app.tabBars.buttons["Tools"]
+        if tab.exists {
+            tab.tap()
+        } else {
+            let row = element("sidebar.tools")
+            if !row.exists || !row.isHittable {
+                for name in ["Show Sidebar", "ToggleSidebar"] where app.buttons[name].exists {
+                    app.buttons[name].tap()
+                    pause(1)
+                    break
+                }
+            }
+            XCTAssertTrue(wait(row, 10), "the sidebar has no All tools row")
+            row.tap()
+        }
+        XCTAssertTrue(wait(element("tools.enhance"), 10), "the Tools screen did not open")
+    }
+
+    /// Scrolls until the element is on screen and can be tapped, then taps it.
+    @discardableResult
+    private func press(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 30,
+                       file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        var swipes = 0
+        while Date() < deadline {
+            if element.exists && !element.frame.isEmpty && element.isHittable && element.isEnabled {
+                element.tap()
+                pause(0.8)
+                return true
+            }
+            handleSystemAlerts()
+            if swipes < 8 && !(element.exists && element.isHittable) {
+                app.swipeUp(velocity: .slow)
+                swipes += 1
+            }
+            pause(0.5)
+        }
+        XCTFail("\(what) cannot be tapped", file: file, line: line)
+        return false
+    }
+
+    @discardableResult
+    private func press(id: String, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        press(element(id), id, timeout: timeout, file: file, line: line)
+    }
+
+    private func open(_ tool: String) {
+        launch()
+        XCTAssertTrue(wait(cell("Autumn lake"), 30), "seeded library is empty")
+        openTools()
+        press(id: "tools.\(tool)")
+    }
+
+    private func expectDone(_ prefix: String, timeout: TimeInterval = 60, file: StaticString = #filePath, line: UInt = #line) {
+        let done = element("output.done")
+        XCTAssertTrue(wait(done, timeout), "nothing confirmed the export", file: file, line: line)
+        XCTAssertTrue(done.label.contains(prefix), "the confirmation reads \(done.label)", file: file, line: line)
+    }
+
+    private func close() {
+        press(id: "tool.close")
+        let discard = app.buttons["Close without saving"]
+        if discard.exists { discard.tap() }
+        XCTAssertTrue(wait(element("tools.enhance"), 10), "did not return to the Tools screen")
+    }
+
+    func testToolsScreenListsEveryTool() {
+        launch()
+        openTools()
+        shot("tools")
+        for tool in ["enhance", "cutout", "design", "collage", "idPhoto", "watermark", "resize", "compress", "convert", "details"] {
+            let row = element("tools.\(tool)")
+            for _ in 0..<4 where !row.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(row.exists, "\(tool) is not on the Tools screen")
+        }
+    }
+
+    func testCompressSavesToPhotos() {
+        open("compress")
+        press(id: "source.samples")
+        press(id: "output.photos", timeout: 60)
+        expectDone("Saved")
+        shot("compress")
+        close()
+    }
+
+    func testResizeAddsToTheLibrary() {
+        open("resize")
+        press(id: "source.samples")
+        press(id: "output.library", timeout: 60)
+        expectDone("Added")
+        shot("resize")
+        close()
+    }
+
+    func testConvertMakesAPDF() {
+        open("convert")
+        press(id: "source.samples")
+        press(app.buttons["PDF"].firstMatch, "the PDF choice")
+        press(id: "output.share", timeout: 60)
+        XCTAssertFalse(element("output.photos").exists, "a PDF cannot be saved to Photos")
+        shot("convert-share")
+    }
+
+    func testWatermark() {
+        open("watermark")
+        press(id: "source.samples")
+        let field = app.textFields["Watermark text"]
+        press(field, "the watermark text field")
+        field.typeText("Kelvara\n")
+        press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add watermark'")).firstMatch, "Add watermark")
+        press(id: "output.library", timeout: 90)
+        expectDone("Added")
+        shot("watermark")
+        close()
+    }
+
+    func testCollage() {
+        open("collage")
+        press(id: "source.samples")
+        press(app.buttons["Create collage"], "Create collage", timeout: 60)
+        press(id: "output.library", timeout: 60)
+        expectDone("Added")
+        shot("collage")
+        close()
+    }
+
+    /// The simulator cannot always lift a subject, so either the print tools or the explanation must show.
+    func testIDPhotoRunsOnTheSample() {
+        open("idPhoto")
+        press(id: "source.samples")
+        let make = app.buttons["Make print sheet"]
+        let single = app.buttons["Make photo"]
+        let problem = app.buttons["Try again"]
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline && !(make.exists || single.exists || problem.exists) {
+            app.swipeUp(velocity: .slow)
+            pause(1)
+        }
+        XCTAssertTrue(make.exists || single.exists || problem.exists, "ID photo showed neither a result nor a reason")
+        shot("id-photo")
+        close()
+    }
+
+    func testPhotoDetailsMakesAPrivateCopyOfALibraryPhoto() {
+        open("details")
+        press(id: "source.library")
+        press(app.buttons.matching(identifier: "picker.cell").firstMatch, "a library photo")
+        press(app.buttons["Make a private copy"], "Make a private copy", timeout: 60)
+        press(id: "output.library", timeout: 60)
+        expectDone("Added")
+        shot("details")
+        close()
+    }
+
+    func testEnhanceRepairsASampleAndExports() {
+        open("enhance")
+        press(id: "source.samples")
+        press(app.buttons["Grainy cat"], "the grainy cat sample")
+        XCTAssertTrue(wait(element("enhance.export"), 30), "the workspace did not open")
+        press(id: "enhance.tool.restore")
+        // A SwiftUI Toggle is a switch holding the knob; the knob is what a finger hits.
+        let row = app.switches.matching(identifier: "enhance.on").firstMatch
+        let knob = row.switches.firstMatch
+        press(knob.exists ? knob : row, "the Restore switch")
+        pause(2)
+        shot("enhance-restore")
+        press(id: "enhance.export", timeout: 90)
+        press(id: "output.library", timeout: 90)
+        expectDone("Added")
+        shot("enhance-export")
+    }
+
+    /// The bundled upscaling model runs in the app.
+    func testEnhanceUpscaleUsesTheModel() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("The models need iOS 17") }
+        open("enhance")
+        press(id: "source.samples")
+        press(app.buttons["Small portrait"], "the small portrait sample")
+        press(id: "enhance.tool.upscale")
+        press(app.buttons["Upscale 2 times"], "2×")
+        pause(2)
+        let export = element("enhance.export")
+        let deadline = Date().addingTimeInterval(240)
+        while Date() < deadline && !(export.exists && export.isEnabled) { pause(2) }
+        XCTAssertTrue(export.isEnabled, "upscaling did not finish")
+        shot("enhance-upscale")
+    }
+
+    func testEnhanceSeveralLibraryPhotos() {
+        open("enhance")
+        press(id: "source.library")
+        let cells = app.buttons.matching(identifier: "picker.cell")
+        press(cells.element(boundBy: 0), "the first library photo")
+        press(cells.element(boundBy: 1), "the second library photo")
+        press(app.buttons["Use 2"], "Use 2")
+        XCTAssertTrue(wait(app.staticTexts["Preview of the first photo. Every photo in the batch gets the same enhancements."], 120)
+                      || wait(app.buttons["Continue to export"], 30), "the batch screen did not open")
+        shot("enhance-batch")
+    }
+
+    func testAddTextToAPhoto() {
+        open("design")
+        press(id: "source.samples")
+        press(app.buttons["Kingfisher"], "the kingfisher sample")
+        XCTAssertTrue(wait(element("design.export"), 30), "the design editor did not open")
+        press(id: "design.addText")
+        XCTAssertTrue(wait(element("design.textField"), 10), "no text field")
+        shot("design-text")
+        press(id: "design.export")
+        press(id: "output.library", timeout: 90)
+        expectDone("Added")
+        shot("design-export")
+    }
+
+    /// The simulator cannot always lift a subject, so either the background choices or the explanation must show.
+    func testRemoveBackgroundRunsOnASample() {
+        open("cutout")
+        press(id: "source.samples")
+        press(app.buttons["Tabby cat"], "the tabby cat sample")
+        press(id: "design.removeBackground")
+        let notice = element("design.notice")
+        let transparent = app.buttons["Transparent"]
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline && !(notice.exists || transparent.exists) { pause(1) }
+        XCTAssertTrue(notice.exists || transparent.exists, "Remove background showed neither a result nor a reason")
+        shot("cutout")
+    }
+
+    func testTheEditorMenuSendsThePhotoToATool() {
+        launch()
+        guard openPhoto("Kingfisher") else { return }
+        press(id: "editor.more")
+        press(app.buttons["Text, stickers and blur"], "Text, stickers and blur in the editor menu")
+        XCTAssertTrue(wait(element("design.export"), 60), "the photo did not reach the design editor")
+        shot("editor-to-design")
+        press(id: "design.close")
+        XCTAssertTrue(wait(app.buttons["editor.export"], 10), "did not return to the editor")
+    }
+}

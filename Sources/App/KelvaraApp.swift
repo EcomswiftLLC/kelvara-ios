@@ -15,6 +15,9 @@ struct KelvaraApp: App {
         #endif
         // Exports from an earlier session are no longer being shared.
         Exporter.clearExports()
+        EnhanceRenderer.clearExports()
+        ExportItem.clearShareFolder()
+        MemoryWatcher.shared.start()
         ReviewPromptTracker.shared.recordSession()
     }
 

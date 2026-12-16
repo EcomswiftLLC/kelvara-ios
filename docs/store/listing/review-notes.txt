@@ -1,36 +1,38 @@
-Kelvara is an on-device RAW and photo editor. No account, no in-app purchases, no subscription. Photos are never uploaded.
+Kelvara is an on-device RAW photo editor and photo toolbox. No account, no in-app purchases, no subscription. Photos are never uploaded.
 
 START
-Tap "Start editing", then "Try with sample photos" (7 photos), "Choose photos" or "Import from Files". The + button imports too. Settings: gear (iPhone) or sidebar (iPad).
+"Start editing", then "Try with sample photos", "Choose photos" or "Import from Files". iPhone: Library and Tools tabs, gear = Settings. iPad: sidebar (filters, All tools, Presets and LUTs, Settings).
 
 LIBRARY
-Tap a photo to edit. Its ... button, or touch and hold: Edit, Export, Copy edits, Paste edits (after copying), Duplicate, Delete. Select: paste, export or delete several. Filter: chips (iPhone), sidebar (iPad).
+Tap a photo to edit. Its ... button, or touch and hold: Edit, Export, Copy edits, Paste edits, Duplicate, Enhance, Remove background, Text, stickers and blur, Delete. Select: paste, export or delete several.
 
 EDITOR
-Tools: Looks, Light, Color, Curves, Mixer, Grading, Masks, Retouch, Detail, Lens, Effects, Crop. Top: undo, redo, History and versions (delete a version with its ... button or swipe), More (copy, paste, reset), Export.
-Photo: histogram, clipping, before/after divider (drag), eye (hold to see original), pinch or double-tap to zoom, drag to pan. Double-tap a slider to reset. Tap the curve to add a point, drag it, or "Remove point". Drag the grading wheels, mask and crop handles; paint brush masks; in Retouch tap to add a spot and drag its dashed source.
-Looks: 24 built-in; save your own preset; import .cube LUTs; export color as a LUT. Delete saved presets and LUTs with "Delete a preset" / "Delete a LUT", touch and hold, or in Presets and LUTs (swipe or Edit).
+Looks, Light, Color, Curves, Mixer, Grading, Masks, Retouch, Detail, Lens, Effects, Crop. Undo, redo, History and versions, More (copy, paste, reset, Enhance, Remove background, Text, stickers and blur), Export.
+Gestures: drag the before/after divider; hold the eye for the original; pinch or double-tap to zoom; drag to pan; double-tap a slider to reset; tap and drag curve points; drag grading wheels, mask and crop handles; paint brush masks; in Retouch tap to add a spot and drag its source.
+Looks: 24 built in, save presets, import/export .cube LUTs; delete by menu, touch and hold or swipe.
 
-ONLY WITH CERTAIN CONTENT OR SYSTEMS
-- RAW/DNG files (import one; samples are not RAW): RAW decoder white balance in kelvin, decoder noise reduction, and "Camera lens profile" (off when iOS has no profile).
-- Quality: JPEG/HEIC. 16 bit: PNG/TIFF. Skin smoothing: detected faces.
-- Subject/Background masks use Apple Vision; on iOS 16 only people are detected. Sky masks need open sky along the top.
-- Pasting from the library skips Subject, Sky and Background masks; paste inside a photo to have them made for it.
-- A narrow iPad window (Split View) uses the iPhone layout, with the gear.
-- Settings also has Presets and LUTs, Storage, Help, sample photo credits and the version.
+TOOLS (Tools tab, or All tools on iPad). Photos come from the photo picker, the Kelvara library, Files or bundled samples ("Try a sample photo").
+- Enhance: Upscale 2/4/8x, Unblur, Remove noise, Portrait, Colorize, Restore old photo. Drag divider, pinch or double-tap zoom, drag to pan, touch and hold for the original. 2 to 30 photos run as a batch.
+- Remove background / Text, stickers and blur: clear, color, blur or mono background; text and stickers (drag, pinch, rotate with two fingers); pen, marker, neon; blur, pixelate, smooth brush; frames; hold the compare button.
+- Collage: 2 to 9 photos; tap one, drag or pinch it in its cell, swap, replace.
+- ID photo: US, EU/UK, India, China, Canada, Schengen, Japan and custom sizes; background color; drag or pinch to fit the guide; single photo or print sheet.
+- Watermark: text or logo, drag, pinch, tile; up to 20 photos.
+- Resize, Compress, Convert (JPG, PNG, HEIC, PDF).
+- Photo details: camera and location tags, "Open in Maps", save a copy without them.
+Results: Save to Photos, Share, Save to Files, Add to your Kelvara library (PDF: Share or Files).
 
-KEYBOARD (editor)
-Cmd-Z undo, Shift-Cmd-Z redo, Cmd-E export, Cmd-J clipping, Cmd-\ before/after. No drag and drop.
+DEPENDS ON CONTENT OR SYSTEM
+- Upscale, Remove noise and Colorize use bundled Core ML models (iOS 17+); on iOS 16 they say so.
+- Subject cut-out and masks use Apple Vision (iOS 16: people only) and may not work in Simulator.
+- RAW files add decoder white balance, noise reduction and lens profile (samples are not RAW).
+
+KEYBOARD (editor): Cmd-Z, Shift-Cmd-Z, Cmd-E, Cmd-J, Cmd-\. No drag and drop.
 
 ADS (Google AdMob)
-The only ad in the app is one banner at the end of the library grid (the photo library screen), shown once it has loaded. No other screen shows an ad: not the editor, not Export, not Settings. Saving, sharing and exporting are never gated: in Export (editor Export button, Cmd-E, a photo's ... > Export, or Select > Export for a batch), Save to Photos, Share and Save to Files run as soon as they are tapped, online or offline, and nothing is asked or shown first. LUT export (Looks) runs the same way.
-"Report an ad" in Settings, Support section (gear on iPhone, sidebar on iPad) opens an email to support@ecomswiftllc.com to report an inappropriate or age-inappropriate ad; if this device cannot send email, it shows that address with a "Copy address" button.
+One banner at the end of the photo library grid. No ads in the editor, tools, export or Settings, and no full-screen or rewarded ads. Saving and exporting are never gated. Settings > Report an ad writes to support@ecomswiftllc.com (or shows the address with "Copy address").
 
 PRIVACY PROMPTS
-After the welcome screen: Google's consent form (UMP) where required, then, if ads are allowed, Apple's tracking prompt. Any answer works. "Ad privacy choices" appears in Settings where required.
-
-RATING
-Only Apple's requestReview, after a successful save or share: from the 3rd, after 2 days or 3 sessions, never over a share sheet, once per version, 120 days apart. Apple decides whether it shows. Settings "Rate Kelvara" opens the App Store review page.
+After the welcome screen: Google's consent form where required, then Apple's tracking prompt if ads are allowed. "Ad privacy choices" is in Settings where required. Settings also has Presets and LUTs, Storage, Help, Open-source licenses, sample credits, version and Rate Kelvara. The rating question is Apple's requestReview only, after a successful save or share.
 
 Privacy: https://ecomswiftllc.github.io/kelvara/privacy/
 Support: https://ecomswiftllc.github.io/kelvara/support/

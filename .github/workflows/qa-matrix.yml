@@ -11,7 +11,7 @@ on:
         default: "small-iphone,large-iphone,ipad-mini,ipad-13"
       ui_classes:
         description: "UI test classes"
-        default: "PortraitFeatureTests LandscapeFeatureTests DeviceStateUITests MenuUITests"
+        default: "PortraitFeatureTests LandscapeFeatureTests DeviceStateUITests MenuUITests ToolsUITests"
       unit:
         description: "Run the unit and integration job"
         default: "yes"
@@ -36,6 +36,8 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
       - run: brew install xcodegen
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
       - run: xcodegen generate
       - name: Unit, integration and heavy-fixture tests
         timeout-minutes: 95
@@ -104,7 +106,7 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$XC"
       - if: steps.gate.outputs.run == 'yes'
-        run: brew install xcodegen && xcodegen generate
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
       - name: Simulator
         if: steps.gate.outputs.run == 'yes'
         run: |

@@ -22,8 +22,8 @@ OUT = ROOT / "website" / "kelvara"
 LEGAL = ROOT / "website" / "legal"
 
 BASE = "https://ecomswiftllc.github.io/kelvara/"
-UPDATED = "2026-12-09"
-SITE_NAME = "RAW Photo Editor: Kelvara"
+UPDATED = "2026-12-15"
+SITE_NAME = "Kelvara: RAW Photo Studio"
 SUPPORT_EMAIL = "support@ecomswiftllc.com"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600'
@@ -97,8 +97,8 @@ def footer(root):
     return f"""<footer class="site-footer">
   <div class="wrap">
     <div>
-      <h2>RAW Photo Editor: Kelvara</h2>
-      <p>A free RAW photo editor for iPhone and iPad. Photos are edited on your device and never uploaded. Coming to the App Store.</p>
+      <h2>Kelvara: RAW Photo Studio</h2>
+      <p>A free RAW photo editor and photo toolbox for iPhone and iPad. Photos are edited on your device and never uploaded. Coming to the App Store.</p>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
@@ -156,6 +156,8 @@ FAQ = [
      "<p>No. Kelvara copies the photo into its own storage and keeps your edits as settings next to it. The original is never changed, and you can step back through the full history or save named versions.</p>"),
     ("Does Remove use AI?",
      "<p>No. Heal, Clone and Remove are classical retouching tools: they copy the best matching patch from a nearby part of your own photo. Subject and Background masks use Apple's Vision framework for on-device subject detection.</p>"),
+    ("Which tools use AI models?",
+     "<p>Upscale, Remove noise and Colorize run small open-source models that are built into the app (Real-ESRGAN and DDColor) and need iOS 17 or later. They estimate detail and color, so check the result. Portrait enhancement uses the upscale model where it can. Background removal uses Apple's Vision framework. Nothing is sent to a server.</p>"),
     ("When can I download it?",
      "<p>Kelvara is coming to the App Store. There is no download link yet; this page will link to the App Store when the app is available.</p>"),
 ]
@@ -175,6 +177,19 @@ PANELS = [
     ("Crop", "Aspect ratios, rotate, flip and straighten."),
 ]
 
+TOOLS = [
+    ("Enhance", "Upscale 2, 4 or 8 times, unblur slightly soft photos, remove noise, enhance faces, colorize black-and-white photos and repair old prints. One photo with a before and after, or up to 30 at once."),
+    ("Remove background", "Lift the subject onto a clear, colored, blurred or black-and-white background."),
+    ("Text, stickers and blur", "Words, stickers, drawings and frames, or blur and pixelate a detail you do not want seen."),
+    ("Collage", "Two to nine photos in one layout."),
+    ("ID photo", "Passport and visa sizes on a plain background, as one photo or a print sheet. Photo rules differ by country, and Kelvara does not check a photo against them."),
+    ("Watermark", "Your name or logo on up to 20 photos at once."),
+    ("Resize", "Exact pixels, percent or social sizes."),
+    ("Compress", "Smaller files, by quality or by target size."),
+    ("Convert", "JPG, PNG or HEIC, or photos into one PDF."),
+    ("Photo details", "See where and how a photo was taken, and save a copy without location or camera details."),
+]
+
 SAMPLES = [
     ("kingfisher", "Kingfisher", "Siegfried Poepperl", "A kingfisher on a branch, photographed close up"),
     ("historic-building", "Historic building", "Dmitry Alexandrovich", "The ornate facade of a historic building"),
@@ -186,8 +201,9 @@ SAMPLES = [
 def jsonld():
     app = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": SITE_NAME, "alternateName": "Kelvara",
            "url": BASE, "applicationCategory": "PhotographyApplication", "operatingSystem": "iOS 16.0 or later",
-           "description": "A free RAW photo editor for iPhone and iPad: RAW, ProRAW and DNG development, light and color, "
-                          "curves, color grading, masks, retouching, looks, presets and LUTs, edited on the device.",
+           "description": "A free RAW photo editor and photo toolbox for iPhone and iPad: RAW, ProRAW and DNG development, curves, "
+                          "color grading, masks, upscaling, background removal, collages, ID photos, resizing and converting, "
+                          "all on the device.",
            "image": BASE + "assets/icon-512.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
            "publisher": {"@type": "Organization", "name": "Ecom Swift LLC"}}
     plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
@@ -197,10 +213,11 @@ def jsonld():
 
 
 def build_index():
-    title = "RAW Photo Editor: Kelvara | Develop RAW photos on iPhone and iPad"
-    desc = ("Kelvara is a free RAW photo editor for iPhone and iPad. Develop RAW, ProRAW and DNG files, grade color, "
-            "use masks, curves, looks and LUTs. Photos are edited on your device and never uploaded.")
+    title = "Kelvara: RAW Photo Studio | Edit, enhance and finish photos on iPhone and iPad"
+    desc = ("Kelvara is a free RAW photo editor and photo toolbox for iPhone and iPad: develop RAW, enhance, remove "
+            "backgrounds, make collages and ID photos, resize and convert. Photos never leave your device.")
     panels = "\n".join(f'          <div><dt>{html.escape(n)}</dt><dd>{html.escape(d)}</dd></div>' for n, d in PANELS)
+    tools = "\n".join(f'          <div><dt>{html.escape(n)}</dt><dd>{html.escape(d)}</dd></div>' for n, d in TOOLS)
     samples = "\n".join(
         f'        <li><figure><img src="assets/photos/{f}.jpg" alt="{html.escape(alt)}" loading="lazy" decoding="async" width="1280" height="1600">'
         f'<figcaption><strong>{html.escape(t)}</strong>Photo by {html.escape(by)}, Pexels</figcaption></figure></li>'
@@ -211,8 +228,8 @@ def build_index():
   <section class="hero" aria-labelledby="h1">
     <div class="wrap">
       <div>
-        <h1 id="h1">Develop your RAW photos on iPhone and iPad.</h1>
-        <p class="lede">RAW and ProRAW development, curves, color grading, masks and retouching, with your original file never changed. Free, with no account.</p>
+        <h1 id="h1">Develop, repair and finish your photos on iPhone and iPad.</h1>
+        <p class="lede">A RAW editor with curves, masks and color grading, plus upscaling, background removal, collages, ID photos and file tools. Free, with no account.</p>
         <ul class="facts">
           <li>{LOCK}Edited on your device, never uploaded</li>
           <li>{LAYERS}Non-destructive, with full history</li>
@@ -253,7 +270,7 @@ def build_index():
 
   <section class="section" id="panels" aria-labelledby="h-panels">
     <div class="wrap">
-      <h2 id="h-panels">The tools</h2>
+      <h2 id="h-panels">The editor</h2>
       <div class="section-body">
         <dl class="panels">
 {panels}
@@ -262,7 +279,19 @@ def build_index():
     </div>
   </section>
 
-  <section class="section band" id="looks" aria-labelledby="h-looks">
+  <section class="section band" id="tools" aria-labelledby="h-tools">
+    <div class="wrap">
+      <h2 id="h-tools">Tools for everything around the edit</h2>
+      <div class="section-body">
+        <p>Each tool takes a photo from your library, from Files or straight from Kelvara, and ends the same way: save to Photos, share, save to Files or keep it in Kelvara.</p>
+        <dl class="panels">
+{tools}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="looks" aria-labelledby="h-looks">
     <div class="wrap">
       <h2 id="h-looks">Looks, presets and LUTs</h2>
       <div class="section-body">
@@ -307,7 +336,7 @@ def build_index():
     <div class="wrap">
       <h2 id="h-samples">Try it with sample photos</h2>
       <div class="section-body">
-        <p>Kelvara includes seven sample photos, so you can try every tool before you import your own. Four of them are below, unedited.</p>
+        <p>Kelvara includes sample photos, so you can try the editor and the tools before you import your own. Four of them are below, unedited.</p>
       </div>
     </div>
     <div class="wrap wrap-block" style="padding-bottom:72px">
@@ -327,7 +356,7 @@ def build_index():
           <li>You pick photos with the iOS photo picker or Files, so Kelvara sees only what you choose.</li>
           <li>Imported photos are copied into the app's own private storage. Deleting them in Kelvara never touches your Photos library.</li>
           <li>Saving to Photos uses add-only permission, which cannot read your library.</li>
-          <li>Subject, Background and face detection run on your device with Apple's Vision framework.</li>
+          <li>Subject, Background and face detection run on your device with Apple's Vision framework, and the upscale, noise and colorize models run on your device too.</li>
         </ul>
         <p>The only outside service is the ad network, and it never receives your photos. The <a href="privacy/">privacy policy</a> explains what it collects.</p>
       </div>
@@ -344,7 +373,7 @@ def build_index():
             <h3>Where you see ads</h3>
             <ul class="plain">
               <li>One banner at the end of the photo library.</li>
-              <li>That banner is the only ad. The editor never shows one.</li>
+              <li>That banner is the only ad. The editor and the tools never show one.</li>
             </ul>
           </div>
           <div>
@@ -376,6 +405,12 @@ def build_index():
 
 # ----------------------------------------------------------------------------- support
 SUPPORT = [
+    ("Where are the tools?",
+     "<p>On iPhone, open the Tools tab. On iPad, choose All tools in the sidebar. A photo in the library can also go straight to Enhance, Remove background, or Text, stickers and blur from its ... button or the editor's More menu.</p>"),
+    ("Why do Upscale, Remove noise or Colorize say they need iOS 17?",
+     "<p>Those three tools run models built for iOS 17 and later. On iOS 16 the other tools work as usual.</p>"),
+    ("Remove background found no subject",
+     "<p>Use a photo with a person or object clearly in front of its background. On iOS 16 only people are detected.</p>"),
     ("Which RAW files does Kelvara support?",
      "<p>Kelvara uses Apple's Core Image RAW decoder, so it supports Apple ProRAW, DNG and the camera RAW formats that your version of iOS or iPadOS supports. If a RAW file does not open, update iOS, or convert the file to DNG on a computer. Lens profiles are applied only when iOS supports that lens.</p><p>HEIC, JPEG, PNG and TIFF photos open too, with every tool except the RAW development settings.</p>"),
     ("Where are my photos and edits stored?",
@@ -398,8 +433,8 @@ SUPPORT = [
 
 
 def build_support():
-    title = "Support | RAW Photo Editor: Kelvara"
-    desc = "Get help with Kelvara: RAW support, where your photos are stored, exports and ads, iPad shortcuts, deleting your data and how to contact us."
+    title = "Support | Kelvara: RAW Photo Studio"
+    desc = "Get help with Kelvara: the tools, RAW support, where your photos are stored, exports and ads, iPad shortcuts and how to contact us."
     faq = "\n".join(f'          <details><summary>{html.escape(q)}</summary><div class="answer">{a}</div></details>' for q, a in SUPPORT)
     body = head(title, desc, "support/", "../") + header("../", "support") + f"""
 <main id="main">
@@ -526,7 +561,7 @@ def main():
     build_legal("privacy-policy.md", "privacy", "Privacy Policy",
                 "How Kelvara handles information: photos are edited on your device and never uploaded, there is no account, and ads come from Google AdMob with your consent where required.")
     build_legal("terms-of-use.md", "terms", "Terms of Use",
-                "The terms for using RAW Photo Editor: Kelvara, a free photo editor supported by ads.")
+                "The terms for using Kelvara: RAW Photo Studio, a free photo editor supported by ads.")
     build_misc()
     print("site built in", OUT)
 

@@ -4,16 +4,16 @@
 > **DRAFT FOR LEGAL REVIEW.** This text is a plain-language starting point. It is not legal advice and has not been reviewed by a lawyer. A qualified lawyer should review it, especially the limitation of liability, governing law and Apple terms sections. The website build script removes this notice.
 <!-- DRAFT-NOTICE-END -->
 
-**App:** RAW Photo Editor: Kelvara ("Kelvara", "the app")
+**App:** Kelvara: RAW Photo Studio ("Kelvara", "the app")
 **Provider:** Ecom Swift LLC, 30 N Gould St #37906, Sheridan, WY 82801, United States ("we", "us")
 **Contact:** support@ecomswiftllc.com
-**Last updated:** December 9, 2026
+**Last updated:** December 15, 2026
 
 By downloading or using Kelvara you agree to these terms. If you do not agree, do not use the app.
 
 ## 1. What Kelvara is
 
-Kelvara is a photo editor for iPhone and iPad that develops RAW, ProRAW and DNG files and edits HEIC, JPEG, PNG and TIFF photos on your device. It offers light and color adjustments, tone curves, color mixing and grading, masks, retouching, detail and lens corrections, effects, built-in looks, your own presets, 3D LUT import and export, crop, and export to JPEG, HEIC, PNG or TIFF. Editing is non-destructive: the original file is never changed.
+Kelvara is a photo editor for iPhone and iPad that develops RAW, ProRAW and DNG files and edits HEIC, JPEG, PNG and TIFF photos on your device. It offers light and color adjustments, tone curves, color mixing and grading, masks, retouching, detail and lens corrections, effects, built-in looks, your own presets, 3D LUT import and export, crop, and export to JPEG, HEIC, PNG or TIFF. It also has tools to enhance and repair photos, remove backgrounds, add text and stickers, make collages, ID photos and watermarks, resize, compress and convert files, and view or remove photo details. Editing is non-destructive: the original file is never changed.
 
 ## 2. Licence
 
@@ -32,7 +32,7 @@ Ads are provided by a third party. We do not control which ads are shown and are
 
 You own the photos you open in Kelvara and the results you make from them. Your photos are edited on your device (see the Privacy Policy). We claim no rights over them and we do not receive them. You are responsible for keeping a copy of anything important and for the files you save, export and share. Deleting the app deletes the copies and edits stored inside it.
 
-The sample photos built into the app come from Pexels and are used under the Pexels License (https://www.pexels.com/license/). The built-in looks and texture overlays are original work by Ecom Swift LLC; you may use them freely in the photos you make with the app.
+The sample photos built into the app come from Pexels, used under the Pexels License (https://www.pexels.com/license/), and from The Metropolitan Museum of Art Open Access (public domain). The built-in looks and texture overlays are original work by Ecom Swift LLC; you may use them freely in the photos you make with the app.
 
 You confirm that you have the right to use and edit the photos you open, and that you will not use the app to create content that is unlawful, infringes someone else's rights, or is intended to deceive people about real events or real people. Be respectful when you edit photos of other people.
 
@@ -42,7 +42,7 @@ You can import 3D LUT files (.cube) and save your own presets. You are responsib
 
 ## 6. What the tools can and cannot do
 
-Kelvara uses Apple's RAW decoder and classical image processing on your device. RAW support, lens profiles and decoder features depend on the camera and on what your version of iOS or iPadOS supports. Heal, Clone and Remove copy pixels from nearby areas of your own photo; they do not generate new content, and results depend on the photo. Subject, Background and Sky masks are automatic selections and can need refining with the brush. Check every result before you rely on it or publish it.
+Kelvara uses Apple's RAW decoder, classical image processing and, for upscaling, noise removal and colorizing, on-device AI models. RAW support, lens profiles and decoder features depend on the camera and on what your version of iOS or iPadOS supports. Heal, Clone and Remove copy pixels from nearby areas of your own photo; they do not generate new content, and results depend on the photo. The AI models estimate detail and color that the photo does not contain: colorized colors are a guess, not a record. ID and passport photo sizes are a convenience; Kelvara does not check a photo against any authority's rules. Subject, Background and Sky masks are automatic selections and can need refining with the brush. Check every result before you rely on it or publish it.
 
 ## 7. Acceptable use
 

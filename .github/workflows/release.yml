@@ -36,6 +36,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Fetch the on-device models
+        run: bash .github/scripts/fetch-models.sh
+
       - name: Generate project
         run: xcodegen generate
 

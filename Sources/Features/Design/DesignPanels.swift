@@ -277,11 +277,12 @@ struct DrawPanel: View {
     var body: some View {
         VStack(spacing: KV.Space.s) {
             DesignPanelHeader(title: "Draw", onDone: { model.tool = nil })
-            HStack(spacing: KV.Space.s) {
-                ForEach(PenKind.allCases) { kind in
-                    KVChip(title: kind.title, selected: model.penKind == kind) { model.penKind = kind }
+            HStack(alignment: .top, spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
+                    ForEach(PenKind.allCases) { kind in
+                        KVChip(title: kind.title, selected: model.penKind == kind) { model.penKind = kind }
+                    }
                 }
-                Spacer(minLength: 0)
                 KVIconButton(symbol: "arrow.uturn.backward", label: "Remove last stroke", disabled: model.state.strokes.isEmpty) {
                     model.commit { $0.strokes.removeLast() }
                 }
@@ -307,11 +308,12 @@ struct BlurPanel: View {
     var body: some View {
         VStack(spacing: KV.Space.s) {
             DesignPanelHeader(title: "Blur", onDone: { model.tool = nil })
-            HStack(spacing: KV.Space.s) {
-                ForEach(BlurMode.allCases) { mode in
-                    KVChip(title: mode.title, selected: model.blurMode == mode) { model.blurMode = mode }
+            HStack(alignment: .top, spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
+                    ForEach(BlurMode.allCases) { mode in
+                        KVChip(title: mode.title, selected: model.blurMode == mode) { model.blurMode = mode }
+                    }
                 }
-                Spacer(minLength: 0)
                 KVIconButton(symbol: "arrow.uturn.backward", label: "Remove last stroke", disabled: model.state.blurs.isEmpty) {
                     model.commit { $0.blurs.removeLast() }
                 }

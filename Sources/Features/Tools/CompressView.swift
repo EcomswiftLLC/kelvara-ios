@@ -283,7 +283,7 @@ struct CompressView: View {
     private var formatRow: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Format").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(formats) { option in
                     KVChip(title: option.title, selected: format == option) {
                         KVHaptics.tap()
@@ -304,7 +304,7 @@ struct CompressView: View {
     private var modeRow: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Compress by").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(CmpMode.allCases) { option in
                     KVChip(title: option.title, selected: mode == option) {
                         KVHaptics.tap()

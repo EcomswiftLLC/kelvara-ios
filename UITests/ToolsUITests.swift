@@ -12,6 +12,14 @@ final class ToolsUITests: KVUITestCase {
         return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
+    /// Nothing may be wider than the screen: a row that cannot wrap pushes the whole page off both edges.
+    private func expectFitsWidth(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch.frame
+        let frame = element(id).frame
+        XCTAssertGreaterThanOrEqual(frame.minX, window.minX - 1, "\(id) runs off the left edge", file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxX, window.maxX + 1, "\(id) runs off the right edge", file: file, line: line)
+    }
+
     /// A control can appear twice in the tree (a toolbar button and its wrapper): take the one that can be tapped.
     private func element(_ id: String) -> XCUIElement {
         let matches = anything.matching(identifier: id)
@@ -299,7 +307,16 @@ final class ToolsUITests: KVUITestCase {
         press(id: "output.library", timeout: 180)
         expectDone("Added")
         shot("a11y-xxxl-compress-done")
+        expectFitsWidth("output.photos")
         press(id: "tool.close")
+        for tool in ["resize", "convert"] {
+            press(id: "tools.\(tool)", timeout: 120)
+            press(id: "source.samples", timeout: 120)
+            XCTAssertTrue(wait(element("output.photos"), 120), "\(tool) showed no result")
+            expectFitsWidth("output.photos")
+            shot("a11y-xxxl-\(tool)")
+            press(id: "tool.close")
+        }
     }
 
     /// Apple's accessibility audit on the new screens. The findings are written to the test log.

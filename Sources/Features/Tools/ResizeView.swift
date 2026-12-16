@@ -500,7 +500,7 @@ struct ResizeView: View {
     private var modeRow: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Resize by").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(RszMode.allCases) { option in
                     KVChip(title: option.title, selected: mode == option) {
                         KVHaptics.tap()
@@ -630,7 +630,7 @@ struct ResizeView: View {
     private var formatRow: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Format").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(OutputFormat.available) { option in
                     KVChip(title: option.title, selected: format == option) {
                         KVHaptics.tap()

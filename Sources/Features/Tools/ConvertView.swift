@@ -411,7 +411,7 @@ struct ConvertView: View {
     private var targetRow: some View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Convert to").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-            HStack(spacing: KV.Space.s) {
+            FlowLayout(spacing: KV.Space.s) {
                 ForEach(CnvTarget.all) { option in
                     KVChip(title: option.title, selected: target == option) {
                         KVHaptics.tap()
@@ -453,7 +453,7 @@ struct ConvertView: View {
         VStack(alignment: .leading, spacing: KV.Space.m) {
             VStack(alignment: .leading, spacing: KV.Space.s) {
                 Text("Page size").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
-                HStack(spacing: KV.Space.s) {
+                FlowLayout(spacing: KV.Space.s) {
                     ForEach(CnvPageSize.allCases) { option in
                         KVChip(title: option.title, selected: pageSize == option) {
                             KVHaptics.tap()

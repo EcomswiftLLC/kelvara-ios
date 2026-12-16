@@ -26,6 +26,17 @@ final class ToolTests: XCTestCase {
         XCTAssertLessThanOrEqual(result?.data.count ?? Int.max, 20_000)
     }
 
+    /// Compress, left as it opens, must make the files smaller.
+    @MainActor
+    func testTheDefaultCompressionMakesTheSamplesSmaller() throws {
+        for sample in ToolSample.scenes {
+            let original = try XCTUnwrap(sample.photo).data
+            let image = try XCTUnwrap(PhotoLoader.decode(original, maxPixel: 6000))
+            let smaller = try XCTUnwrap(ImageCodec.encode(image, format: .jpeg, quality: CompressView.defaultQuality / 100))
+            XCTAssertLessThan(smaller.count, original.count, "\(sample.title) grew from \(original.count) to \(smaller.count) bytes")
+        }
+    }
+
     func testCollageLayoutsTile() {
         XCTAssertTrue(CollageLayouts.allValid)
     }

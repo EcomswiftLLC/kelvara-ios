@@ -148,6 +148,10 @@ private final class CmpModel: ObservableObject {
 // MARK: - Screen
 
 struct CompressView: View {
+    /// Where the quality slider starts. The system's JPEG and HEIC scale runs high: at 75 % an ordinary camera JPEG comes
+    /// out larger than it went in.
+    static let defaultQuality: Double = 50
+
     @StateObject private var selection = PhotoSelection()
     @StateObject private var thumbnails = PhotoListThumbnails()
     @StateObject private var model = CmpModel()
@@ -155,7 +159,7 @@ struct CompressView: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var format: OutputFormat = .jpeg
     @State private var mode: CmpMode = .quality
-    @State private var quality: Double = 75
+    @State private var quality: Double = CompressView.defaultQuality
     @State private var targetKB: Double = 500
     @State private var removePrivate: Bool = true
 
@@ -317,8 +321,8 @@ struct CompressView: View {
         switch mode {
         case .quality:
             VStack(alignment: .leading, spacing: KV.Space.xs) {
-                KVSlider(amount: "Quality", value: $quality, range: 10...100, neutral: 75, unit: "%")
-                Text("75% is a good balance of size and quality for most photos.")
+                KVSlider(amount: "Quality", value: $quality, range: 10...100, neutral: CompressView.defaultQuality, unit: "%")
+                Text("50% is a good balance of size and quality for most photos.")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
             }

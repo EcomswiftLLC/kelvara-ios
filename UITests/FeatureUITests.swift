@@ -486,7 +486,13 @@ class FeatureFlows: KVUITestCase {
         if !isPad && app.buttons["Edited"].exists {
             app.buttons["RAW"].tap()
             pause(0.8)
-            XCTAssertTrue(app.staticTexts["No photos match this filter."].exists, "RAW filter shows JPEG samples")
+            XCTAssertFalse(cell("Autumn lake").exists, "the RAW filter shows a JPEG sample")
+            // The RAW sample is the one RAW photo. The iOS 16 simulator has no RAW decoder and leaves it out.
+            if #available(iOS 17.0, *) {
+                XCTAssertTrue(cell("RAW sample").exists, "the RAW filter does not show the RAW sample")
+            } else if !cell("RAW sample").exists {
+                XCTAssertTrue(app.staticTexts["No photos match this filter."].exists, "the empty RAW filter says nothing")
+            }
             shot("library-filter-raw")
             app.buttons["All photos"].tap()
         }

@@ -5,6 +5,13 @@ final class ToolsUITests: KVUITestCase {
     /// The RAW sample opens as a RAW file, with the controls only RAW files have.
     func testRAWSampleShowsTheRAWControls() throws {
         launch()
+        XCTAssertTrue(wait(cell("Autumn lake"), 30), "seeded library is empty")
+        // The oldest of the seeded photos, so at the end of a grid that only builds what is near the screen.
+        let sample = cell("RAW sample")
+        for _ in 0..<12 where !sample.exists { app.swipeUp(velocity: .slow) }
+        if #unavailable(iOS 17.0), !sample.exists {
+            throw XCTSkip("This iOS 16 simulator has no RAW decoder; check RAW on a real device")
+        }
         XCTAssertTrue(openPhoto("RAW sample"))
         let badge = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "RAW, ")).firstMatch
         if #unavailable(iOS 17.0), !badge.waitForExistence(timeout: 10) {
@@ -347,6 +354,8 @@ final class ToolsUITests: KVUITestCase {
             }
             press(id: "tool.close")
         }
+        // `press` only scrolls down the page, and Enhance is the first row: go back to the top.
+        for _ in 0..<20 where !onScreen(element("tools.enhance")) { app.swipeDown(velocity: .fast) }
         press(id: "tools.enhance", timeout: 120)
         press(id: "source.samples", timeout: 120)
         press(app.buttons["Grainy cat"], "the grainy cat sample", timeout: 120)

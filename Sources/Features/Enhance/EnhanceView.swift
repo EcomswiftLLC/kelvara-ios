@@ -78,6 +78,7 @@ struct EnhanceView: View {
                 .font(KV.Font.headline)
                 .foregroundStyle(KV.Palette.paper)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
             Button("Export") {

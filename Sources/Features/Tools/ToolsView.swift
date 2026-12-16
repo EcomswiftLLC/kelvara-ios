@@ -3,6 +3,7 @@ import SwiftUI
 /// The index of every tool: a tab on iPhone, a sidebar page on iPad.
 struct ToolsView: View {
     var open: (AppTool) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -29,8 +30,12 @@ struct ToolsView: View {
     }
 
     private func row(_ tool: AppTool) -> some View {
-        Button { open(tool) } label: {
-            HStack(alignment: .top, spacing: KV.Space.m) {
+        // At the largest text sizes the icon sits above the words, so they get the full width of the card.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: KV.Space.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: KV.Space.m))
+        return Button { open(tool) } label: {
+            layout {
                 Image(systemName: tool.symbol)
                     .font(.system(size: 20))
                     .foregroundStyle(KV.Palette.tungsten)
@@ -42,7 +47,6 @@ struct ToolsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
             }
             .padding(KV.Space.m)
             // Titles line up across a row, whatever the length of the text under them.

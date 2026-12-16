@@ -72,11 +72,11 @@ final class ToolsUITests: KVUITestCase {
                 }
             } else if element.exists && !element.frame.isEmpty {
                 // Scroll towards it, whichever way it is.
-                if swipes < 12 {
+                if swipes < 30 {
                     if element.frame.midY < window.minY { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
                     swipes += 1
                 }
-            } else if Date().timeIntervalSince(started) > 4 && swipes < 8 {
+            } else if Date().timeIntervalSince(started) > 4 && swipes < 30 {
                 // Lazy lists only build what is near the screen.
                 app.swipeUp(velocity: .slow)
                 swipes += 1
@@ -292,10 +292,11 @@ final class ToolsUITests: KVUITestCase {
         XCTAssertTrue(wait(cell("Autumn lake"), 30), "seeded library is empty")
         openTools()
         shot("a11y-xxxl-tools")
-        press(id: "tools.compress")
+        // Everything is several times taller at this size, so allow for a lot of scrolling.
+        press(id: "tools.compress", timeout: 120)
         shot("a11y-xxxl-compress-start")
-        press(id: "source.samples")
-        press(id: "output.library", timeout: 90)
+        press(id: "source.samples", timeout: 120)
+        press(id: "output.library", timeout: 180)
         expectDone("Added")
         shot("a11y-xxxl-compress-done")
         press(id: "tool.close")

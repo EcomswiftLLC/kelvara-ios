@@ -147,7 +147,7 @@ final class ToolsUITests: KVUITestCase {
     func testConvertMakesAPDF() {
         open("convert")
         press(id: "source.samples")
-        press(app.buttons["PDF"].firstMatch, "the PDF choice")
+        press(app.buttons["Convert to PDF"].firstMatch, "the PDF choice")
         press(id: "output.share", timeout: 60)
         XCTAssertFalse(element("output.photos").exists, "a PDF cannot be saved to Photos")
         shot("convert-share")

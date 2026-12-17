@@ -50,8 +50,10 @@ To show and measure ads, the Google Mobile Ads SDK in the app may collect and us
 - information about the ads you see and interact with
 - device, operating system and app information, and performance and diagnostic data such as crashes
 
-Google is the only third party that receives data through Kelvara. Every third party we share user data with provides the same or equal protection of that data as this policy describes and as Apple's App Store Review Guidelines require.
-
+Google is the only third party that receives data through Kelvara. Every third party we share user data with provides the same or equal protection of that data as this policy describes and as Apple's App Store Review Guidelines require.
+
+
+
 Your photos are never shared with Google or with any advertiser. We do not receive this advertising data and we do not combine it with anything we hold. Google's use of the data is described in the Google Privacy Policy (https://policies.google.com/privacy) and on the page "How Google uses information from sites or apps that use our services" (https://policies.google.com/technologies/partner-sites).
 
 Some US state privacy laws treat advertising of this kind as "sharing" or "targeted advertising". Kelvara does not sell your photos. You can limit ad personalisation as described in the next section.
@@ -59,7 +61,7 @@ Some US state privacy laws treat advertising of this kind as "sharing" or "targe
 ## 5. Your choices about ads and tracking
 
 - **Consent form (EEA, UK and other regions where required).** On first launch a consent form from Google's User Messaging Platform may appear. You can accept, decline or manage your choices, and reopen the form later in the app's Settings under Ad privacy choices.
-- **Tracking prompt.** After the consent step, iOS may ask whether Kelvara may track you across apps and websites owned by other companies (App Tracking Transparency). Only if you allow it can the advertising identifier be used for ads. If you tap "Ask App Not to Track", it is not shared and ads are less personalised. The app works the same either way.
+- **Tracking prompt.** After the consent step, iOS may ask whether Kelvara may track you across apps and websites owned by other companies (App Tracking Transparency). Only if you allow it can the advertising identifier be used for ads. Kelvara lists Google's advertising servers as tracking domains, so if you tap "Ask App Not to Track", the identifier is not shared and iOS blocks the app's connections to those servers: no banner appears. The app works the same either way.
 - **iOS settings.** You can change the tracking choice at any time in Settings > Privacy & Security > Tracking.
 - **Ads cannot be switched off inside the app**, because ads are how Kelvara is paid for. If ads cannot load for you (for example offline, or because of your consent choice), no banner appears. Editing and exporting work the same either way.
 - **Report an ad.** If you see an ad that is offensive or misleading, write to support@ecomswiftllc.com with roughly when you saw it and what it showed. We block ad categories and advertisers through Google AdMob where we can.

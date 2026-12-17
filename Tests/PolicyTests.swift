@@ -159,11 +159,18 @@ final class AdsPolicyTests: XCTestCase {
         XCTAssertGreaterThan((info["SKAdNetworkItems"] as? [Any])?.count ?? 0, 10)
         let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let manifest = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: Any])
-        XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, false)
-        XCTAssertTrue((manifest["NSPrivacyTrackingDomains"] as? [Any] ?? []).isEmpty)
-        // The app's own code collects nothing (the ad SDKs declare theirs in their own manifests), so nothing here may
-        // be marked as used for tracking while NSPrivacyTracking is false.
-        XCTAssertEqual((manifest["NSPrivacyCollectedDataTypes"] as? [Any])?.count, 0)
+        // The app shows the tracking prompt for Google's ads, so the manifest declares tracking, and a manifest that
+        // declares tracking must name its tracking domains (an empty list makes App Store Connect refuse the upload).
+        XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, true)
+        let domains = manifest["NSPrivacyTrackingDomains"] as? [String] ?? []
+        XCTAssertFalse(domains.isEmpty)
+        XCTAssertEqual(Set(domains), ["doubleclick.net", "googlesyndication.com", "googleadservices.com"])
+        // Only data types with a device identifier may be marked as used for tracking.
+        let collected = manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? []
+        let tracked = collected.filter { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == true }
+            .compactMap { $0["NSPrivacyCollectedDataType"] as? String }
+        XCTAssertEqual(Set(tracked), ["NSPrivacyCollectedDataTypeDeviceID", "NSPrivacyCollectedDataTypeAdvertisingData"])
+        XCTAssertFalse(collected.contains { ($0["NSPrivacyCollectedDataType"] as? String)?.contains("Photo") == true })
     }
 }
 

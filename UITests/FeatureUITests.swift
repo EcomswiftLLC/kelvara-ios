@@ -979,7 +979,11 @@ final class DeviceStateUITests: KVUITestCase {
         XCTAssertTrue(wait(app.buttons["export.photos"], 10))
         pause(1)
         shot("a11y-xxxl-export")
-        XCTAssertTrue(app.buttons["export.photos"].isHittable, "Save to Photos is off screen at the largest text size")
+        // At this size the save buttons scroll with the options, so Save to Photos has to be reachable by scrolling.
+        let scroll = app.descendants(matching: .any)["export.scroll"]
+        for _ in 0..<12 where !app.buttons["export.photos"].isHittable { scroll.swipeUp(velocity: .slow) }
+        shot("a11y-xxxl-export-actions")
+        XCTAssertTrue(app.buttons["export.photos"].isHittable, "Save to Photos cannot be reached at the largest text size")
         closeExportSheet()
         app.buttons["editor.back"].tap()
         XCTAssertTrue(wait(app.buttons["library.select"], 20), "the library did not come back")

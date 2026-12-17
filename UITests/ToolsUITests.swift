@@ -297,6 +297,23 @@ final class ToolsUITests: KVUITestCase {
         shot("enhance-batch")
     }
 
+    /// The app's own sticker drawings, placed on a photo and saved.
+    func testStickersGoOnAPhoto() {
+        open("design")
+        press(id: "source.samples")
+        press(app.buttons["Kingfisher"], "the kingfisher sample")
+        XCTAssertTrue(wait(element("design.export"), 30), "the design editor did not open")
+        press(id: "design.tool.stickers")
+        press(id: "sticker.arrow")
+        shot("stickers-marks")
+        press(app.buttons["Nature"], "the Nature group")
+        press(id: "sticker.sun")
+        shot("stickers-nature")
+        press(id: "design.export")
+        press(id: "output.library", timeout: 90)
+        expectDone("Added")
+    }
+
     func testAddTextToAPhoto() {
         open("design")
         press(id: "source.samples")

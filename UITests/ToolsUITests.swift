@@ -81,6 +81,8 @@ final class ToolsUITests: KVUITestCase {
             }
             XCTAssertTrue(wait(row, 10), "the sidebar has no All tools row")
             row.tap()
+            // A tap on the sidebar can be lost while the window is still settling: once more.
+            if !wait(element("tools.enhance"), 6) { pause(1); row.tap() }
         }
         XCTAssertTrue(wait(element("tools.enhance"), 10), "the Tools screen did not open")
     }

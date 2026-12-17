@@ -518,7 +518,7 @@ struct MetadataView: View {
             .buttonStyle(.kvPrimaryWide)
             .disabled(isWorking || !anyOptionOn)
             if !anyOptionOn {
-                Text("Turn on \"Remove location and identifying details\" or turn off \"Keep camera details\" to make a copy.")
+                Text("Nothing to remove yet. Turn on \"Remove location and identifying details\" or turn off \"Keep camera details\".")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
             }

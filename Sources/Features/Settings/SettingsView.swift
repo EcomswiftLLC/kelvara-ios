@@ -188,7 +188,7 @@ struct LooksManagerView: View {
         .background(KV.Palette.graphite)
         .navigationTitle("Presets and LUTs")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { EditButton() }
+        
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .plainText, .text], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             errorText = nil

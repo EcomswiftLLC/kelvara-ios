@@ -78,6 +78,8 @@ struct ExportSheet: View {
                         Label(doneText, systemImage: "checkmark.circle")
                             .font(KV.Font.callout).foregroundStyle(KV.Palette.success)
                     }
+                    // At the largest text sizes the buttons would fill most of the screen, so they scroll with the rest.
+                    if typeSize.isAccessibilitySize { actions(inline: true) }
                     #if DEBUG
                     if !probe.isEmpty {
                         Text(probe).font(.system(size: 10, design: .monospaced)).foregroundStyle(KV.Palette.ash)
@@ -89,7 +91,9 @@ struct ExportSheet: View {
                 .readableWidth(640)
             }
             .accessibilityIdentifier("export.scroll")
-            .safeAreaInset(edge: .bottom) { actions }
+            .safeAreaInset(edge: .bottom) {
+                if !typeSize.isAccessibilitySize { actions(inline: false) }
+            }
             .background(KV.Palette.slate.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -132,7 +136,7 @@ struct ExportSheet: View {
         }
     }
 
-    private var actions: some View {
+    private func actions(inline: Bool) -> some View {
         VStack(spacing: KV.Space.s) {
             if working {
                 ProgressView(value: progress)
@@ -154,10 +158,10 @@ struct ExportSheet: View {
             }
         }
         .disabled(working)
-        .padding(.horizontal, KV.Space.l)
-        .padding(.vertical, KV.Space.m)
+        .padding(.horizontal, inline ? 0 : KV.Space.l)
+        .padding(.vertical, inline ? 0 : KV.Space.m)
         .readableWidth(640)
-        .background(KV.Palette.slate)
+        .background(inline ? Color.clear : KV.Palette.slate)
     }
 
     private func start(_ destination: Destination) {

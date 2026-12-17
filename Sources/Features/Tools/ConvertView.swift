@@ -30,7 +30,7 @@ private enum CnvTarget: Hashable, Identifiable {
     }
 
     static var all: [CnvTarget] {
-        OutputFormat.available.map { CnvTarget.image($0) } + [CnvTarget.pdf]
+        OutputFormat.exportFormats.map { CnvTarget.image($0) } + [CnvTarget.pdf]
     }
 }
 

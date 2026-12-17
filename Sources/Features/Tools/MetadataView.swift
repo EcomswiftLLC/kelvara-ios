@@ -256,45 +256,6 @@ enum MtdReader {
     }
 }
 
-// MARK: - Cleaning
-
-enum MtdCleaner {
-    static func cleaned(_ properties: [String: Any], location: Bool, device: Bool, all: Bool) -> [String: Any] {
-        if all { return [:] }
-        let gpsKey = kCGImagePropertyGPSDictionary as String
-        if device {
-            var result = ImageCodec.privacySafe(properties)
-            result.removeValue(forKey: kCGImagePropertyExifAuxDictionary as String)
-            if var tiff = result[kCGImagePropertyTIFFDictionary as String] as? [String: Any] {
-                for key in [kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel, kCGImagePropertyTIFFSoftware] {
-                    tiff.removeValue(forKey: key as String)
-                }
-                result[kCGImagePropertyTIFFDictionary as String] = tiff
-            }
-            if var exif = result[kCGImagePropertyExifDictionary as String] as? [String: Any] {
-                for key in [kCGImagePropertyExifLensMake, kCGImagePropertyExifLensModel, kCGImagePropertyExifLensSpecification] {
-                    exif.removeValue(forKey: key as String)
-                }
-                result[kCGImagePropertyExifDictionary as String] = exif
-            }
-            if !location {
-                // The person chose to keep the place: put back the GPS position and the IPTC place names.
-                if let gps = properties[gpsKey] { result[gpsKey] = gps }
-                let iptcKey = kCGImagePropertyIPTCDictionary as String
-                if let iptc = properties[iptcKey] as? [String: Any] {
-                    let places = iptc.filter { ImageCodec.iptcLocationKeys.contains($0.key) }
-                    if !places.isEmpty { result[iptcKey] = places }
-                }
-            }
-            return result
-        }
-        // Location only: the GPS position and the IPTC place names go, everything else stays.
-        var result = ImageCodec.sanitized(properties)
-        if location { result = ImageCodec.removingLocation(result) }
-        return result
-    }
-}
-
 private struct MtdResult {
     let item: ExportItem
     let stillHasLocation: Bool
@@ -307,9 +268,9 @@ struct MetadataView: View {
     @StateObject private var selection = PhotoSelection()
     @State private var pickerItem: PhotosPickerItem?
     @State private var report: MtdReport?
-    @State private var removeLocation: Bool = true
-    @State private var removeDevice: Bool = false
-    @State private var removeAll: Bool = false
+    /// The same two switches, words and starting values as every save screen (`PhotoDetailSwitches`).
+    @State private var keepDetails: Bool = true
+    @State private var removePrivate: Bool = true
     @State private var result: MtdResult?
     @State private var isWorking: Bool = false
     @State private var failed: Bool = false
@@ -319,7 +280,7 @@ struct MetadataView: View {
     var body: some View {
         ToolScreen(
             title: "Photo details",
-            subtitle: "See where and how a photo was taken, then save a copy without the details you want to keep private."
+            subtitle: "See where and how a photo was taken, then save a copy without location and identifying details."
         ) {
             if let photo = selection.photos.first, let report {
                 photoHeader(photo)
@@ -341,9 +302,11 @@ struct MetadataView: View {
         }
     }
 
-    private var cleanKey: [Bool] { [removeLocation, removeDevice, removeAll] }
+    private var cleanKey: [Bool] { [keepDetails, removePrivate] }
 
-    private var anyOptionOn: Bool { removeAll || removeLocation || removeDevice }
+    /// With both switches at their starting values the copy loses the location and identifying details. Only when
+    /// camera details are kept and the second switch is off is there nothing to remove.
+    private var anyOptionOn: Bool { removePrivate || !keepDetails }
 
     // MARK: Empty
 
@@ -515,14 +478,6 @@ struct MetadataView: View {
 
     // MARK: Clean copy
 
-    private var locationBinding: Binding<Bool> {
-        Binding(get: { removeAll || removeLocation }, set: { removeLocation = $0 })
-    }
-
-    private var deviceBinding: Binding<Bool> {
-        Binding(get: { removeAll || removeDevice }, set: { removeDevice = $0 })
-    }
-
     private func cleanSection(report: MtdReport) -> some View {
         VStack(alignment: .leading, spacing: KV.Space.m) {
             KVSectionTitle(text: "Save a private copy")
@@ -536,25 +491,14 @@ struct MetadataView: View {
     }
 
     private var optionsPanel: some View {
-        VStack(spacing: 0) {
-            MtdToggleRow(title: "Remove location", detail: "GPS position, altitude and place names", isOn: locationBinding)
-                .disabled(removeAll)
-            KVHairline()
-            MtdToggleRow(
-                title: "Remove camera and device details",
-                detail: "Make, model, lens, software, serial numbers, owner and artist names, comments and maker notes",
-                isOn: deviceBinding
+        PhotoDetailSwitches(keepDetails: $keepDetails, removePrivate: $removePrivate)
+            .padding(.horizontal, KV.Space.m)
+            .padding(.vertical, KV.Space.s)
+            .background(KV.Palette.slate, in: RoundedRectangle(cornerRadius: KV.Radius.panel, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: KV.Radius.panel, style: .continuous)
+                    .strokeBorder(KV.Palette.line, lineWidth: 1)
             )
-            .disabled(removeAll)
-            KVHairline()
-            MtdToggleRow(title: "Remove all metadata", detail: "Keeps only the picture itself", isOn: $removeAll)
-        }
-        .padding(.horizontal, KV.Space.m)
-        .background(KV.Palette.slate, in: RoundedRectangle(cornerRadius: KV.Radius.panel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: KV.Radius.panel, style: .continuous)
-                .strokeBorder(KV.Palette.line, lineWidth: 1)
-        )
     }
 
     @ViewBuilder
@@ -574,7 +518,7 @@ struct MetadataView: View {
             .buttonStyle(.kvPrimaryWide)
             .disabled(isWorking || !anyOptionOn)
             if !anyOptionOn {
-                Text("Turn on at least one option above.")
+                Text("Turn on \"Remove location and identifying details\" or turn off \"Keep camera details\" to make a copy.")
                     .font(KV.Font.caption)
                     .foregroundStyle(KV.Palette.ash)
             }
@@ -627,12 +571,7 @@ struct MetadataView: View {
         guard let photo = selection.photos.first, let report else { return }
         isWorking = true
         failed = false
-        let properties = MtdCleaner.cleaned(
-            photo.properties,
-            location: removeAll || removeLocation,
-            device: removeAll || removeDevice,
-            all: removeAll
-        )
+        let properties = ImageCodec.outgoing(photo.properties, keepDetails: keepDetails, removePrivate: removePrivate)
         let format = report.outputFormat
         let made: MtdResult? = await Task.detached(priority: .userInitiated) { () -> MtdResult? in
             guard let image = photo.decodedImage,
@@ -671,27 +610,5 @@ private struct MtdRowView: View {
         .padding(.vertical, 12)
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct MtdToggleRow: View {
-    let title: String
-    let detail: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(KV.Font.body)
-                    .foregroundStyle(KV.Palette.paper)
-                Text(detail)
-                    .font(KV.Font.caption)
-                    .foregroundStyle(KV.Palette.ash)
-            }
-        }
-        .tint(KV.Palette.tungsten)
-        .padding(.vertical, 12)
-        .frame(minHeight: 56)
     }
 }

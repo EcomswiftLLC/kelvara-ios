@@ -55,8 +55,8 @@ enum AppTool: String, CaseIterable, Identifiable {
         case .watermark: return "Your name or logo on many photos at once"
         case .resize: return "Exact pixel sizes and social network presets"
         case .compress: return "Smaller files, by quality or by size"
-        case .convert: return "HEIC, JPEG and PNG, or photos into one PDF"
-        case .details: return "See and remove location and camera details"
+        case .convert: return "HEIC, JPEG, PNG and TIFF, or photos into one PDF"
+        case .details: return "See photo details, remove location and identifying details"
         }
     }
 

@@ -644,7 +644,7 @@ struct ResizeView: View {
         VStack(alignment: .leading, spacing: KV.Space.s) {
             Text("Format").font(KV.Font.label).foregroundStyle(KV.Palette.ash)
             FlowLayout(spacing: KV.Space.s) {
-                ForEach(OutputFormat.available) { option in
+                ForEach(OutputFormat.exportFormats) { option in
                     KVChip(title: option.title, selected: format == option) {
                         KVHaptics.tap()
                         format = option

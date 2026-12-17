@@ -143,25 +143,24 @@ final class ToolTests: XCTestCase {
         XCTAssertNil(safeExif?[kCGImagePropertyExifImageUniqueID as String])
     }
 
-    func testRemovingLocationAlsoRemovesIPTCPlaceNames() throws {
-        let cleaned = MtdCleaner.cleaned(sampleMetadata(), location: true, device: false, all: false)
+    func testPhotoDetailsCopyUsesTheSharedSwitches() throws {
+        // Both switches at their starting values: the place, identifiers and comments go; date, camera and exposure stay.
+        let cleaned = ImageCodec.outgoing(sampleMetadata(), keepDetails: true, removePrivate: true)
         XCTAssertNil(cleaned[kCGImagePropertyGPSDictionary as String])
-        let iptc = try XCTUnwrap(cleaned[kCGImagePropertyIPTCDictionary as String] as? [String: Any])
-        XCTAssertNil(iptc[kCGImagePropertyIPTCCity as String])
-        XCTAssertNil(iptc[kCGImagePropertyIPTCCountryPrimaryLocationName as String])
-        XCTAssertNotNil(iptc[kCGImagePropertyIPTCCopyrightNotice as String], "only the place goes in a location-only copy")
         XCTAssertFalse(ImageCodec.containsLocation(cleaned))
+        XCTAssertNil((cleaned[kCGImagePropertyIPTCDictionary as String] as? [String: Any])?[kCGImagePropertyIPTCCity as String])
         let tiff = try XCTUnwrap(cleaned[kCGImagePropertyTIFFDictionary as String] as? [String: Any])
         XCTAssertNotNil(tiff[kCGImagePropertyTIFFMake as String])
-
-        let everything = MtdCleaner.cleaned(sampleMetadata(), location: true, device: true, all: true)
-        XCTAssertTrue(everything.isEmpty)
-
-        let deviceOnly = MtdCleaner.cleaned(sampleMetadata(), location: false, device: true, all: false)
-        XCTAssertNotNil(deviceOnly[kCGImagePropertyGPSDictionary as String], "the person chose to keep the location")
-        XCTAssertTrue(ImageCodec.containsLocation(deviceOnly))
-        let exif = try XCTUnwrap(deviceOnly[kCGImagePropertyExifDictionary as String] as? [String: Any])
+        let exif = try XCTUnwrap(cleaned[kCGImagePropertyExifDictionary as String] as? [String: Any])
         XCTAssertNil(exif[kCGImagePropertyExifBodySerialNumber as String])
+
+        // Camera details off: the copy carries no photo details at all.
+        XCTAssertTrue(ImageCodec.outgoing(sampleMetadata(), keepDetails: false, removePrivate: true).isEmpty)
+        XCTAssertTrue(ImageCodec.outgoing(sampleMetadata(), keepDetails: false, removePrivate: false).isEmpty)
+
+        // Details kept and the second switch off: nothing private is removed.
+        let kept = ImageCodec.outgoing(sampleMetadata(), keepDetails: true, removePrivate: false)
+        XCTAssertTrue(ImageCodec.containsLocation(kept), "the person chose to keep the location")
     }
 
     func testPlaceRowsListIPTCPlaceNames() {

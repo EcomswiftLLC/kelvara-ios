@@ -8,6 +8,7 @@ struct LibraryView: View {
     /// Owned here so the banner survives a layout swap (rotation, iPad window resize) without a new ad request.
     @StateObject private var bannerSlot = BannerAdSlot()
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sidebarPage: SidebarPage? = .photos(.all)
     @State private var pickerItems: [PhotosPickerItem] = []
 
@@ -46,7 +47,9 @@ struct LibraryView: View {
                     .navigationTitle("Kelvara")
                     .scrollContentBackground(.hidden)
                     .background(KV.Palette.slate)
-                    .navigationSplitViewColumnWidth(min: 220, ideal: KV.Layout.sidebar, max: 320)
+                    .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 340 : 220,
+                                                    ideal: typeSize.isAccessibilitySize ? 400 : KV.Layout.sidebar,
+                                                    max: typeSize.isAccessibilitySize ? 460 : 320)
                 } detail: {
                     NavigationStack {
                         switch sidebarPage ?? .photos(.all) {

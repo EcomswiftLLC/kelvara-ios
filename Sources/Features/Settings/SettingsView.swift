@@ -26,6 +26,8 @@ struct SettingsView: View {
             Section("Support") {
                 Button { openURL(AppInfo.supportURL) } label: { KVRow(title: "Help and support", symbol: "questionmark.circle", external: true) }
                 ReportAdButton { KVRow(title: AdReport.title, symbol: "exclamationmark.bubble", external: true) }
+            }
+            Section("About") {
                 NavigationLink { CreditsView() } label: { KVRow(title: "Sample photo credits", symbol: "photo.artframe", showsChevron: false) }
                 NavigationLink { LicensesView() } label: { KVRow(title: "Open-source licenses", symbol: "doc.plaintext", showsChevron: false) }
             }

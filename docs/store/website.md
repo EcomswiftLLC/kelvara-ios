@@ -7,9 +7,8 @@ Live at https://ecomswiftllc.github.io/kelvara/ (home, support/, privacy/, terms
   DRAFT notice stripped on build; lawyer review open).
 - Build: `python tools/make_icon.py && python website/make_site_assets.py && python website/build_site.py`
   -> `website/kelvara/`.
-- Publish: clone `EcomswiftLLC/ecomswiftllc.github.io` to a temp folder OUTSIDE this repo, replace its `/kelvara/`
-  folder with `website/kelvara/`, commit, push. GitHub Pages serves it within a minute or two. Touch nothing else there
-  (`app-ads.txt` at the root is shared by all apps).
+- Publish: the owner copies `website/kelvara/` into the `/kelvara/` folder of the GitHub Pages site repository and pushes
+  it. Nothing else in that repository is touched.
 - Design: "neutral darkroom" tokens (graphite #111111, slate #1B1B1C, raised #262628, paper #ECEBE8, ash #A6A5A2,
   tungsten #E9B872). The Kelvin gradient (#F0A45A -> #EDE6D6 -> #8FB8E8) appears only in the brand mark and its dial.
   Type: Newsreader (display) and Hanken Grotesk (body) from Google Fonts. Dark only, on purpose.

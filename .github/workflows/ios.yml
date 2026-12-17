@@ -10,7 +10,6 @@ on:
       - "design/**"
       - "tools/**"
       - "**/*.md"
-      - ".github/workflows/asc.yml"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 

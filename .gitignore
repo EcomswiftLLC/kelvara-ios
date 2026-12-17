@@ -3,6 +3,7 @@
 xcuserdata/
 DerivedData/
 build/
+__pycache__/
 *.ipa
 *.p8
 *.p12

@@ -23,7 +23,7 @@ MIST = (166, 165, 162)        # ash
 GLOW = (233, 184, 114)        # tungsten
 PLUM = (143, 184, 232)        # daylight, the cool end of the Kelvin gradient
 
-# (capture name, headline lines, supporting line). Copy is limited to what the app does (docs/store/listing).
+# (capture name, headline lines, supporting line). Copy is limited to what the app does.
 SLIDES = [
     ("library", ["Your photo library,", "ready to develop."], "Opens RAW, ProRAW, HEIC and JPEG. Originals are never changed."),
     ("editor-light", ["Light and tone,", "with a live histogram."], "Exposure, highlights, shadows, whites, blacks and clipping warnings."),

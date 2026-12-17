@@ -1,8 +1,8 @@
 """Creates a short-lived App Store distribution certificate and provisioning profile through the
 App Store Connect LSI, for the manual release workflow, and removes them again afterwards.
 
-Why: exporting an unsigned archive with cloud signing left the embedded Google frameworks unsigned,
-and the upload was rejected. Signing everything with one real distribution certificate avoids that.
+Why: exporting an unsigned archive with cloud signing left the embedded Google frameworks unsigned.
+Signing everything with one real distribution certificate avoids that.
 
 Usage (needs PyJWT + cryptography, and openssl on the path):
   python3 tools/ci_signing.py create  <workdir>   -> writes cert.p12, profile.mobileprovision, state.json
@@ -58,7 +58,7 @@ def create(work: Path) -> None:
     key, csr = work / "key.pem", work / "csr.pem"
     run("openssl", "genrsa", "-out", str(key), "2048")
     run("openssl", "req", "-new", "-key", str(key), "-out", str(csr),
-        "-subj", "/CN=Lustra CI/O=Ecom Swift LLC/C=US")
+        "-subj", "/CN=Kelvara CI/O=Ecom Swift LLC/C=US")
 
     cert = call("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {
         "certificateType": "DISTRIBUTION", "csrContent": csr.read_text()}}})["data"]
@@ -74,7 +74,7 @@ def create(work: Path) -> None:
     bundles = call("GET", "/v1/bundleIds?filter%5Bidentifier%5D=" + ident + "&limit=200")["data"]
     bundle_id = next(b["id"] for b in bundles if b["attributes"]["identifier"] == ident)
 
-    name = f"Lustra CI {int(time.time())}"
+    name = f"Kelvara CI {int(time.time())}"
     profile = call("POST", "/v1/profiles", {"data": {
         "type": "profiles",
         "attributes": {"name": name, "profileType": "IOS_APP_STORE"},

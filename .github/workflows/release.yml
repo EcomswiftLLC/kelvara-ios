@@ -2,7 +2,7 @@ name: Release to App Store Connect
 
 # Manual only. Signs with cloud-managed certificates through the App Store Connect ASC key
 # (secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64), archives the Release configuration
-# and uploads the build to App Store Connect (TestFlight, then App Review).
+# and uploads the build to App Store Connect (TestFlight).
 
 # It can also be called from another repository of the same owner that holds the ASC secrets
 # (`uses: EcomswiftLLC/kelvara-ios/.github/workflows/release.yml@main` with `secrets: inherit`).
@@ -58,7 +58,7 @@ jobs:
 
       - name: Validate privacy manifests (ITMS-91064)
         run: |
-          # App Store Connect rejects any manifest with NSPrivacyTracking=true and no NSPrivacyTrackingDomains.
+          # A manifest with NSPrivacyTracking=true needs at least one NSPrivacyTrackingDomains entry.
           # This step only reads the manifests: it fails the build and never changes a file.
           PB=/usr/libexec/PlistBuddy
           APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app

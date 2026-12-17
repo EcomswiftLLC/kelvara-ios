@@ -23,16 +23,14 @@ struct SettingsView: View {
                 Button { openURL(AppInfo.privacyURL) } label: { KVRow(title: "Privacy policy", symbol: "lock.shield", external: true) }
                 Button { openURL(AppInfo.termsURL) } label: { KVRow(title: "Terms of use", symbol: "doc.text", external: true) }
             }
-            Section("Support") {
+            Section {
                 Button { openURL(AppInfo.supportURL) } label: { KVRow(title: "Help and support", symbol: "questionmark.circle", external: true) }
                 ReportAdButton { KVRow(title: AdReport.title, symbol: "exclamationmark.bubble", external: true) }
                 NavigationLink { CreditsView() } label: { KVRow(title: "Sample photo credits", symbol: "photo.artframe", showsChevron: false) }
                 NavigationLink { LicensesView() } label: { KVRow(title: "Open-source licenses", symbol: "doc.plaintext", showsChevron: false) }
-            }
-            Section {
                 KVRow(title: "Version", symbol: "info.circle", value: "\(AppInfo.version) (\(AppInfo.build))", showsChevron: false)
                     .accessibilityElement(children: .combine)
-            } footer: {
+            } header: { Text("Support") } footer: {
                 Text("Kelvara is made by Ecom Swift LLC. It is free. A banner ad from Google AdMob appears at the end of the photo library, and it is the only ad.")
             }
         }

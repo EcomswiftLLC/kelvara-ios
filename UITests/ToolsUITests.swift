@@ -97,6 +97,13 @@ final class ToolsUITests: KVUITestCase {
             let window = app.windows.firstMatch.frame
             if onScreen(element) {
                 if element.isHittable {
+                    // On iOS 16 a tap on the strip above the home indicator goes nowhere: bring the element up first.
+                    if element.frame.maxY > window.maxY - 70, swipes < 4 {
+                        app.swipeUp(velocity: .slow)
+                        swipes += 1
+                        pause(0.5)
+                        continue
+                    }
                     if element.isEnabled {
                         element.tap()
                         pause(0.8)
@@ -364,7 +371,7 @@ final class ToolsUITests: KVUITestCase {
             expectFitsWidth("output.photos")
             shot("a11y-xxxl-\(tool)")
             if tool == "resize" {
-                let width = app.textFields["Width in pixels"]
+                let width = app.textFields.firstMatch
                 for _ in 0..<30 where !onScreen(width) { app.swipeDown() }
                 XCTAssertTrue(onScreen(width), "the width field was not found")
                 shot("a11y-xxxl-resize-fields")

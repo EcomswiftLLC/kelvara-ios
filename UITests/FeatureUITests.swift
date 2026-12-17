@@ -209,6 +209,12 @@ class KVUITestCase: XCTestCase {
         }
         button.tap()
         pause(1.2)
+        if !button.isSelected {
+            // A tap that lands while the panel above is still settling from a drag can be lost: try once more.
+            pause(1)
+            button.tap()
+            pause(1.2)
+        }
         XCTAssertTrue(button.isSelected, "tool \(name) is not shown as selected", file: file, line: line)
     }
 

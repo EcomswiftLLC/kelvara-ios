@@ -373,7 +373,7 @@ final class ToolsUITests: KVUITestCase {
             shot("a11y-xxxl-\(tool)")
             if tool == "resize" {
                 let width = app.textFields.firstMatch
-                for _ in 0..<30 where !onScreen(width) { app.swipeDown() }
+                for _ in 0..<12 where !onScreen(width) { app.swipeUp(velocity: .slow) }
                 XCTAssertTrue(onScreen(width), "the width field was not found")
                 shot("a11y-xxxl-resize-fields")
             }

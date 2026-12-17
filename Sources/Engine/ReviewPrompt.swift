@@ -97,9 +97,18 @@ final class ReviewPromptTracker {
 
 /// App identity and links.
 enum AppInfo {
+    /// The App Store id, used by the "Rate Kelvara" row in Settings.
+    static let appStoreID = "6840665113"
+
     static let privacyURL = URL(string: "https://ecomswiftllc.github.io/kelvara/privacy/")!
     static let termsURL = URL(string: "https://ecomswiftllc.github.io/kelvara/terms/")!
     static let supportURL = URL(string: "https://ecomswiftllc.github.io/kelvara/support/")!
+
+    static func writeReviewURL(appStoreID: String = appStoreID) -> URL? {
+        let id = appStoreID.trimmingCharacters(in: .whitespaces)
+        guard !id.isEmpty, id.allSatisfy(\.isNumber) else { return nil }
+        return URL(string: "https://apps.apple.com/app/id\(id)?action=write-review")
+    }
 
     static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"

@@ -235,9 +235,7 @@ struct LibraryGrid: View {
             VStack(alignment: .leading, spacing: KV.Space.m) {
                 feature("camera.aperture", "RAW and ProRAW", "Developed from the raw data, with white balance and exposure in the RAW decoder.")
                 feature("circle.lefthalf.filled", "Masks, curves and grading", "Local edits, per-channel curves and three-way color grading.")
-                feature("wand.and.stars", "Enhance and repair", ModelKind.supportedBySystem
-                    ? "Upscale, unblur, colorize and restore with on-device models."
-                    : "Unblur, sharpen faces and repair old photos on your device.")
+                feature("wand.and.stars", "Enhance and repair", "Upscale, unblur, colorize and restore with on-device models.")
                 feature("square.grid.2x2", "Tools for finished photos", "Cut-outs, collages, ID photos, resize, convert and more.")
             }
             VStack(spacing: KV.Space.s) {
@@ -420,7 +418,6 @@ struct LibraryGrid: View {
         .padding(KV.Space.m)
         .frame(maxWidth: .infinity)
         .background(KV.Palette.slate)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func selectionButtons(icons: Bool) -> some View {

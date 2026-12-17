@@ -342,7 +342,7 @@ final class ToolsUITests: KVUITestCase {
     func testRemoveBackgroundRunsOnASample() {
         open("cutout")
         press(id: "source.samples")
-        press(app.buttons["Smiling man"], "the smiling man sample")
+        press(app.buttons["Man in a fur coat"], "the man in a fur coat sample")
         press(id: "design.removeBackground")
         let notice = element("design.notice")
         let transparent = app.buttons["Transparent"]

@@ -65,13 +65,13 @@ struct ToolSample: Identifiable {
     ]
     /// Samples for background removal. Before iOS 17 only people can be lifted from a photo, so both are people there.
     static var subjects: [ToolSample] {
-        let man = ToolSample(file: "portrait-man", title: "Smiling man")
+        let man = ToolSample(file: "portrait-man", title: "Man in a fur coat")
         if #available(iOS 17.0, *) {
             return [man, ToolSample(file: "kingfisher", title: "Kingfisher"), ToolSample(file: "tabby-cat", title: "Tabby cat")]
         }
-        return [man, ToolSample(file: "portrait-woman", title: "Portrait outdoors")]
+        return [man, ToolSample(file: "portrait-woman", title: "Young woman, 1867")]
     }
-    static let portraits = [ToolSample(file: "portrait-man", title: "Smiling man")]
+    static let portraits = [ToolSample(file: "portrait-man", title: "Man in a fur coat")]
     static let repairs = [
         ToolSample(file: "old-portrait-1859", title: "Portrait, about 1859"),
         ToolSample(file: "tabby-cat-noisy", title: "Grainy cat"),

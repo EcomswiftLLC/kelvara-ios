@@ -637,7 +637,7 @@ class FeatureFlows: KVUITestCase {
 
     func test03EveryMaskType() {
         launch()
-        guard openPhoto("Smiling man") else { return }
+        guard openPhoto("Man in a fur coat") else { return }
         tool("masks")
         shot("masks-empty")
         var added: [String] = []
@@ -682,7 +682,7 @@ class FeatureFlows: KVUITestCase {
 
     func test04RetouchAndSkin() {
         launch()
-        guard openPhoto("Portrait outdoors") else { return }
+        guard openPhoto("Young woman, 1867") else { return }
         tool("retouch")
         pause(2)
         for (i, mode) in ["Heal", "Clone", "Remove"].enumerated() {

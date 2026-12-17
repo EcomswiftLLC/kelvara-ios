@@ -15,7 +15,7 @@ OUT = ROOT / "website" / "kelvara" / "assets"
 ICON = ROOT / "Sources" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-1024.png"
 SAMPLES = ROOT / "Sources" / "Resources" / "Samples"
 
-# Portraits stay in the app only (no model release information from Pexels, see docs/store/photo-credits.md).
+# Portraits stay in the app only; the website shows photographs without people (credits: docs/photo-credits.md).
 SITE_PHOTOS = ["lake-autumn", "kingfisher", "historic-building", "street-sign", "tabby-cat"]
 
 GRAPHITE, PAPER, ASH, TUNGSTEN = "#111111", "#ECEBE8", "#A6A5A2", "#E9B872"

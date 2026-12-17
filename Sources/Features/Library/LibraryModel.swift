@@ -23,7 +23,7 @@ struct PickedPhoto: Transferable {
     }
 }
 
-/// Bundled sample photos (Pexels License, credits in Settings).
+/// Bundled sample photos (Pexels License, or public domain from The Metropolitan Museum of Art Open Access; credits in Settings).
 enum SamplePhotos {
     struct Sample {
         let file: String
@@ -47,10 +47,12 @@ enum SamplePhotos {
         Sample(file: "lake-autumn", title: "Autumn lake", credit: "Gio Spigo, Pexels"),
         Sample(file: "kingfisher", title: "Kingfisher", credit: "Siegfried Poepperl, Pexels"),
         Sample(file: "historic-building", title: "Historic building", credit: "Dmitry Alexandrovich, Pexels"),
-        Sample(file: "portrait-woman", title: "Portrait outdoors", credit: "Pedro H. Novais, Pexels"),
+        Sample(file: "portrait-woman", title: "Young woman, 1867",
+               credit: "Julia Margaret Cameron, Julia Jackson, 1867. The Metropolitan Museum of Art Open Access (public domain, CC0)"),
         Sample(file: "street-sign", title: "Street corner", credit: "Diogo Miranda, Pexels"),
         Sample(file: "tabby-cat", title: "Tabby cat", credit: "Samuel Sweet, Pexels"),
-        Sample(file: "portrait-man", title: "Smiling man", credit: "Noorain Saleem, Pexels"),
+        Sample(file: "portrait-man", title: "Man in a fur coat",
+               credit: "Nadar, Théophile Gautier, about 1856. The Metropolitan Museum of Art Open Access (public domain, CC0)"),
         // Last in the list, so "Try with sample photos" puts it at the top of the library.
         Sample(file: "lake-autumn-raw", title: "RAW sample (DNG)",
                credit: "A DNG made by Ecom Swift LLC from Gio Spigo's Pexels photo Autumn lake", ext: "dng"),

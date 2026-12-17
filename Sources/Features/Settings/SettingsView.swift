@@ -61,11 +61,11 @@ struct CreditsView: View {
             Section {
                 row("Portrait, about 1859", "Horatio Ross, The Metropolitan Museum of Art Open Access (public domain, CC0)")
                 row("Grainy cat", "Samuel Sweet, Pexels. A copy with noise added by Ecom Swift LLC")
-                row("Small portrait", "Pedro H. Novais, Pexels. A low-resolution copy made by Ecom Swift LLC")
+                row("Small portrait", "Julia Margaret Cameron, The Metropolitan Museum of Art Open Access (public domain, CC0). A low-resolution copy made by Ecom Swift LLC")
             } header: {
                 Text("Enhance samples")
             } footer: {
-                Text("Pexels photos are used under the Pexels License (pexels.com/license). Presets, textures and the app's artwork are original work by Ecom Swift LLC.")
+                Text("Pexels photos are used under the Pexels License (pexels.com/license). Museum photographs are public domain (CC0). Presets, textures and the app's artwork are original work by Ecom Swift LLC.")
             }
         }
         .scrollContentBackground(.hidden)

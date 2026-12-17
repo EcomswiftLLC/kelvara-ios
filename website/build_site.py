@@ -22,7 +22,7 @@ OUT = ROOT / "website" / "kelvara"
 LEGAL = ROOT / "website" / "legal"
 
 BASE = "https://ecomswiftllc.github.io/kelvara/"
-UPDATED = "2026-12-16"
+UPDATED = "2026-12-17"
 SITE_NAME = "Kelvara: RAW Photo Studio"
 SUPPORT_EMAIL = "support@ecomswiftllc.com"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -114,7 +114,7 @@ def footer(root):
       <p>30 N Gould St #37906<br>Sheridan, WY 82801<br>United States</p>
       <p><a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p>
     </div>
-    <p class="legalline">&copy; 2026 Ecom Swift LLC. Apple, iPhone, iPad, ProRAW and the App Store are trademarks of Apple Inc. Kelvara is not affiliated with Apple or Google. Sample photos by Pexels photographers, used under the Pexels License.</p>
+    <p class="legalline">&copy; 2026 Ecom Swift LLC. Apple, iPhone, iPad, ProRAW and the App Store are trademarks of Apple Inc. Kelvara is not affiliated with Apple or Google. Sample photos by Pexels photographers, used under the Pexels License, and public domain museum photographs (The Metropolitan Museum of Art Open Access).</p>
   </div>
 </footer>
 </body>
@@ -184,8 +184,8 @@ TOOLS = [
     ("Watermark", "Your name or logo on up to 20 photos at once."),
     ("Resize", "Exact pixels, percent or social sizes."),
     ("Compress", "Smaller files, by quality or by target size."),
-    ("Convert", "JPG, PNG or HEIC, or photos into one PDF."),
-    ("Photo details", "See where and how a photo was taken, and save a copy without location or camera details."),
+    ("Convert", "JPG, PNG, HEIC or TIFF, or photos into one PDF."),
+    ("Photo details", "See where and how a photo was taken, and save a copy without location and identifying details."),
 ]
 
 SAMPLES = [
@@ -341,7 +341,7 @@ def build_index():
       <ul class="samples">
 {samples}
       </ul>
-      <p class="small" style="margin-top:20px">Sample photos from Pexels, used under the <a href="https://www.pexels.com/license/" rel="noopener">Pexels License</a>. Credits are also in the app's Settings.</p>
+      <p class="small" style="margin-top:20px">Sample photos from Pexels, used under the <a href="https://www.pexels.com/license/" rel="noopener">Pexels License</a>. Two portraits in the app are public domain photographs from <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" rel="noopener">The Metropolitan Museum of Art Open Access</a> (CC0): Nadar, Th&eacute;ophile Gautier, about 1856, and Julia Margaret Cameron, Julia Jackson, 1867. Full credits are also in the app's Settings.</p>
     </div>
   </section>
 

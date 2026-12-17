@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreImage
 import PhotosUI
 import UniformTypeIdentifiers
 
@@ -32,7 +33,15 @@ enum SamplePhotos {
         var ext = "jpg"
     }
 
-    static let all: [Sample] = [
+    /// The samples this system can open. The RAW sample is listed only where the RAW decoder reads it.
+    static let all: [Sample] = listed.filter { $0.ext != "dng" || canDevelopRAW($0) }
+
+    private static func canDevelopRAW(_ sample: Sample) -> Bool {
+        guard let url = url(sample), let image = CIRAWFilter(imageURL: url)?.outputImage else { return false }
+        return !image.extent.isNull && !image.extent.isInfinite && image.extent.width >= 16 && image.extent.height >= 16
+    }
+
+    private static let listed: [Sample] = [
         Sample(file: "lake-autumn", title: "Autumn lake", credit: "Gio Spigo, Pexels"),
         Sample(file: "kingfisher", title: "Kingfisher", credit: "Siegfried Poepperl, Pexels"),
         Sample(file: "historic-building", title: "Historic building", credit: "Dmitry Alexandrovich, Pexels"),

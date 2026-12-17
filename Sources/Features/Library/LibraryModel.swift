@@ -1,5 +1,4 @@
 import SwiftUI
-import CoreImage
 import PhotosUI
 import UniformTypeIdentifiers
 
@@ -33,12 +32,15 @@ enum SamplePhotos {
         var ext = "jpg"
     }
 
-    /// The samples this system can open. The RAW sample is listed only where the RAW decoder reads it.
-    static let all: [Sample] = listed.filter { $0.ext != "dng" || canDevelopRAW($0) }
+    /// The samples this system can open. The one place without a RAW decoder is the iOS 16 simulator (devices have
+    /// it), so only there is the RAW sample left out. The decoder is not asked: its first use can take a minute.
+    static let all: [Sample] = listed.filter { $0.ext != "dng" || decoderReadsDNG }
 
-    private static func canDevelopRAW(_ sample: Sample) -> Bool {
-        guard let url = url(sample), let image = CIRAWFilter(imageURL: url)?.outputImage else { return false }
-        return !image.extent.isNull && !image.extent.isInfinite && image.extent.width >= 16 && image.extent.height >= 16
+    private static var decoderReadsDNG: Bool {
+        #if targetEnvironment(simulator)
+        if #unavailable(iOS 17.0) { return false }
+        #endif
+        return true
     }
 
     private static let listed: [Sample] = [

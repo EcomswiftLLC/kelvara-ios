@@ -97,8 +97,9 @@ final class ToolsUITests: KVUITestCase {
             let window = app.windows.firstMatch.frame
             if onScreen(element) {
                 if element.isHittable {
-                    // On iOS 16 a tap on the strip above the home indicator goes nowhere: bring the element up first.
-                    if element.frame.maxY > window.maxY - 70, swipes < 4 {
+                    // On an iPhone with iOS 16 a tap on the strip above the home indicator goes nowhere: bring the element
+                    // up first. (A swipe on an iPad would close the popover the element may sit in.)
+                    if UIDevice.current.userInterfaceIdiom == .phone, element.frame.maxY > window.maxY - 70, swipes < 4 {
                         app.swipeUp(velocity: .slow)
                         swipes += 1
                         pause(0.5)

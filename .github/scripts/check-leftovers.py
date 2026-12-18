@@ -117,14 +117,71 @@ for text in demangled:
 
 
 # 3. String literals added by the app.
+# Read straight from the Mach-O file (no otool, whose output differs between Xcode versions): the arm64 slice of a
+# universal file, and every object of a static library.
+import struct
+
+SECTIONS = {b"__cstring", b"__objc_classname", b"__objc_methname"}
+
+
+def macho_strings(data, base, out):
+    """Adds the strings of the wanted sections of the 64-bit Mach-O that starts at data[base:]."""
+    if data[base:base + 4] != b"\xcf\xfa\xed\xfe":
+        return
+    ncmds = struct.unpack_from("<I", data, base + 16)[0]
+    pos = base + 32
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from("<II", data, pos)
+        if cmd == 0x19:  # LC_SEGMENT_64
+            nsects = struct.unpack_from("<I", data, pos + 64)[0]
+            sect = pos + 72
+            for _ in range(nsects):
+                name = data[sect:sect + 16].split(b"\0")[0]
+                length, offset = struct.unpack_from("<QI", data, sect + 40)
+                if name in SECTIONS and offset:
+                    chunk = data[base + offset:base + offset + length]
+                    for piece in chunk.split(b"\0"):
+                        if piece:
+                            out.add(piece.decode("utf-8", "replace"))
+                sect += 80
+        pos += size
+
+
+def archive_members(data, base, end):
+    pos = base + 8
+    while pos + 60 <= end:
+        header = data[pos:pos + 60]
+        name = header[:16].decode("latin-1")
+        length = int(header[48:58].decode("latin-1").strip() or 0)
+        start = pos + 60
+        if name.startswith("#1/"):
+            start += int(name[3:].strip())
+        yield start
+        pos += 60 + length + (length % 2)
+
+
 def literals(path):
     out = set()
-    for section in ("__cstring", "__objc_classname", "__objc_methname"):
-        run = subprocess.run(["otool", "-arch", "arm64", "-s", "__TEXT", section, "-v", path],
-                             capture_output=True, text=True, errors="replace")
-        for line in run.stdout.splitlines():
-            if "\t" in line:
-                out.add(line.split("\t", 1)[1])
+    data = open(path, "rb").read()
+    slices = []  # (start, end)
+    if data[:4] in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+        wide = data[:4] == b"\xca\xfe\xba\xbf"
+        count = struct.unpack_from(">I", data, 4)[0]
+        for i in range(count):
+            if wide:
+                cpu, _sub, off, size = struct.unpack_from(">iiQQ", data, 8 + i * 32)
+            else:
+                cpu, _sub, off, size = struct.unpack_from(">iiII", data, 8 + i * 20)
+            if cpu == 0x0100000C:  # arm64
+                slices.append((off, off + size))
+    else:
+        slices.append((0, len(data)))
+    for start, end in slices:
+        if data[start:start + 8] == b"!<arch>\n":
+            for member in archive_members(data, start, end):
+                macho_strings(data, member, out)
+        else:
+            macho_strings(data, start, out)
     return out
 
 

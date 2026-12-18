@@ -17,8 +17,17 @@ struct SettingsView: View {
                 Text("Photos you import are copied into Kelvara so the original is never changed. Deleting a photo here never touches your Photos library.")
             }
             Section("Privacy") {
-                if ads.privacyOptionsRequired {
+                // The same row in every region: a button where Google requires the choices to be reachable, a plain
+                // line saying so everywhere else.
+                switch ads.privacyOptions {
+                case .required:
                     Button { ads.presentPrivacyOptions() } label: { KVRow(title: "Ad privacy choices", symbol: "hand.raised") }
+                case .notRequired:
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", value: "Not required in your region", showsChevron: false)
+                        .accessibilityElement(children: .combine)
+                case .unknown:
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", value: "Not available right now", showsChevron: false)
+                        .accessibilityElement(children: .combine)
                 }
                 Button { openURL(AppInfo.privacyURL) } label: { KVRow(title: "Privacy policy", symbol: "lock.shield", external: true) }
                 Button { openURL(AppInfo.termsURL) } label: { KVRow(title: "Terms of use", symbol: "doc.text", external: true) }
@@ -35,7 +44,7 @@ struct SettingsView: View {
                 KVRow(title: "Version", symbol: "info.circle", value: "\(AppInfo.version) (\(AppInfo.build))", showsChevron: false)
                     .accessibilityElement(children: .combine)
             } footer: {
-                Text("Kelvara is made by Ecom Swift LLC. It is free. A banner ad from Google AdMob appears at the end of the photo library, and it is the only ad.")
+                Text("Kelvara is made by Ecom Swift LLC. It is free. A banner ad from Google AdMob may appear at the end of the photo library, and it is the only ad.")
             }
         }
         .scrollContentBackground(.hidden)

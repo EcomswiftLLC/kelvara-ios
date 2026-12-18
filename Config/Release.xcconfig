@@ -1,4 +1,4 @@
-// Production AdMob ids for "RAW Photo Editor: Kelvara" (iOS), created 2026-11-29 in the Ecom Swift LLC AdMob account.
+// Production AdMob ids for the iOS app "Kelvara: RAW Photo Studio" (the name used in App Store Connect and on the website), created 2026-11-29 in the Ecom Swift LLC AdMob account.
 // Debug.xcconfig keeps Google's public test ids.
 ADMOB_APP_ID = ca-app-pub-8621573128492952~4559274563
 ADMOB_BANNER_UNIT_ID = ca-app-pub-8621573128492952/9523439596

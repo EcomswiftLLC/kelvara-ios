@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild archive             -project Kelvara.xcodeproj             -scheme Kelvara             -configuration Release             -destination "generic/platform=iOS"             -archivePath build/Kelvara.xcarchive             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""             CURRENT_PROJECT_VERSION=${{ github.run_number }}             | tee build/archive.log | tail -n 40
+          xcodebuild archive             -project Kelvara.xcodeproj             -scheme Kelvara             -configuration Release             -destination "generic/platform=iOS"             -archivePath build/Kelvara.xcarchive             -derivedDataPath build/dd             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""             CURRENT_PROJECT_VERSION=${{ github.run_number }}             | tee build/archive.log | tail -n 40
 
       - name: Validate privacy manifests (ITMS-91064)
         run: |
@@ -99,6 +99,11 @@ jobs:
 
       - name: Banner is the only ad (no rewarded step in the archive)
         run: bash .github/scripts/check-ads.sh build/Kelvara.xcarchive/Products/Applications/Kelvara.app
+      - name: No other app's name and no development leftovers in the archive
+        run: |
+          APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
+          bash .github/scripts/check-names.sh "$APP"
+          python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
 
       - name: Create distribution certificate and profile (short-lived)
         env:

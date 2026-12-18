@@ -27,6 +27,24 @@ enum AdsRequestPolicy {
         canRequestAds && sdkReady
     }
 
+    /// Polls `condition` until it holds. `maxPolls` nil waits without limit. Returns false only when the task is cancelled
+    /// (or the limit is reached first).
+    @MainActor
+    static func waitUntil(
+        _ condition: @MainActor () -> Bool,
+        pollNanoseconds: UInt64,
+        maxPolls: Int?
+    ) async -> Bool {
+        var polls = 0
+        while !condition() {
+            if Task.isCancelled { return false }
+            if let maxPolls, polls >= maxPolls { return false }
+            polls += 1
+            try? await Task.sleep(nanoseconds: pollNanoseconds)
+        }
+        return true
+    }
+
     /// Minimum gap between automatic restarts of the start sequence when the app becomes active.
     static let restartThrottle: TimeInterval = 30
 
@@ -82,10 +100,19 @@ final class AdsManager: ObservableObject {
         }
     }
 
-    /// True when Google says the user must be able to reopen their privacy choices (Settings row).
-    var privacyOptionsRequired: Bool {
-        ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+    /// What Google says about reopening the privacy choices (Settings row).
+    enum PrivacyOptions { case required, notRequired, unknown }
+
+    var privacyOptions: PrivacyOptions {
+        switch ConsentInformation.shared.privacyOptionsRequirementStatus {
+        case .required: return .required
+        case .notRequired: return .notRequired
+        default: return .unknown
+        }
     }
+
+    /// True when Google says the user must be able to reopen their privacy choices.
+    var privacyOptionsRequired: Bool { privacyOptions == .required }
 
     // MARK: Start
 
@@ -130,7 +157,10 @@ final class AdsManager: ObservableObject {
         blockedByEnvironment = false
 
         // 2. ATT, only after consent allows ads. The system shows this at most once.
-        await requestTrackingIfNeeded()
+        guard await requestTrackingIfNeeded() else {
+            blockedByEnvironment = true
+            return
+        }
 
         // 3. Start the SDK once.
         startSDKIfNeeded()
@@ -172,12 +202,22 @@ final class AdsManager: ObservableObject {
         return parameters
     }
 
-    private func requestTrackingIfNeeded() async {
-        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
-        // The system ignores the request unless the app is active.
-        await waitUntilReadyToPresent(timeout: 10)
-        guard UIApplication.shared.applicationState == .active else { return }
+    /// The tracking prompt, shown once. The system ignores the request unless the app is active, so this waits for the
+    /// app to be active (as long as that takes) and then asks. The SDK starts only after this returns, so the order is
+    /// always consent, tracking prompt, SDK, with no step skipped.
+    /// Returns false only when the wait was cancelled, in which case the SDK is not started and the next start tries again.
+    private func requestTrackingIfNeeded() async -> Bool {
+        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return true }
+        let active = await AdsRequestPolicy.waitUntil(
+            { AdsPresenter.isReady },
+            pollNanoseconds: 250_000_000,
+            maxPolls: nil
+        )
+        guard active else { return false }
+        // The prompt is dropped if it comes in the same moment the app turns active.
+        try? await Task.sleep(nanoseconds: 500_000_000)
         _ = await ATTrackingManager.requestTrackingAuthorization()
+        return true
     }
 
     /// Request settings shared by every ad. Must run before `MobileAds.shared.start`.

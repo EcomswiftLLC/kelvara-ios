@@ -22,7 +22,7 @@ OUT = ROOT / "website" / "kelvara"
 LEGAL = ROOT / "website" / "legal"
 
 BASE = "https://ecomswiftllc.github.io/kelvara/"
-UPDATED = "2026-12-17"
+UPDATED = "2026-12-18"
 SITE_NAME = "Kelvara: RAW Photo Studio"
 SUPPORT_EMAIL = "support@ecomswiftllc.com"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -147,7 +147,7 @@ def dial_svg():
 # ----------------------------------------------------------------------------- home
 FAQ = [
     ("Is Kelvara free?",
-     "<p>Yes. There is no account and no watermark. Ads from Google AdMob pay for the app: one banner at the end of the photo library. It is the only ad, and exporting never waits for it.</p>"),
+     "<p>Yes. There is no account and no watermark. Ads from Google AdMob pay for the app: one banner may appear at the end of the photo library. It is the only ad, and exporting never waits for it.</p>"),
     ("Which RAW files can it open?",
      "<p>Kelvara develops RAW files with Apple's own RAW decoder, so it opens Apple ProRAW, DNG and the camera RAW formats that iOS and iPadOS support on your device. It also edits HEIC, JPEG, PNG and TIFF photos.</p>"),
     ("Are my photos uploaded?",
@@ -370,7 +370,7 @@ def build_index():
           <div>
             <h3>Where you see ads</h3>
             <ul class="plain">
-              <li>One banner at the end of the photo library.</li>
+              <li>One banner may appear at the end of the photo library.</li>
               <li>That banner is the only ad. The editor and the tools never show one.</li>
             </ul>
           </div>
@@ -414,7 +414,7 @@ SUPPORT = [
     ("Where are my photos and edits stored?",
      "<p>When you import a photo, Kelvara copies it into the app's own private storage on your device. Your edits, history, versions and masks are saved next to that copy. Your original in Photos or Files is never changed, and nothing is uploaded. Presets and imported LUTs are stored in the same place.</p>"),
     ("How do I export, and why is there an ad?",
-     "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara: one banner at the end of the photo library is the only ad. Exports run as soon as you tap them.</p>"),
+     "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara: one banner may appear at the end of the photo library, and it is the only ad. Exports run as soon as you tap them.</p>"),
     ("Which keyboard shortcuts work on iPad?",
      "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
     ("How do I apply one edit to many photos?",
@@ -424,7 +424,7 @@ SUPPORT = [
     ("How do I delete my data?",
      "<p>Delete a photo in the library to remove the copy and its edits from Kelvara; this never deletes anything from your Photos library. Deleting the app removes everything it stores. Kelvara has no account, so there is nothing to delete on our side.</p>"),
     ("How do I change my ad or tracking choice?",
-     "<p>Open Settings in the app and use Ad privacy choices where it appears. You can change tracking at any time in iOS Settings under Privacy &amp; Security, then Tracking.</p>"),
+     "<p>Open Settings in the app and use Ad privacy choices. It opens the choices where they are required, and otherwise says they are not required in your region. You can change tracking at any time in iOS Settings under Privacy &amp; Security, then Tracking.</p>"),
     ("I saw an ad that seems wrong",
      "<p>In the app, open Settings and tap Report an ad. It starts an email to us with the subject filled in, and if your device cannot send email it shows our address with a Copy address button. You can also write to us with roughly when you saw it and what it showed. A screenshot helps. We block ad categories and advertisers through Google AdMob where we can.</p>"),
 ]

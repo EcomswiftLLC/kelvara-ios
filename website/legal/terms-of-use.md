@@ -23,7 +23,7 @@ We give you a personal, non-exclusive, non-transferable, revocable licence to in
 
 Kelvara is free. Exports carry no watermark. The app is supported by advertising from Google AdMob:
 
-- one banner ad can appear at the end of the photo library; it is the only ad in the app, and there are no ads in the editor;
+- one banner ad may appear at the end of the photo library; it is the only ad in the app, and there are no ads in the editor;
 - saving, sharing and exporting never depend on an ad.
 
 Ads are provided by a third party. We do not control which ads are shown and are not responsible for the products, services or websites that ads promote. How ad data is handled is explained in the Privacy Policy.

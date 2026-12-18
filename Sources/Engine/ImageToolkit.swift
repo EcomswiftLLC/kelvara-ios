@@ -389,17 +389,6 @@ enum ImageCodec {
         return result
     }
 
-    #if DEBUG
-    /// True when the metadata still names a place: a GPS position or an IPTC place name. Used by the unit tests.
-    static func containsLocation(_ properties: [String: Any]) -> Bool {
-        if let gps = properties[kCGImagePropertyGPSDictionary as String] as? [String: Any], !gps.isEmpty { return true }
-        if let iptc = properties[kCGImagePropertyIPTCDictionary as String] as? [String: Any] {
-            return iptcLocationKeys.contains { iptc[$0] != nil }
-        }
-        return false
-    }
-    #endif
-
     static func scaled(_ image: CGImage, to size: CGSize) -> CGImage? {
         let width = max(1, Int(size.width.rounded()))
         let height = max(1, Int(size.height.rounded()))

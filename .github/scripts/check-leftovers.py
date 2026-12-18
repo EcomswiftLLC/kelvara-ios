@@ -11,7 +11,7 @@ legitimately contain words such as "rewarded" and "interstitial":
   3. String literals: the app binary's literal strings (otool), minus every literal that also appears in the Google
      libraries (found under SourcePackages), so only strings the app added are read.
 
-The forbidden words are written in pieces, like in check-names.sh, so this file does not spell the old app names out.
+Names of other apps are not listed here; see KELVARA_FORBIDDEN_NAMES below.
 """
 import os
 import re
@@ -26,6 +26,14 @@ BINARY = os.path.join(APP, "Kelvara")
 if not os.path.isfile(BINARY):
     sys.exit("No app binary at %s" % BINARY)
 
+import plistlib
+
+try:
+    platform = plistlib.load(open(os.path.join(APP, "Info.plist"), "rb")).get("DTPlatformName", "")
+except Exception:
+    platform = ""
+is_simulator = platform == "iphonesimulator" or (not platform and "simulator" in APP.lower())
+
 # Words that must not be in anything Kelvara adds. Case-insensitive.
 WORDS = [
     "reward" + "ed",
@@ -38,12 +46,11 @@ WORDS = [
     "feature" + r"[ _-]?flag",
     r"\bto" + "do" + r"\b",
     "fix" + "me",
-    # Other apps' names (same list as check-names.sh).
-    "cla" + "rivo",
-    "ape" + "rta",
-    "photo" + "enhancer",
-    r"\blus" + "tra" + r"\b",
 ]
+# Names of other apps: kept out of this repository. Set KELVARA_FORBIDDEN_NAMES (a regular expression, from a CI secret or a
+# private file) to have them looked for too, like check-names.sh does.
+if os.environ.get("KELVARA_FORBIDDEN_NAMES"):
+    WORDS.append(os.environ["KELVARA_FORBIDDEN_NAMES"])
 GENERAL = re.compile("|".join(WORDS), re.IGNORECASE)
 # Test switches (launch arguments) that only a debug build may read. They are looked for in strings and files, not in
 # symbol names: the app has an ordinary SwiftUI modifier called kvScreen().
@@ -107,7 +114,10 @@ if names:
         demangled = run.stdout.splitlines()
 print("Kelvara module symbols read: %d" % len(demangled))
 if len(demangled) < 200:
-    sys.exit("Only %d Kelvara symbols found: the symbol check would prove nothing" % len(demangled))
+    if is_simulator:
+        sys.exit("Only %d Kelvara symbols found: the symbol check would prove nothing" % len(demangled))
+    # An archived device build has its local symbols stripped; the string and file checks below still run.
+    print("WARNING: only %d Kelvara symbols (the archive is stripped): symbol check skipped" % len(demangled))
 for text in demangled:
     found = hits(text, flags=False)
     if found:
@@ -193,8 +203,8 @@ for base, _dirs, files in os.walk(PACKAGES) if PACKAGES and os.path.isdir(PACKAG
         if name in ("GoogleMobileAds", "UserMessagingPlatform"):
             sdk_files.append(os.path.join(base, name))
 for path in sdk_files:
-    # Only the simulator slice that matches the app (the folder name holds "simulator").
-    if "simulator" in path:
+    # Only the slice that matches the app: the simulator one, or the device one (folder ios-arm64, no "simulator").
+    if ("simulator" in path) == is_simulator:
         sdk_literals |= literals(path)
 print("App literals: %d, Google library literals: %d (from %d files)" % (len(app_literals), len(sdk_literals), len(sdk_files)))
 if len(app_literals) < 1000:

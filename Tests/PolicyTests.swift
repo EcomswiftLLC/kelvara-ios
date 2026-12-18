@@ -126,7 +126,43 @@ final class AdsPolicyTests: XCTestCase {
         // The Settings row is the only thing in the screens that depends on it.
         let settings = try XCTUnwrap(Repo.text("Sources/Features/Settings/SettingsView.swift"))
         XCTAssertEqual(settings.components(separatedBy: "ads.").count - 1, 2, "Settings uses the ads object in more than the privacy row")
-        XCTAssertTrue(settings.contains("ads.privacyOptionsRequired"))
+        XCTAssertTrue(settings.contains("ads.privacyOptions"))
+        // The row is on screen in every region: once as a button, twice as a plain line.
+        XCTAssertEqual(settings.components(separatedBy: "\"Ad privacy choices\"").count - 1, 3)
+    }
+
+    /// The start order is always consent, tracking prompt, SDK. The tracking prompt waits for the app to be active
+    /// instead of being skipped, so the SDK never starts ahead of it.
+    func testTrackingPromptWaitsForTheAppInsteadOfBeingSkipped() throws {
+        let manager = try XCTUnwrap(Repo.text("Sources/Ads/AdsManager.swift"))
+        let tracking = try XCTUnwrap(manager.range(of: "guard await requestTrackingIfNeeded()"))
+        let start = try XCTUnwrap(manager.range(of: "        startSDKIfNeeded()\n    }"))
+        XCTAssertLessThan(tracking.lowerBound, start.lowerBound, "the SDK starts before the tracking prompt")
+        XCTAssertFalse(manager.contains("applicationState == .active else { return }"), "the tracking prompt is skipped when the app is not active")
+        for branch in ["Locale", "regionCode", "targetEnvironment"] {
+            XCTAssertFalse(manager.contains(branch), "the start sequence looks at \(branch)")
+        }
+    }
+
+    @MainActor
+    func testWaitUntilWaitsForTheConditionThenReturns() async {
+        var polls = 0
+        let done = await AdsRequestPolicy.waitUntil({ polls += 1; return polls > 3 }, pollNanoseconds: 1_000_000, maxPolls: nil)
+        XCTAssertTrue(done)
+        XCTAssertEqual(polls, 4)
+        let limited = await AdsRequestPolicy.waitUntil({ false }, pollNanoseconds: 1_000_000, maxPolls: 2)
+        XCTAssertFalse(limited)
+    }
+
+    @MainActor
+    func testWaitUntilStopsWhenTheTaskIsCancelled() async {
+        let task = Task { @MainActor in
+            await AdsRequestPolicy.waitUntil({ false }, pollNanoseconds: 5_000_000, maxPolls: nil)
+        }
+        try? await Task.sleep(nanoseconds: 30_000_000)
+        task.cancel()
+        let result = await task.value
+        XCTAssertFalse(result)
     }
 
     /// The app has no network code of its own (photos never leave the device, the samples are in the app), so an empty
@@ -213,7 +249,8 @@ final class AdsPolicyTests: XCTestCase {
         let collected = manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? []
         let tracked = collected.filter { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == true }
             .compactMap { $0["NSPrivacyCollectedDataType"] as? String }
-        XCTAssertEqual(Set(tracked), ["NSPrivacyCollectedDataTypeDeviceID", "NSPrivacyCollectedDataTypeAdvertisingData"])
+        // Google Mobile Ads 12.14.0 flags only the device identifier as used for tracking; the app declares the same.
+        XCTAssertEqual(Set(tracked), ["NSPrivacyCollectedDataTypeDeviceID"])
         XCTAssertFalse(collected.contains { ($0["NSPrivacyCollectedDataType"] as? String)?.contains("Photo") == true })
     }
 }

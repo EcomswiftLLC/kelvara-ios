@@ -104,24 +104,6 @@ struct RGBAImage: Equatable {
         return RGBAImage(width: newW, height: newH, pixels: out)
     }
 
-    #if DEBUG
-    /// Nearest-neighbour enlargement by an integer factor (tests only).
-    func nearestUpscaled(_ factor: Int) -> RGBAImage {
-        guard factor > 1 else { return self }
-        let w = width * factor, h = height * factor
-        var out = [UInt8](repeating: 0, count: w * h * 4)
-        for y in 0..<h {
-            let sy = y / factor
-            for x in 0..<w {
-                let sx = x / factor
-                let s = (sy * width + sx) * 4, d = (y * w + x) * 4
-                out[d] = pixels[s]; out[d + 1] = pixels[s + 1]; out[d + 2] = pixels[s + 2]; out[d + 3] = pixels[s + 3]
-            }
-        }
-        return RGBAImage(width: w, height: h, pixels: out)
-    }
-    #endif
-
     /// Mixes `other` (same size) over self: 0 keeps self, 1 gives `other`.
     func blended(with other: RGBAImage, amount: Float) -> RGBAImage {
         guard other.width == width, other.height == height else { return other }

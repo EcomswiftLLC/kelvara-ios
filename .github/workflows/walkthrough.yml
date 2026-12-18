@@ -140,10 +140,10 @@ jobs:
                       f = os.path.join(src, a.get("exportedFileName", ""))
                       if not os.path.isfile(f):
                           continue
-                      clean = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", name)
+                      clean = re.sub(r"_\d+_[0-9A-Fa-f-]{36}(\.\w+)?$", "", name)
                       if clean.startswith("walkthrough-steps"):
                           shutil.copy(f, "out/walkthrough-steps.txt")
-                      elif f.endswith(".png") and re.match(r"(portrait|landscape)-\d+-", clean):
+                      elif f.lower().endswith(".png") and re.match(r"(portrait|landscape)-\d+-", clean):
                           shutil.copy(f, os.path.join("out/screenshots", clean + ".png"))
                           count += 1
           print("screenshots:", count)

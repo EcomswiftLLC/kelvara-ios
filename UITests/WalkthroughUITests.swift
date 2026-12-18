@@ -183,12 +183,31 @@ class WalkthroughBase: KVUITestCase {
         return appears(element("tools.enhance"), "the Tools screen", timeout: 10)
     }
 
+    /// Back to the Tools screen from a tool. The text and sticker editor (also used by Remove background) has its own
+    /// close button and asks before it throws edits away.
     private func closeTool() {
-        press(id: "tool.close", timeout: 15)
-        let discard = app.buttons["Close without saving"]
-        if discard.exists { discard.tap() }
+        let close = element("tool.close")
+        if close.exists && close.isHittable {
+            close.tap()
+        } else {
+            let designClose = element("design.close")
+            if designClose.exists && designClose.isHittable {
+                designClose.tap()
+            } else {
+                press(id: "tool.close", timeout: 10)
+            }
+        }
+        pause(1)
+        for label in ["Discard changes", "Close without saving", "Discard"] {
+            let confirm = app.buttons[label].firstMatch
+            if confirm.exists && confirm.isHittable { confirm.tap(); pause(1); break }
+        }
         let row = anything.matching(NSPredicate(format: "identifier BEGINSWITH 'tools.'")).firstMatch
-        _ = appears(row, "the Tools screen after closing a tool", timeout: 10)
+        if !appears(row, "the Tools screen after closing a tool", timeout: 10) {
+            // One more try: a sheet may still have been leaving.
+            if element("design.close").exists { element("design.close").tap(); pause(1) }
+            if app.buttons["Discard changes"].exists { app.buttons["Discard changes"].tap(); pause(1) }
+        }
     }
 
     private func openLibrary() {
@@ -210,7 +229,8 @@ class WalkthroughBase: KVUITestCase {
         } else {
             if app.buttons["Show Sidebar"].exists && !app.staticTexts["Settings"].exists { app.buttons["Show Sidebar"].tap(); pause(1) }
             let row = visible(app.buttons, "Settings")
-            if row.exists { row.tap() } else if app.staticTexts["Settings"].firstMatch.exists { app.staticTexts["Settings"].firstMatch.tap() }
+            let label = app.staticTexts["Settings"].firstMatch
+            if row.exists && row.isHittable { row.tap() } else if label.exists && label.isHittable { label.tap() }
         }
         guard appears(anything["settings.list"], "Settings", timeout: 15) else { return false }
         pause(1.5)
@@ -276,6 +296,8 @@ class WalkthroughBase: KVUITestCase {
                 if app.buttons["export.photos"].isHittable {
                     app.buttons["export.photos"].tap()
                     var shownPhotosPrompt = false
+                    pause(1)
+                    walk("export-saving")
                     for _ in 0..<12 {
                         if springboard.alerts.firstMatch.exists && !shownPhotosPrompt {
                             shownPhotosPrompt = true
@@ -315,6 +337,7 @@ class WalkthroughBase: KVUITestCase {
         tourTools(prefix: "")
 
         // 7. Settings, Report an ad, credits, licenses.
+        openLibrary()
         tourSettings(prefix: "")
 
         // 8. The largest text size.

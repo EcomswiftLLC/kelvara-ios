@@ -143,7 +143,10 @@ final class AdsPolicyTests: XCTestCase {
         for sample in SamplePhotos.all {
             XCTAssertNotNil(SamplePhotos.url(sample), "sample \(sample.file) is not in the app")
         }
-        XCTAssertTrue(SamplePhotos.all.contains { $0.ext == "dng" }, "the RAW sample is not offered")
+        // Only the iOS 16 simulator has no RAW decoder, so there alone the RAW sample is left out.
+        if #available(iOS 17.0, *) {
+            XCTAssertTrue(SamplePhotos.all.contains { $0.ext == "dng" }, "the RAW sample is not offered")
+        }
     }
 
     func testUnitIDNormalisation() {

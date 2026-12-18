@@ -105,6 +105,7 @@ jobs:
         run: |
           set +e
           DEST=$(cat build/dest.txt)
+          export TEST_RUNNER_KV_WALKTHROUGH=1
           xcrun simctl io "$DEST" recordVideo --codec=h264 --force "out/${{ matrix.artifact }}.mp4" &
           REC=$!
           sleep 4

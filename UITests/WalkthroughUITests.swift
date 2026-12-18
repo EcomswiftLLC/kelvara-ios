@@ -245,7 +245,10 @@ class WalkthroughBase: KVUITestCase {
 
     // MARK: The tour
 
-    func runTour() {
+    func runTour() throws {
+        // Only the walkthrough workflow runs the tour (TEST_RUNNER_KV_WALKTHROUGH=1): it needs a fresh install, which the
+        // other UI test runs, that share one simulator, no longer have.
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["KV_WALKTHROUGH"] == "1", "The tour only runs from the Walkthrough workflow")
         startedAt = Date()
         log("Walkthrough on \(isPad ? "iPad" : "iPhone"), \(orientationName), iOS \(UIDevice.current.systemVersion)")
 
@@ -537,11 +540,11 @@ class WalkthroughBase: KVUITestCase {
 /// iPhone: portrait.
 final class PortraitWalkthroughTests: WalkthroughBase {
     override var orientation: UIDeviceOrientation { .portrait }
-    func testWalkthrough() { runTour() }
+    func testWalkthrough() throws { try runTour() }
 }
 
 /// iPad: landscape.
 final class LandscapeWalkthroughTests: WalkthroughBase {
     override var orientation: UIDeviceOrientation { .landscapeLeft }
-    func testWalkthrough() { runTour() }
+    func testWalkthrough() throws { try runTour() }
 }

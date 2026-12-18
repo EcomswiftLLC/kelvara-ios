@@ -105,6 +105,47 @@ final class AdsPolicyTests: XCTestCase {
         XCTAssertEqual(adKeys, ["KVBannerAdUnitID"])
     }
 
+    /// Nothing but the banner (and the one Settings row Google requires where consent can be changed) may know about
+    /// consent, tracking or whether ads may be requested: the app is the same in the US and the EEA, with or without
+    /// an ad. Every file that mentions them is listed here; a new file that does fails this test and has to be looked at.
+    func testOnlyTheBannerAndOneSettingsRowReadConsent() throws {
+        let folder = Repo.root.appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        let tokens = ["canRequestAds", "ConsentInformation", "ATTrackingManager", "adsReady", "privacyOptionsRequired",
+                      "AdsManager", "UserMessagingPlatform", "consentRevision"]
+        var mentioning: Set<String> = []
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            if tokens.contains(where: { text.contains($0) }) {
+                mentioning.insert(url.path.replacingOccurrences(of: folder.path + "/", with: ""))
+            }
+        }
+        XCTAssertEqual(mentioning, ["Ads/AdsManager.swift", "Ads/BannerAdView.swift", "Ads/AdsSupport.swift",
+                                    "App/KelvaraApp.swift", "Features/Settings/SettingsView.swift"],
+                       "files that know about consent: \(mentioning.sorted())")
+        // The Settings row is the only thing in the screens that depends on it.
+        let settings = try XCTUnwrap(Repo.text("Sources/Features/Settings/SettingsView.swift"))
+        XCTAssertEqual(settings.components(separatedBy: "ads.").count - 1, 2, "Settings uses the ads object in more than the privacy row")
+        XCTAssertTrue(settings.contains("ads.privacyOptionsRequired"))
+    }
+
+    /// The app has no network code of its own (photos never leave the device, the samples are in the app), so an empty
+    /// library with no connection still offers the samples. The only traffic is the ad SDK's.
+    func testTheAppItselfNeverUsesTheNetwork() throws {
+        let folder = Repo.root.appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for api in ["URLSession", "URLRequest", "NWConnection", "NWPathMonitor", "CFNetwork", "WKWebView", "SFSafariViewController"] {
+                XCTAssertFalse(text.contains(api), "\(url.lastPathComponent) uses \(api)")
+            }
+        }
+        for sample in SamplePhotos.all {
+            XCTAssertNotNil(SamplePhotos.url(sample), "sample \(sample.file) is not in the app")
+        }
+        XCTAssertTrue(SamplePhotos.all.contains { $0.ext == "dng" }, "the RAW sample is not offered")
+    }
+
     func testUnitIDNormalisation() {
         XCTAssertNil(AdsConfiguration.normalizedUnitID(nil))
         XCTAssertNil(AdsConfiguration.normalizedUnitID(""))

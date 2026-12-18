@@ -58,6 +58,7 @@ jobs:
           grep -E "BUILD " build/release.log | tail -n 3
           bash .github/scripts/check-ads.sh build/release-dd/Build/Products/Release-iphonesimulator/Kelvara.app
           bash .github/scripts/check-names.sh build/release-dd/Build/Products/Release-iphonesimulator/Kelvara.app
+          python3 .github/scripts/check-leftovers.py build/release-dd/Build/Products/Release-iphonesimulator/Kelvara.app build/release-dd/SourcePackages
       - name: Compiler errors (if any)
         if: failure()
         run: grep -E "error:" build/test.log | sort -u | head -80 || true

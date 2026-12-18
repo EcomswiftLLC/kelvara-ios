@@ -1,6 +1,6 @@
 name: Walkthrough
 
-# Manual only. Boots an iPhone simulator (portrait) and an iPad simulator (landscape), installs the simulator build of
+# Manual only (workflow_dispatch). Boots an iPhone simulator (portrait) and an iPad simulator (landscape), installs the simulator build of
 # Kelvara, and runs a scripted tour (UITests/WalkthroughUITests.swift, built on the same helpers as the other UI tests)
 # that opens every tool and screen a reviewer would use. The screen is recorded with `xcrun simctl io recordVideo` and a
 # screenshot is saved for every step. Everything is uploaded as GitHub artifacts and nowhere else: this workflow has no
@@ -11,6 +11,12 @@ name: Walkthrough
 # where Google decides it is required. Apple's tracking prompt does appear on a simulator when the app asks for it. The
 # step log (walkthrough-steps.txt) says which of them showed.
 on:
+  # GitHub only lists a manual workflow once its file is on the default branch. Until this file is merged there, a commit
+  # that changes .github/walkthrough-run.txt on merge-2026-12 starts one run (with the default inputs). Delete this
+  # push trigger and that file once the workflow is on the default branch.
+  push:
+    branches: [merge-2026-12]
+    paths: [".github/walkthrough-run.txt"]
   workflow_dispatch:
     inputs:
       configuration:
@@ -24,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: walkthrough-${{ github.ref }}-${{ inputs.devices }}
+  group: walkthrough-${{ github.ref }}-${{ inputs.devices || 'both' }}
   cancel-in-progress: false
 
 env:
@@ -54,7 +60,8 @@ jobs:
       - name: Skip devices not asked for
         id: gate
         run: |
-          if [ "${{ inputs.devices }}" = "both" ] || [ "${{ inputs.devices }}" = "${{ matrix.name }}" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+          DEVICES="${{ inputs.devices || 'both' }}"
+          if [ "$DEVICES" = "both" ] || [ "$DEVICES" = "${{ matrix.name }}" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.run == 'yes'
       - name: Select Xcode
@@ -81,7 +88,7 @@ jobs:
         run: |
           set -o pipefail
           DEST=$(cat build/dest.txt)
-          CONFIG="${{ inputs.configuration }}"
+          CONFIG="${{ inputs.configuration || 'Release' }}"
           xcodebuild build-for-testing -project Kelvara.xcodeproj -scheme KelvaraWalkthrough -configuration "$CONFIG" \
             -destination "id=$DEST" -derivedDataPath build/dd ARCHS=arm64 \
             ADMOB_APP_ID="$TEST_ADMOB_APP_ID" ADMOB_BANNER_UNIT_ID="$TEST_ADMOB_BANNER_UNIT_ID" \
@@ -101,7 +108,7 @@ jobs:
           xcrun simctl io "$DEST" recordVideo --codec=h264 --force "out/${{ matrix.artifact }}.mp4" &
           REC=$!
           sleep 4
-          xcodebuild test-without-building -project Kelvara.xcodeproj -scheme KelvaraWalkthrough -configuration "${{ inputs.configuration }}" \
+          xcodebuild test-without-building -project Kelvara.xcodeproj -scheme KelvaraWalkthrough -configuration "${{ inputs.configuration || 'Release' }}" \
             -destination "id=$DEST" -derivedDataPath build/dd -only-testing:KelvaraUITests/${{ matrix.test_class }} \
             -parallel-testing-enabled NO -resultBundlePath build/tour.xcresult CODE_SIGNING_ALLOWED=NO \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 3000 -maximum-test-execution-time-allowance 3000 \

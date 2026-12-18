@@ -11,6 +11,7 @@ on:
       - "tools/**"
       - "**/*.md"
       - ".github/workflows/release.yml"
+      - ".github/workflows/walkthrough.yml"
   workflow_dispatch:
 
 env:

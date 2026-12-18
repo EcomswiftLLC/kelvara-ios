@@ -89,3 +89,13 @@ schemes:
       targets:
         - KelvaraTests
         - KelvaraUITests
+  # Only the UI tests, so the app can be built in Release (the unit tests need a testable Debug build). Used by
+  # .github/workflows/walkthrough.yml.
+  KelvaraWalkthrough:
+    build:
+      targets:
+        Kelvara: all
+    test:
+      config: Release
+      targets:
+        - KelvaraUITests

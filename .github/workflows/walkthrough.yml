@@ -1,0 +1,168 @@
+name: Walkthrough
+
+# Manual only. Boots an iPhone simulator (portrait) and an iPad simulator (landscape), installs the simulator build of
+# Kelvara, and runs a scripted tour (UITests/WalkthroughUITests.swift, built on the same helpers as the other UI tests)
+# that opens every tool and screen a reviewer would use. The screen is recorded with `xcrun simctl io recordVideo` and a
+# screenshot is saved for every step. Everything is uploaded as GitHub artifacts and nowhere else: this workflow has no
+# secrets, no signing, and no upload to any store or service.
+#
+# The build is Release (no debug code) with Google's public test AdMob ids, so a test banner can load. Release builds do
+# not have the debug switch that forces Google's consent form to show as in Europe: on a simulator that form appears only
+# where Google decides it is required. Apple's tracking prompt does appear on a simulator when the app asks for it. The
+# step log (walkthrough-steps.txt) says which of them showed.
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Build configuration (Release, or Debug if Release cannot be tested)"
+        default: "Release"
+      devices:
+        description: "Which devices: iphone, ipad or both"
+        default: "both"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walkthrough-${{ github.ref }}-${{ inputs.devices }}
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: com.ecomswift.kelvara
+  # Google's public test ids: the same as Config/Debug.xcconfig. They are passed on the command line, so the Release
+  # configuration builds with them here and Config/Release.xcconfig is not touched.
+  TEST_ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+  TEST_ADMOB_BANNER_UNIT_ID: "ca-app-pub-3940256099942544/2435281174"
+
+jobs:
+  tour:
+    runs-on: macos-26
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iphone
+            sim: large-iphone
+            test_class: PortraitWalkthroughTests
+            artifact: walkthrough-iphone-portrait
+          - name: ipad
+            sim: ipad-13
+            test_class: LandscapeWalkthroughTests
+            artifact: walkthrough-ipad-landscape
+    steps:
+      - name: Skip devices not asked for
+        id: gate
+        run: |
+          if [ "${{ inputs.devices }}" = "both" ] || [ "${{ inputs.devices }}" = "${{ matrix.name }}" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+      - name: Select Xcode
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Fetch the on-device models and generate the project
+        if: steps.gate.outputs.run == 'yes'
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
+      - name: Simulator
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p build out/screenshots
+          DEST=$(bash .github/scripts/pick-sim.sh ${{ matrix.sim }})
+          echo "$DEST" > build/dest.txt
+          xcrun simctl list devices | grep "$DEST" | tee out/device.txt
+          xcrun simctl boot "$DEST" || true
+          xcrun simctl bootstatus "$DEST" -b || true
+          xcrun simctl status_bar "$DEST" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+      - name: Build the app and the tour
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          set -o pipefail
+          DEST=$(cat build/dest.txt)
+          CONFIG="${{ inputs.configuration }}"
+          xcodebuild build-for-testing -project Kelvara.xcodeproj -scheme KelvaraWalkthrough -configuration "$CONFIG" \
+            -destination "id=$DEST" -derivedDataPath build/dd ARCHS=arm64 \
+            ADMOB_APP_ID="$TEST_ADMOB_APP_ID" ADMOB_BANNER_UNIT_ID="$TEST_ADMOB_BANNER_UNIT_ID" \
+            CODE_SIGNING_ALLOWED=NO | tee build/build.log | grep -E "error:|BUILD" | tail -n 60
+          APP="build/dd/Build/Products/$CONFIG-iphonesimulator/Kelvara.app"
+          {
+            echo "Configuration: $CONFIG"
+            echo "AdMob app id in Info.plist: $(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP/Info.plist")"
+            echo "Banner unit in Info.plist: $(/usr/libexec/PlistBuddy -c 'Print :KVBannerAdUnitID' "$APP/Info.plist")"
+          } | tee out/build-info.txt
+          bash .github/scripts/check-ads.sh "$APP" | tee -a out/build-info.txt
+      - name: Record the screen and run the tour
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          set +e
+          DEST=$(cat build/dest.txt)
+          xcrun simctl io "$DEST" recordVideo --codec=h264 --force "out/${{ matrix.artifact }}.mp4" &
+          REC=$!
+          sleep 4
+          xcodebuild test-without-building -project Kelvara.xcodeproj -scheme KelvaraWalkthrough -configuration "${{ inputs.configuration }}" \
+            -destination "id=$DEST" -derivedDataPath build/dd -only-testing:KelvaraUITests/${{ matrix.test_class }} \
+            -parallel-testing-enabled NO -resultBundlePath build/tour.xcresult CODE_SIGNING_ALLOWED=NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 3000 -maximum-test-execution-time-allowance 3000 \
+            2>&1 | tee build/tour.log | grep -E "error:|Test Case|Executed|XCTAssert|WALKTHROUGH" | tail -n 300
+          STATUS=${PIPESTATUS[0]}
+          sleep 3
+          # Ctrl-C lets simctl finish the mp4 properly.
+          kill -INT "$REC" 2>/dev/null
+          wait "$REC" 2>/dev/null
+          sleep 3
+          ls -la out/*.mp4
+          echo "$STATUS" > out/tour-exit-code.txt
+          [ "$STATUS" = "0" ]
+      - name: Collect screenshots and the step log
+        if: always() && steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p build/export out/screenshots
+          xcrun xcresulttool export attachments --path build/tour.xcresult --output-path build/export >/dev/null 2>&1 || true
+          python3 - <<'EOF'
+          import json, os, re, shutil
+          src = "build/export"
+          manifest = os.path.join(src, "manifest.json")
+          count = 0
+          if os.path.exists(manifest):
+              data = json.load(open(manifest))
+              for test in data:
+                  for a in test.get("attachments", []):
+                      name = a.get("suggestedHumanReadableName", "")
+                      f = os.path.join(src, a.get("exportedFileName", ""))
+                      if not os.path.isfile(f):
+                          continue
+                      clean = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", name)
+                      if clean.startswith("walkthrough-steps"):
+                          shutil.copy(f, "out/walkthrough-steps.txt")
+                      elif f.endswith(".png") and re.match(r"(portrait|landscape)-\d+-", clean):
+                          shutil.copy(f, os.path.join("out/screenshots", clean + ".png"))
+                          count += 1
+          print("screenshots:", count)
+          EOF
+          ls out/screenshots | head -200
+          grep -E "WALKTHROUGH" build/tour.log | sed -E 's/^.*WALKTHROUGH //' > out/walkthrough-log-from-console.txt || true
+          cat out/walkthrough-steps.txt 2>/dev/null || cat out/walkthrough-log-from-console.txt || true
+      - name: Crash reports
+        if: always() && steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p crash
+          cp ~/Library/Logs/DiagnosticReports/Kelvara* crash/ 2>/dev/null || true
+          ls crash
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.run == 'yes'
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            out
+            crash
+            build/tour.log
+            build/build.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.gate.outputs.run == 'yes'
+        with:
+          name: ${{ matrix.artifact }}-xcresult
+          path: build/tour.xcresult
+          if-no-files-found: ignore

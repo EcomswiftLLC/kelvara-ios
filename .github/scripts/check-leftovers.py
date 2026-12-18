@@ -38,13 +38,6 @@ WORDS = [
     "feature" + r"[ _-]?flag",
     r"\bto" + "do" + r"\b",
     "fix" + "me",
-    # Test switches and hidden modes that only a debug build may read.
-    "kv" + "screen",
-    "kv" + "seed",
-    "kv" + "reset",
-    "kv" + "noads",
-    "kv" + "exportprobe",
-    "kv" + "plain",
     # Other apps' names (same list as check-names.sh).
     "cla" + "rivo",
     "ape" + "rta",
@@ -52,13 +45,18 @@ WORDS = [
     r"\blus" + "tra" + r"\b",
 ]
 GENERAL = re.compile("|".join(WORDS), re.IGNORECASE)
+# Test switches (launch arguments) that only a debug build may read. They are looked for in strings and files, not in
+# symbol names: the app has an ordinary SwiftUI modifier called kvScreen().
+FLAGS = re.compile("|".join(["kv" + w for w in ("screen", "seed", "reset", "noads", "exportprobe", "plain")]), re.IGNORECASE)
 # "debug" is looked for on its own, but the standard debugDescription and CustomDebugStringConvertible of a Swift type
 # are not debug switches.
 DEBUG = re.compile(r"debug(?!description|stringconvertible)", re.IGNORECASE)
 
 
-def hits(text):
+def hits(text, flags=True):
     found = [m.group(0) for m in GENERAL.finditer(text)]
+    if flags:
+        found += [m.group(0) for m in FLAGS.finditer(text)]
     found += [m.group(0) for m in DEBUG.finditer(text)]
     return found
 
@@ -111,7 +109,7 @@ print("Kelvara module symbols read: %d" % len(demangled))
 if len(demangled) < 200:
     sys.exit("Only %d Kelvara symbols found: the symbol check would prove nothing" % len(demangled))
 for text in demangled:
-    found = hits(text)
+    found = hits(text, flags=False)
     if found:
         report("symbol", text, found)
 

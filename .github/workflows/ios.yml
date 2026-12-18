@@ -12,6 +12,7 @@ on:
       - "**/*.md"
       - ".github/workflows/release.yml"
       - ".github/workflows/walkthrough.yml"
+      - ".github/workflows/appetize-build.yml"
   workflow_dispatch:
 
 env:

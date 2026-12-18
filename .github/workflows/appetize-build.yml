@@ -1,0 +1,76 @@
+name: Simulator build zip
+
+# Manual only (workflow_dispatch). Builds the Release simulator app (arm64 and x86_64 when the build allows) and uploads
+# Kelvara-simulator.zip as a GitHub artifact, for testing the app in a browser simulator. Nothing is uploaded anywhere else:
+# no secrets, no signing, no store, no third party. The build uses Google's public test AdMob ids (the same as
+# walkthrough.yml), so a simulator never sends traffic for the production ad unit.
+on:
+  # GitHub only lists a manual workflow once its file is on the default branch. Until then, a commit that changes
+  # .github/appetize-run.txt on merge-2026-12 starts one run. Delete this push trigger and that file once the workflow is
+  # on the default branch.
+  push:
+    branches: [merge-2026-12]
+    paths: [".github/appetize-run.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-zip-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TEST_ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+  TEST_ADMOB_BANNER_UNIT_ID: "ca-app-pub-3940256099942544/2435281174"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Fetch the on-device models and generate the project
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
+      - name: Build the Release simulator app
+        run: |
+          set -o pipefail
+          mkdir -p build out
+          build() {
+            xcodebuild build -project Kelvara.xcodeproj -scheme Kelvara -configuration Release -sdk iphonesimulator \
+              -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd ONLY_ACTIVE_ARCH=NO ARCHS="$1" \
+              ADMOB_APP_ID="$TEST_ADMOB_APP_ID" ADMOB_BANNER_UNIT_ID="$TEST_ADMOB_BANNER_UNIT_ID" \
+              CODE_SIGNING_ALLOWED=NO > build/build.log 2>&1
+          }
+          if build "arm64 x86_64"; then echo "Slices: arm64 x86_64"; else
+            echo "::warning::The universal build failed; building arm64 only"; grep -E "error:" build/build.log | sort -u | head -20
+            rm -rf build/dd; build "arm64" || { grep -E "error:" build/build.log | sort -u | head -40; exit 1; }
+            echo "Slices: arm64 only"
+          fi
+          grep -E "BUILD " build/build.log | tail -n 2
+          APP="build/dd/Build/Products/Release-iphonesimulator/Kelvara.app"
+          lipo -archs "$APP/Kelvara" | tee out/slices.txt
+      - name: The same checks as the Release build in ios.yml
+        run: |
+          APP="build/dd/Build/Products/Release-iphonesimulator/Kelvara.app"
+          bash .github/scripts/check-ads.sh "$APP"
+          bash .github/scripts/check-names.sh "$APP"
+          python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
+      - name: Zip Kelvara.app
+        run: |
+          cd build/dd/Build/Products/Release-iphonesimulator
+          zip -r -y "$GITHUB_WORKSPACE/out/Kelvara-simulator.zip" Kelvara.app
+          ls -la "$GITHUB_WORKSPACE/out"
+          unzip -l "$GITHUB_WORKSPACE/out/Kelvara-simulator.zip" | tail -n 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kelvara-simulator
+          path: |
+            out/Kelvara-simulator.zip
+            out/slices.txt
+          if-no-files-found: error

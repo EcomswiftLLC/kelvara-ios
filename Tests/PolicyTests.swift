@@ -127,8 +127,21 @@ final class AdsPolicyTests: XCTestCase {
         let settings = try XCTUnwrap(Repo.text("Sources/Features/Settings/SettingsView.swift"))
         XCTAssertEqual(settings.components(separatedBy: "ads.").count - 1, 2, "Settings uses the ads object in more than the privacy row")
         XCTAssertTrue(settings.contains("ads.privacyOptions"))
-        // The row is on screen in every region: once as a button, twice as a plain line.
+        // The row is on screen in every region, so the screen is the same everywhere: one button (choices required) and
+        // two plain lines (not required, not available), one per state Google can report.
         XCTAssertEqual(settings.components(separatedBy: "\"Ad privacy choices\"").count - 1, 3)
+        for line in ["case .required:", "case .notRequired:", "case .unknown:", "Not required in your region", "Not available right now"] {
+            XCTAssertTrue(settings.contains(line), "the Settings row has no \(line)")
+        }
+    }
+
+    /// The two Google SDKs are pinned to the versions the privacy answers were checked against, so a new release cannot
+    /// change what the app collects without this test and docs/store/app-privacy.md being looked at.
+    func testGoogleSDKsArePinnedToTheCheckedVersions() throws {
+        let project = try XCTUnwrap(Repo.text("project.yml"))
+        XCTAssertTrue(project.contains("exactVersion: 12.14.0"), "Google Mobile Ads is not pinned to 12.14.0")
+        XCTAssertTrue(project.contains("exactVersion: 3.1.0"), "User Messaging Platform is not pinned to 3.1.0")
+        XCTAssertFalse(project.contains("from: "), "an SDK is allowed to move to a newer version")
     }
 
     /// The start order is always consent, tracking prompt, SDK. The tracking prompt waits for the app to be active

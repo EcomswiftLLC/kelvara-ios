@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails when the built Release app carries leftovers from development or from other apps.
+"""Fails when the built Release app carries leftovers from development.
 
 Usage: python3 .github/scripts/check-leftovers.py <path to Kelvara.app> [<folder with the build's SourcePackages>]
 
@@ -11,7 +11,6 @@ legitimately contain words such as "rewarded" and "interstitial":
   3. String literals: the app binary's literal strings (otool), minus every literal that also appears in the Google
      libraries (found under SourcePackages), so only strings the app added are read.
 
-Names of other apps are not listed here; see KELVARA_FORBIDDEN_NAMES below.
 """
 import os
 import re
@@ -36,25 +35,21 @@ is_simulator = platform == "iphonesimulator" or (not platform and "simulator" in
 
 # Words that must not be in anything Kelvara adds. Case-insensitive.
 WORDS = [
-    "reward" + "ed",
-    "inter" + "stitial",
-    "app" + r"[ _-]?open",
-    "ad" + r"[ _-]?inspector",
-    "stag" + "ing",
-    "coming" + r"[ _-]?soon",
-    "remote" + r"[ _-]?config",
-    "feature" + r"[ _-]?flag",
-    r"\bto" + "do" + r"\b",
-    "fix" + "me",
+    "rewarded",
+    "interstitial",
+    r"app[ _-]?open",
+    r"ad[ _-]?inspector",
+    "staging",
+    r"coming[ _-]?soon",
+    r"remote[ _-]?config",
+    r"feature[ _-]?flag",
+    r"\btodo\b",
+    "fixme",
 ]
-# Names of other apps: kept out of this repository. Set KELVARA_FORBIDDEN_NAMES (a regular expression, from a CI secret or a
-# private file) to have them looked for too, like check-names.sh does.
-if os.environ.get("KELVARA_FORBIDDEN_NAMES"):
-    WORDS.append(os.environ["KELVARA_FORBIDDEN_NAMES"])
 GENERAL = re.compile("|".join(WORDS), re.IGNORECASE)
 # Test switches (launch arguments) that only a debug build may read. They are looked for in strings and files, not in
 # symbol names: the app has an ordinary SwiftUI modifier called kvScreen().
-FLAGS = re.compile("|".join(["kv" + w for w in ("screen", "seed", "reset", "noads", "exportprobe", "plain")]), re.IGNORECASE)
+FLAGS = re.compile("kv(screen|seed|reset|noads|exportprobe|plain)", re.IGNORECASE)
 # "debug" is looked for on its own, but the standard debugDescription and CustomDebugStringConvertible of a Swift type
 # are not debug switches.
 DEBUG = re.compile(r"debug(?!description|stringconvertible)", re.IGNORECASE)

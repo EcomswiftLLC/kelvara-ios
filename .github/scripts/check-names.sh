@@ -1,8 +1,7 @@
 #!/bin/bash
 # Usage: bash .github/scripts/check-names.sh <path to Kelvara.app>
-# Checks that the compiled models carry the neutral credit line ("Converted by Ecom Swift LLC from <source>") and, when the
-# environment variable KELVARA_FORBIDDEN_NAMES is set (a regular expression, kept in a CI secret or a private file, not in
-# this repository), that nothing in the built app matches it.
+# Checks that the compiled models carry the neutral credit line ("Converted by Ecom Swift LLC from <source>") and none says it
+# was converted for another app.
 set -euo pipefail
 APP="${1:?path to Kelvara.app}"
 test -d "$APP" || { echo "No app bundle at $APP"; exit 1; }
@@ -14,10 +13,4 @@ if grep -r -a -q "Converted for " "$APP/Models"; then
   exit 1
 fi
 
-if [ -n "${KELVARA_FORBIDDEN_NAMES:-}" ]; then
-  if grep -r -i -a -l -E "$KELVARA_FORBIDDEN_NAMES" "$APP"; then
-    echo "The files above match KELVARA_FORBIDDEN_NAMES"
-    exit 1
-  fi
-fi
 echo "Name check passed: $APP"

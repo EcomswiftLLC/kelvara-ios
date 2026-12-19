@@ -130,7 +130,7 @@ final class AdsPolicyTests: XCTestCase {
         // The row is on screen in every region, so the screen is the same everywhere: one button (choices required) and
         // two plain lines (not required, not available), one per state Google can report.
         XCTAssertEqual(settings.components(separatedBy: "\"Ad privacy choices\"").count - 1, 3)
-        for line in ["case .required:", "case .notRequired:", "case .unknown:", "Not required in your region", "Not available right now"] {
+        for line in ["case .required:", "case .notRequired:", "case .unknown:", "Not required in your region", "Not loaded yet", "Opens Google's ad privacy choices"] {
             XCTAssertTrue(settings.contains(line), "the Settings row has no \(line)")
         }
     }

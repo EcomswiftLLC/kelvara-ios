@@ -253,6 +253,16 @@ final class ToolsUITests: KVUITestCase {
         close()
     }
 
+    /// Photo details offers a sample like every other tool: the RAW sample, which carries camera details.
+    func testPhotoDetailsOpensTheRAWSample() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("The iOS 16 simulator has no RAW decoder, so the RAW sample is not offered") }
+        open("details")
+        press(id: "source.samples")
+        XCTAssertTrue(wait(app.buttons["Choose a different photo"], 60), "the RAW sample did not open in Photo details")
+        shot("details-raw-sample")
+        close()
+    }
+
     func testEnhanceRepairsASampleAndExports() {
         open("enhance")
         press(id: "source.samples")

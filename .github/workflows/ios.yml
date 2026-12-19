@@ -33,6 +33,8 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+      - name: No name of another app in the source tree
+        run: python3 .github/scripts/check-hashed-names.py .
       - name: Select Xcode
         run: |
           XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)

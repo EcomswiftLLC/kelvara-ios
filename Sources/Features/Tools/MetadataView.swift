@@ -328,7 +328,7 @@ struct MetadataView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Choose a photo"))
-            MoreSources(samples: []) { photos in
+            MoreSources(samples: ToolSample.rawSample) { photos in
                 result = nil
                 failed = false
                 // A large limit keeps the photo at its full size, so the clean copy has the same pixels.

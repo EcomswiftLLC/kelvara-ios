@@ -55,7 +55,13 @@ struct PickPhotosPrompt: View {
 struct ToolSample: Identifiable {
     let file: String
     let title: String
+    var ext = "jpg"
     var id: String { file }
+
+    /// The RAW sample, which carries camera details for Photo details to show. Left out where the library leaves it out.
+    static var rawSample: [ToolSample] {
+        SamplePhotos.all.contains { $0.ext == "dng" } ? [ToolSample(file: "lake-autumn-raw", title: "RAW sample (DNG)", ext: "dng")] : []
+    }
 
     static let scenes = [
         ToolSample(file: "lake-autumn", title: "Autumn lake"),
@@ -79,8 +85,8 @@ struct ToolSample: Identifiable {
     ]
 
     var photo: ToolPhoto? {
-        let url = Bundle.main.url(forResource: file, withExtension: "jpg")
-            ?? Bundle.main.url(forResource: file, withExtension: "jpg", subdirectory: "Samples")
+        let url = Bundle.main.url(forResource: file, withExtension: ext)
+            ?? Bundle.main.url(forResource: file, withExtension: ext, subdirectory: "Samples")
         guard let url, let data = try? Data(contentsOf: url) else { return nil }
         return ToolPhoto(data: data, name: title)
     }

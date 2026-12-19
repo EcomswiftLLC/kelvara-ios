@@ -22,11 +22,12 @@ struct SettingsView: View {
                 switch ads.privacyOptions {
                 case .required:
                     Button { ads.presentPrivacyOptions() } label: { KVRow(title: "Ad privacy choices", symbol: "hand.raised") }
+                        .accessibilityHint("Opens Google's ad privacy choices")
                 case .notRequired:
-                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not required in your region", showsChevron: false)
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not required in your region", muted: true, showsChevron: false)
                         .accessibilityElement(children: .combine)
                 case .unknown:
-                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not available right now", showsChevron: false)
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not loaded yet", muted: true, showsChevron: false)
                         .accessibilityElement(children: .combine)
                 }
                 Button { openURL(AppInfo.privacyURL) } label: { KVRow(title: "Privacy policy", symbol: "lock.shield", external: true) }

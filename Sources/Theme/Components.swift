@@ -214,6 +214,8 @@ struct KVRow: View {
     var value: String? = nil
     /// A second line under the title, for a row that only states something.
     var detail: String? = nil
+    /// A row that only states something and cannot be tapped: its icon is muted so it does not look like a control.
+    var muted: Bool = false
     var showsChevron: Bool = true
     var external: Bool = false
 
@@ -221,7 +223,7 @@ struct KVRow: View {
         HStack(spacing: KV.Space.m) {
             Image(systemName: symbol)
                 .font(.system(size: 17))
-                .foregroundStyle(KV.Palette.tungsten)
+                .foregroundStyle(muted ? KV.Palette.ash : KV.Palette.tungsten)
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

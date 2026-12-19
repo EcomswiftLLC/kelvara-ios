@@ -105,6 +105,28 @@ final class AdsPolicyTests: XCTestCase {
         XCTAssertEqual(adKeys, ["KVBannerAdUnitID"])
     }
 
+    /// We cannot prove that no ad ever loads after "Ask App Not to Track" (Google may use other domains), so no text of
+    /// ours, in the app or on the website, may promise it. The precise wording is: ads are limited and a banner may
+    /// not be shown.
+    func testNoTextPromisesNoBannerAfterDecliningTracking() throws {
+        var texts: [(String, String)] = []
+        let folder = Repo.root.appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        for case let url as URL in files where url.pathExtension == "swift" {
+            texts.append((url.lastPathComponent, try String(contentsOf: url, encoding: .utf8)))
+        }
+        if let policy = Repo.text("website/legal/privacy-policy.md") { texts.append(("privacy-policy.md", policy)) }
+        XCTAssertGreaterThan(texts.count, 10)
+        for (name, text) in texts {
+            for banned in ["no banner appears", "no banner is shown", "no banner will", "no ad will be shown", "no ads will be shown"] {
+                XCTAssertFalse(text.lowercased().contains(banned), "\(name) promises \"\(banned)\"")
+            }
+        }
+        if let policy = Repo.text("website/legal/privacy-policy.md") {
+            XCTAssertTrue(policy.contains("a banner may not be shown"), "the privacy policy has the precise wording")
+        }
+    }
+
     /// Nothing but the banner (and the one Settings row Google requires where consent can be changed) may know about
     /// consent, tracking or whether ads may be requested: the app is the same in the US and the EEA, with or without
     /// an ad. Every file that mentions them is listed here; a new file that does fails this test and has to be looked at.

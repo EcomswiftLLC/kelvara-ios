@@ -30,6 +30,9 @@ on:
 
 jobs:
   release:
+    # Never from the default branch: refuses to run when the workflow itself was started on main
+    # (a direct dispatch on main, or a call from another repository pinned to @main) and when the ref input is main.
+    if: ${{ github.ref != 'refs/heads/main' && inputs.ref != 'main' && inputs.ref != 'refs/heads/main' }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -121,6 +124,7 @@ jobs:
           APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
           bash .github/scripts/check-names.sh "$APP"
           python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
+          python3 .github/scripts/check-bundle.py "$APP" Sources
 
       - name: Create distribution certificate and profile (short-lived)
         env:

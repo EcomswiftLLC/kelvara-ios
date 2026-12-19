@@ -17,7 +17,7 @@ This policy explains what Kelvara does with information. The short version: your
 - Your photos are developed, edited and exported on your device. We do not upload them and we cannot see them.
 - Kelvara is free and shows ads from Google AdMob. AdMob collects some device and ad data to show and measure ads. You are asked for your consent where the law requires it.
 - Kelvara contains no analytics or tracking SDK of its own. The only third-party SDKs are Google's advertising SDK and Google's consent SDK.
-- Tracking can happen only through the ads, and only if you allow it when iOS asks. If you tap "Ask App Not to Track", it does not. See sections 4 and 5.
+- Tracking can happen only through the ads, and only if you allow it when iOS asks. If you tap "Ask App Not to Track", the advertising identifier is not shared, ads are limited and a banner may not be shown. See sections 4 and 5.
 
 ## 2. Photos that stay on your device
 
@@ -59,9 +59,9 @@ Some US state privacy laws treat advertising of this kind as "sharing" or "targe
 ## 5. Your choices about ads and tracking
 
 - **Consent form (EEA, UK and other regions where required).** On first launch a consent form from Google's User Messaging Platform may appear. You can accept, decline or manage your choices, and reopen the form later in the app's Settings under Ad privacy choices.
-- **Tracking prompt.** After the consent step, iOS may ask whether Kelvara may track you across apps and websites owned by other companies (App Tracking Transparency). Only if you allow it can the advertising identifier be used for ads. Kelvara lists Google's advertising servers as tracking domains, so if you tap "Ask App Not to Track", the identifier is not shared and iOS blocks the app's connections to those servers: no banner appears. The app works the same either way.
+- **Tracking prompt.** After the consent step, iOS may ask whether Kelvara may track you across apps and websites owned by other companies (App Tracking Transparency). Only if you allow it can the advertising identifier be used for ads. Kelvara lists Google's advertising servers as tracking domains, so if you tap "Ask App Not to Track", the identifier is not shared and iOS blocks the app's connections to those servers. Ads are then limited and a banner may not be shown (Google may use other servers, so we cannot promise that none is shown). The app works the same either way.
 - **iOS settings.** You can change the tracking choice at any time in Settings > Privacy & Security > Tracking.
-- **Ads cannot be switched off inside the app**, because ads are how Kelvara is paid for. If ads cannot load for you (for example offline, or because of your consent choice), no banner appears. Editing and exporting work the same either way.
+- **Ads cannot be switched off inside the app**, because ads are how Kelvara is paid for. If ads cannot load for you (for example offline, or because of your consent or tracking choice), a banner may not be shown. Editing and exporting work the same either way.
 - **Report an ad.** If you see an ad that is offensive or misleading, open Settings in the app and tap Report an ad: it starts an email to us with the subject filled in. You can also write to support@ecomswiftllc.com yourself with roughly when you saw it and what it showed. We block ad categories and advertisers through Google AdMob where we can.
 
 ## 6. Deleting your data

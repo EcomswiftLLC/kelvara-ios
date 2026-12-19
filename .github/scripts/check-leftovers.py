@@ -50,6 +50,20 @@ GENERAL = re.compile("|".join(WORDS), re.IGNORECASE)
 # Test switches (launch arguments) that only a debug build may read. They are looked for in strings and files, not in
 # symbol names: the app has an ordinary SwiftUI modifier called kvScreen().
 FLAGS = re.compile("kv(screen|seed|reset|noads|exportprobe|plain)", re.IGNORECASE)
+# Words that would show the app sells, unlocks or hides something, and web addresses of test or staging servers. Looked for
+# in strings and files, not in symbol names (the app calls NSLock.unlock() and links Combine, whose names contain such words).
+STRING_WORDS = re.compile(
+    "|".join([
+        r"\bmock",
+        r"unlock(ed|ing)?[ _-]?(pro|premium|plus|feature|features|everything|all|full|export|exports)",
+        r"bypass",
+        r"paywall",
+        r"subscription",
+        r"review[ _-]?mode",
+        r"https?://[^\s\"'<>]*(staging|stage\.|stg\.|\.test\b|localhost|127\.0\.0\.1|ngrok|example\.(com|org|net)|\.local\b|192\.168\.|://10\.)",
+    ]),
+    re.IGNORECASE,
+)
 # "debug" is looked for on its own, but the standard debugDescription and CustomDebugStringConvertible of a Swift type
 # are not debug switches.
 DEBUG = re.compile(r"debug(?!description|stringconvertible)", re.IGNORECASE)
@@ -59,6 +73,7 @@ def hits(text, flags=True):
     found = [m.group(0) for m in GENERAL.finditer(text)]
     if flags:
         found += [m.group(0) for m in FLAGS.finditer(text)]
+        found += [m.group(0) for m in STRING_WORDS.finditer(text)]
     found += [m.group(0) for m in DEBUG.finditer(text)]
     return found
 

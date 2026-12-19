@@ -61,6 +61,7 @@ jobs:
           bash .github/scripts/check-ads.sh "$APP"
           bash .github/scripts/check-names.sh "$APP"
           python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
+          python3 .github/scripts/check-bundle.py "$APP" Sources
       - name: Zip Kelvara.app
         run: |
           cd build/dd/Build/Products/Release-iphonesimulator

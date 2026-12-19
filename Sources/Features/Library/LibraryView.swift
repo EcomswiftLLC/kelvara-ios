@@ -235,6 +235,20 @@ struct LibraryGrid: View {
             Text("Develop your photos with full control.")
                 .kvDisplay(34)
                 .fixedSize(horizontal: false, vertical: true)
+            // The three ways to start come first, under the headline, so they are on screen without scrolling on the
+            // smallest iPhone; the list of what the app does follows.
+            VStack(spacing: KV.Space.s) {
+                Button { library.showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
+                    .buttonStyle(.kvPrimaryWide)
+                    .accessibilityIdentifier("library.choose")
+                Button { library.showFiles = true } label: { Label("Import from Files", systemImage: "folder") }
+                    .buttonStyle(.kvSecondaryWide)
+                    .accessibilityIdentifier("library.files")
+                Button { library.addSamples() } label: { Text("Try with sample photos") }
+                    .buttonStyle(.kvQuiet)
+                    .accessibilityIdentifier("library.samples")
+            }
+            .frame(maxWidth: 480)
             VStack(alignment: .leading, spacing: KV.Space.m) {
                 feature("camera.aperture", "RAW and ProRAW", "Developed from the raw data, with white balance and exposure in the RAW decoder.")
                 feature("circle.lefthalf.filled", "Masks, curves and grading", "Local edits, per-channel curves and three-way color grading.")
@@ -243,17 +257,6 @@ struct LibraryGrid: View {
                     : "Unblur, sharpen faces and repair old photos on your device.")
                 feature("square.grid.2x2", "Tools for finished photos", "Cut-outs, collages, ID photos, resize, convert and more.")
             }
-            VStack(spacing: KV.Space.s) {
-                Button { library.showPicker = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
-                    .buttonStyle(.kvPrimaryWide)
-                    .accessibilityIdentifier("library.choose")
-                Button { library.showFiles = true } label: { Label("Import from Files", systemImage: "folder") }
-                    .buttonStyle(.kvSecondaryWide)
-                Button { library.addSamples() } label: { Text("Try with sample photos") }
-                    .buttonStyle(.kvQuiet)
-                    .accessibilityIdentifier("library.samples")
-            }
-            .frame(maxWidth: 480)
         }
         .padding(.top, KV.Space.l)
         .readableWidth()

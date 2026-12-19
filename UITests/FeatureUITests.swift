@@ -860,6 +860,15 @@ final class DeviceStateUITests: KVUITestCase {
         start.tap()
         XCTAssertTrue(wait(app.buttons["library.samples"], 15))
         XCTAssertTrue(app.buttons["library.choose"].exists)
+        // All three ways to start are on screen at once, with no scrolling, on every device class (the smallest iPhone,
+        // the iPad mini and the 13-inch iPad run this test in the QA matrix).
+        let window = app.windows.firstMatch.frame
+        for id in ["library.choose", "library.files", "library.samples"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.exists, "\(id) is missing from the empty library")
+            XCTAssertTrue(button.isHittable, "\(id) cannot be tapped without scrolling")
+            XCTAssertLessThanOrEqual(button.frame.maxY, window.maxY, "\(id) is below the visible area")
+        }
         shot("library-empty")
         app.buttons["library.samples"].tap()
         XCTAssertTrue(wait(cell("Autumn lake"), 60), "samples were not imported")

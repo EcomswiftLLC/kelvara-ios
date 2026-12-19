@@ -526,10 +526,12 @@ class FeatureFlows: KVUITestCase {
         }
         let credits = app.buttons["Sample photo credits"].firstMatch
         if credits.exists {
-            if !credits.isHittable { app.swipeUp(velocity: .slow) }
+            // The row is in the About section, below the fold on a phone: scroll until it can be tapped.
+            var swipes = 0
+            while !credits.isHittable && swipes < 4 { app.swipeUp(velocity: .slow); pause(0.6); swipes += 1 }
+            XCTAssertTrue(credits.isHittable, "Sample photo credits cannot be reached in Settings")
             credits.tap()
-            pause(1)
-            XCTAssertTrue(app.staticTexts["Autumn lake"].exists)
+            XCTAssertTrue(wait(app.staticTexts["Autumn lake"], 10), "the credits page did not open")
             shot("credits")
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }

@@ -23,10 +23,10 @@ struct SettingsView: View {
                 case .required:
                     Button { ads.presentPrivacyOptions() } label: { KVRow(title: "Ad privacy choices", symbol: "hand.raised") }
                 case .notRequired:
-                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", value: "Not required in your region", showsChevron: false)
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not required in your region", showsChevron: false)
                         .accessibilityElement(children: .combine)
                 case .unknown:
-                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", value: "Not available right now", showsChevron: false)
+                    KVRow(title: "Ad privacy choices", symbol: "hand.raised", detail: "Not available right now", showsChevron: false)
                         .accessibilityElement(children: .combine)
                 }
                 Button { openURL(AppInfo.privacyURL) } label: { KVRow(title: "Privacy policy", symbol: "lock.shield", external: true) }

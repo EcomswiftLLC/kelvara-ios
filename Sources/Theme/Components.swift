@@ -212,6 +212,8 @@ struct KVRow: View {
     let title: String
     let symbol: String
     var value: String? = nil
+    /// A second line under the title, for a row that only states something.
+    var detail: String? = nil
     var showsChevron: Bool = true
     var external: Bool = false
 
@@ -222,8 +224,14 @@ struct KVRow: View {
                 .foregroundStyle(KV.Palette.tungsten)
                 .frame(width: 28)
                 .accessibilityHidden(true)
-            Text(title).font(KV.Font.body).foregroundStyle(KV.Palette.paper)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(KV.Font.body).foregroundStyle(KV.Palette.paper)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(KV.Font.callout).foregroundStyle(KV.Palette.ash)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer(minLength: 8)
             if let value {
                 Text(value).font(KV.Font.callout).foregroundStyle(KV.Palette.ash).multilineTextAlignment(.trailing)

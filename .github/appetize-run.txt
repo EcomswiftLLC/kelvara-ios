@@ -1,2 +1,2 @@
 Change this file on merge-2026-12 to start one run of appetize-build.yml (see the comment in that workflow).
-run 6
+run 7

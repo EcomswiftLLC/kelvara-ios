@@ -106,7 +106,7 @@ jobs:
           cd build/dd/Build/Products
           P="${{ matrix.config }}-iphoneos"
           # Inner code first: libraries, frameworks and test bundles, then the apps that hold them.
-          find "$P" \( -name "*.dylib" -o -name "*.framework" -o -name "*.xctest" \) -print | awk '{print length, $0}' | sort -rn | cut -d' ' -f2- \
+          find "$P"/*.app \( -name "*.dylib" -o -name "*.framework" -o -name "*.xctest" \) -print | awk '{print length, $0}' | sort -rn | cut -d' ' -f2- \
             | while read -r item; do codesign -f -s - "$item"; done
           for app in "$P"/*.app; do codesign -f -s - "$app"; codesign --verify --deep "$app"; echo "signed $app"; done
           python3 - <<'PY'

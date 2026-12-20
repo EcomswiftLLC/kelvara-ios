@@ -1,0 +1,58 @@
+name: Inspect release app
+
+# Builds the Release app exactly as the release does (unsigned) and lists what is inside it. No secrets, nothing uploaded
+# anywhere but the run log.
+on:
+  push:
+    branches: [inspect-build]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Fetch the on-device models and generate the project
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
+      - name: Archive as the release does
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive -project Kelvara.xcodeproj -scheme Kelvara -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/Kelvara.xcarchive -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build/archive.log 2>&1 \
+            || { grep -E "error:" build/archive.log | sort -u | head -40; exit 1; }
+      - name: The release checks
+        run: |
+          APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
+          python3 .github/scripts/check-hashed-names.py .
+          bash .github/scripts/check-ads.sh "$APP"
+          bash .github/scripts/check-names.sh "$APP"
+          python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
+          python3 .github/scripts/check-bundle.py "$APP" Sources
+      - name: What is inside the app
+        run: |
+          APP=build/Kelvara.xcarchive/Products/Applications/Kelvara.app
+          BIN="$APP/Kelvara"
+          echo "=== INFO.PLIST"; plutil -convert json -o - "$APP/Info.plist" | python3 -c "import json,sys;d=json.load(sys.stdin);s=d.pop('SKAdNetworkItems',[]);print(json.dumps(d,indent=1,sort_keys=True));print('SKAdNetworkItems:',len(s))"
+          echo "=== BUNDLE FILES (models and lprojs collapsed)"; (cd "$APP" && find . -type f | sed -E 's#(\.mlmodelc|\.lproj|\.bundle|\.framework)/.*#\1#' | sort | uniq -c)
+          echo "=== LINKED LIBRARIES"; otool -L "$BIN" | tail -n +2 | awk '{print $1}' | sort
+          echo "=== ENTITLEMENTS"; codesign -d --entitlements - "$APP" 2>&1 | head -20
+          echo "=== PRIVACY MANIFESTS"; find "$APP" -name PrivacyInfo.xcprivacy | while read -r f; do echo "--- $f"; plutil -convert json -o - "$f"; echo; done
+          echo "=== URLS IN THE APP'S OWN BINARY AND RESOURCES (frameworks excluded)"
+          { strings -a "$BIN"; find "$APP" -type f \( -name "*.json" -o -name "*.plist" -o -name "*.txt" -o -name "*.html" \) -not -path "*/Frameworks/*" -exec strings -a {} \; ; } \
+            | grep -oE "(https?|itms-apps|mailto|kelvara):[^\"'<> )]+" | sort -u | head -150
+          echo "=== WORDS WORTH A LOOK IN THE APP BINARY"
+          strings -a "$BIN" | grep -iE "kvReset|kvScreen|kvNoAds|kvSeed|kvExport|debug|staging|remote ?config|feature ?flag|paywall|subscri|purchase|rewarded|unlock|secret|hidden|review ?mode|demo ?mode|backdoor|test ?mode|cheat" | sort -u | head -150
+          echo "=== STORE AND NETWORK SYMBOLS"
+          nm -u "$BIN" | grep -iE "SKProduct|SKPayment|SKStoreReview|StoreKit|URLSession|NWConnection|WKWebView|openURL|dlopen|dlsym|NSClassFromString|performSelector" | sed -E 's/^ +//' | sort -u | head -60
+          echo "=== CORE ML MODEL METADATA"
+          find "$APP" -name metadata.json -path "*mlmodelc*" | while read -r f; do echo "--- $f"; python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d=d[0] if isinstance(d,list) else d;print({k:d.get(k) for k in ('author','license','shortDescription','version','userDefinedMetadata')})" "$f"; done

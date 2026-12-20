@@ -342,7 +342,7 @@ def build_index():
       <ul class="samples">
 {samples}
       </ul>
-      <p class="small" style="margin-top:20px">Sample photos from Pexels, used under the <a href="https://www.pexels.com/license/" rel="noopener">Pexels License</a>. Two portraits in the app are public domain photographs from <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" rel="noopener">The Metropolitan Museum of Art Open Access</a> (CC0): Nadar, Th&eacute;ophile Gautier, about 1856, and Julia Margaret Cameron, Julia Jackson, 1867. Full credits are also in the app's Settings.</p>
+      <p class="small" style="margin-top:20px">Sample photos from Pexels, used under the <a href="https://www.pexels.com/license/" rel="noopener">Pexels License</a>. Three portraits in the app are public domain photographs from <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" rel="noopener">The Metropolitan Museum of Art Open Access</a> (CC0): Nadar, Th&eacute;ophile Gautier, about 1856, Julia Margaret Cameron, Julia Jackson, 1867, and Horatio Ross, a portrait of about 1859. Full credits are also in the app's Settings.</p>
     </div>
   </section>
 

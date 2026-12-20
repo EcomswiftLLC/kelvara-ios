@@ -44,4 +44,4 @@ Settings > Open-source licenses.
 
 ## Use of the samples
 Store screenshots and web pages that show an edited sample show a real edit made in Kelvara, labelled as such. The store
-pictures and the website use only the photographs without people.
+pictures and the website use only the photographs without people, except the public domain museum portraits shown in the Enhance screenshot.

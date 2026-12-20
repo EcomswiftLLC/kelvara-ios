@@ -1,0 +1,60 @@
+name: Device test build
+
+# Builds the Release app for a real iPhone, unsigned, and uploads Kelvara-device-test.ipa as a GitHub artifact for
+# installing on the owner's own device. No secrets, no signing, no store. It keeps the app's own AdMob app id, so the
+# consent and tracking screens behave as in the released app, and swaps in Google's public test banner unit, so a test
+# device never sends traffic for the production ad unit.
+on:
+  push:
+    branches: [device-test]
+
+permissions:
+  contents: read
+
+env:
+  TEST_ADMOB_BANNER_UNIT_ID: "ca-app-pub-3940256099942544/2435281174"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Fetch the on-device models and generate the project
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
+      - name: Build the Release app for devices
+        run: |
+          set -o pipefail
+          mkdir -p build out
+          xcodebuild build -project Kelvara.xcodeproj -scheme Kelvara -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" -derivedDataPath build/dd \
+            ADMOB_BANNER_UNIT_ID="$TEST_ADMOB_BANNER_UNIT_ID" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build/build.log 2>&1 \
+            || { grep -E "error:" build/build.log | sort -u | head -40; exit 1; }
+      - name: Checks on the built app
+        run: |
+          APP=build/dd/Build/Products/Release-iphoneos/Kelvara.app
+          bash .github/scripts/check-ads.sh "$APP"
+          bash .github/scripts/check-names.sh "$APP"
+          python3 .github/scripts/check-leftovers.py "$APP" build/dd/SourcePackages
+          python3 .github/scripts/check-bundle.py "$APP" Sources
+          for KEY in GADApplicationIdentifier KVBannerAdUnitID CFBundleIdentifier MinimumOSVersion; do
+            echo "$KEY = $(/usr/libexec/PlistBuddy -c "Print :$KEY" "$APP/Info.plist")"
+          done
+          lipo -archs "$APP/Kelvara"
+      - name: Package the IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/Kelvara.app out/Payload/
+          (cd out && zip -q -r -y Kelvara-device-test.ipa Payload && ls -l Kelvara-device-test.ipa && shasum -a 256 Kelvara-device-test.ipa)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kelvara-device-test
+          path: out/Kelvara-device-test.ipa
+          if-no-files-found: error
+          retention-days: 7

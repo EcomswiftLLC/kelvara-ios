@@ -58,3 +58,91 @@ jobs:
           path: out/Kelvara-device-test.ipa
           if-no-files-found: error
           retention-days: 7
+
+  # Test bundles for Firebase Test Lab (real iPhones). Test Lab re-signs them, so they are only signed ad hoc here.
+  testlab:
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: walkthrough
+            scheme: KelvaraWalkthrough
+            config: Release
+            env: KV_WALKTHROUGH=1
+            only: KelvaraUITests=PortraitWalkthroughTests
+          - name: tools
+            scheme: Kelvara
+            config: Debug
+            env: ""
+            only: KelvaraUITests=ToolsUITests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Fetch the on-device models and generate the project
+        run: bash .github/scripts/fetch-models.sh && brew install xcodegen && xcodegen generate
+      - name: Build for testing on a device
+        run: |
+          set -o pipefail
+          mkdir -p build out
+          EXTRA=()
+          if [ "${{ matrix.config }}" = "Release" ]; then EXTRA=(ADMOB_BANNER_UNIT_ID="$TEST_ADMOB_BANNER_UNIT_ID"); fi
+          xcodebuild build-for-testing -project Kelvara.xcodeproj -scheme ${{ matrix.scheme }} \
+            -configuration ${{ matrix.config }} -sdk iphoneos -destination "generic/platform=iOS" \
+            -derivedDataPath build/dd "${EXTRA[@]}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build/build.log 2>&1 \
+            || { grep -E "error:" build/build.log | sort -u | head -40; exit 1; }
+      - name: Sign ad hoc, narrow the test run, zip
+        env:
+          TEST_ENV: ${{ matrix.env }}
+          ONLY: ${{ matrix.only }}
+        run: |
+          set -e
+          cd build/dd/Build/Products
+          P="${{ matrix.config }}-iphoneos"
+          # Inner code first: libraries, frameworks and test bundles, then the apps that hold them.
+          find "$P" \( -name "*.dylib" -o -name "*.framework" -o -name "*.xctest" \) -print | awk '{print length, $0}' | sort -rn | cut -d' ' -f2- \
+            | while read -r item; do codesign -f -s - "$item"; done
+          for app in "$P"/*.app; do codesign -f -s - "$app"; codesign --verify --deep "$app"; echo "signed $app"; done
+          python3 - <<'PY'
+          import glob, os, plistlib
+          path = glob.glob("*.xctestrun")[0]
+          run = plistlib.load(open(path, "rb"))
+          env = os.environ.get("TEST_ENV", "")
+          target, only = os.environ["ONLY"].split("=", 1)
+          targets = []
+          def walk(node):
+              if isinstance(node, dict):
+                  if "TestBundlePath" in node:
+                      targets.append(node)
+                  else:
+                      for value in node.values():
+                          walk(value)
+              elif isinstance(node, list):
+                  for value in node:
+                      walk(value)
+          walk(run)
+          for t in targets:
+              name = t.get("BlueprintName", "")
+              if env:
+                  key, value = env.split("=", 1)
+                  t.setdefault("EnvironmentVariables", {})[key] = value
+              if name == target:
+                  t["OnlyTestIdentifiers"] = [only]
+              print("target", name, "only", t.get("OnlyTestIdentifiers", "all"))
+          assert any(t.get("BlueprintName") == target for t in targets), "target not found in the xctestrun"
+          plistlib.dump(run, open(path, "wb"))
+          PY
+          zip -q -r -y "$GITHUB_WORKSPACE/out/Kelvara-testlab-${{ matrix.name }}.zip" "$P" *.xctestrun
+          ls -l "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kelvara-testlab-${{ matrix.name }}
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 7

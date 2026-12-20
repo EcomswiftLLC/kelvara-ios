@@ -323,6 +323,7 @@ def build_index():
             <tr><th scope="row"><kbd>&#8984;</kbd> <kbd>Z</kbd></th><td>Undo</td></tr>
             <tr><th scope="row"><kbd>&#8679;</kbd> <kbd>&#8984;</kbd> <kbd>Z</kbd></th><td>Redo</td></tr>
             <tr><th scope="row"><kbd>&#8984;</kbd> <kbd>E</kbd></th><td>Export</td></tr>
+            <tr><th scope="row"><kbd>&#8984;</kbd> <kbd>J</kbd></th><td>Show or hide clipping warnings</td></tr>
             <tr><th scope="row"><kbd>&#8984;\\</kbd></th><td>Show before and after</td></tr>
           </tbody>
         </table>
@@ -382,7 +383,7 @@ def build_index():
             </ul>
           </div>
         </div>
-        <p>Where the law requires it, the app shows Google's consent form, and iOS asks whether the app may track you. You can say no and still use everything.</p>
+        <p>Where the law requires it, the app shows Google's consent form. iOS may also ask whether the app may track you. You can say no and still use everything.</p>
       </div>
     </div>
   </section>
@@ -416,7 +417,7 @@ SUPPORT = [
     ("How do I export, and why is there an ad?",
      "<ol><li>In the editor, open Export, or press &#8984;E on iPad with a keyboard.</li><li>Choose the format, quality, size and color space, and whether to keep the location.</li><li>Choose Save to Photos, Save to Files or Share.</li></ol><p>Ads pay for Kelvara: one banner may appear at the end of the photo library, and it is the only ad. Exports run as soon as you tap them.</p>"),
     ("Which keyboard shortcuts work on iPad?",
-     "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
+     "<ul><li>&#8984;Z: undo</li><li>&#8679;&#8984;Z: redo</li><li>&#8984;E: export</li><li>&#8984;J: show or hide clipping warnings</li><li>&#8984;\\ (Command-backslash): show before and after</li></ul>"),
     ("How do I apply one edit to many photos?",
      "<p>In the editor, copy the edit. In the library, select the photos you want and paste. Subject, Sky and Background masks are made from each photo, so paste those inside the photo. You can also save the edit as a preset and apply it from Looks.</p>"),
     ("How do I import a LUT?",

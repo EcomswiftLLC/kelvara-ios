@@ -63,7 +63,7 @@ def write(OUT, size, model, description):
     add(284, 3, [1])
     add(50706, 1, [1, 4, 0, 0])
     add(50707, 1, [1, 1, 0, 0])
-    add(50708, 2, "Kelvara Test Camera")
+    add(50708, 2, "Kelvara RAW Samples")
     add(50714, 4, [0, 0, 0])
     add(50717, 4, [65535, 65535, 65535])
     add(50721, 10, XYZ_TO_RGB)
